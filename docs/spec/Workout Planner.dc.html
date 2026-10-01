@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#E7E6E1;font-family:'Archivo',system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#1a1a1a}a:hover{color:#2a78d6}*{box-sizing:border-box}.dv-turn{padding:40px 44px 32px;border-bottom:1px solid rgba(0,0,0,.08);scroll-margin-top:16px}.dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}.dv-tid{font:600 10px ui-monospace,Menlo,monospace;padding:3px 7px;background:#1a1a1a;color:#fff;border-radius:4px;text-decoration:none}.dv-tname{font:600 13px/1.2 system-ui,sans-serif;color:#1a1a1a}.dv-sub{font:12px/1.5 system-ui,sans-serif;color:rgba(0,0,0,.55);margin:0 0 24px;max-width:760px}.dv-opts{display:flex;flex-wrap:wrap;gap:36px;align-items:flex-start}.dv-opt{flex:none;display:flex;flex-direction:column;gap:10px;scroll-margin-top:16px;width:390px}.dv-oid{font:600 10.5px ui-monospace,Menlo,monospace;padding:3px 7px;background:rgba(0,0,0,.08);color:#1a1a1a;border-radius:5px;text-decoration:none}.dv-olabel{display:flex;align-items:baseline;gap:8px;font:600 12px/1.3 system-ui,sans-serif;color:#1a1a1a}.dv-odesc{font:400 11.5px/1.45 system-ui,sans-serif;color:rgba(0,0,0,.55);margin:0;text-wrap:pretty}.dv-opt:target .dv-oid{background:#2a78d6;color:#fff}.dv-next{margin:28px 0 0;font:12px/1.5 system-ui,sans-serif;color:rgba(0,0,0,.5)}</style>
+</helmet>
+<section class="dv-turn" id="t6">
+<div class="dv-thd"><a class="dv-tid" href="#t6">6</a><span class="dv-tname">Settings, Calendar, day log</span></div>
+<p class="dv-sub">Settings is the only place you can reach from Today (the ⚙ icon). Calendar shows past sessions; tap a day to see its log.</p>
+<div class="dv-opts">
+
+<div class="dv-opt" id="6a">
+<div class="dv-olabel"><a class="dv-oid" href="#6a">6a</a>Settings menu</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:6px 20px 0">
+    <div style="font:500 12px 'JetBrains Mono';color:#9A9B92">← Today</div>
+    <div style="font:800 52px/0.95 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:12px">Settings</div>
+    <div style="margin-top:20px;display:flex;flex-direction:column;gap:8px">
+      <div style="padding:16px;border-radius:16px;background:#151613;display:flex;align-items:center;gap:12px"><div style="flex:1;display:flex;flex-direction:column;gap:3px"><span style="font:700 17px 'Archivo'">Connect AI</span><span style="font:400 12px 'JetBrains Mono';color:#C8F25A">2 connected</span></div><span style="color:#6A6B63;font:600 16px 'Archivo'">›</span></div>
+      <div style="padding:16px;border-radius:16px;background:#151613;display:flex;align-items:center;gap:12px"><div style="flex:1;display:flex;flex-direction:column;gap:3px"><span style="font:700 17px 'Archivo'">Calendar</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">12 sessions this month</span></div><span style="color:#6A6B63;font:600 16px 'Archivo'">›</span></div>
+      <div style="padding:16px;border-radius:16px;background:#151613;display:flex;align-items:center;gap:12px"><div style="flex:1;display:flex;flex-direction:column;gap:3px"><span style="font:700 17px 'Archivo'">Progress</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">Volume, e1RM per lift</span></div><span style="color:#6A6B63;font:600 16px 'Archivo'">›</span></div>
+      <div style="padding:16px;border-radius:16px;background:#151613;display:flex;align-items:center;gap:12px"><div style="flex:1;display:flex;flex-direction:column;gap:3px"><span style="font:700 17px 'Archivo'">Plan</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">Full Body 3× · source + why</span></div><span style="color:#6A6B63;font:600 16px 'Archivo'">›</span></div>
+    </div>
+    <div style="margin-top:24px;font:500 10.5px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Preferences</div>
+    <div style="margin-top:8px;border-radius:16px;background:#151613;display:flex;flex-direction:column">
+      <div style="padding:15px 16px;display:flex;justify-content:space-between;border-bottom:1px solid #22231F"><span style="font:600 15px 'Archivo'">Units</span><span style="font:500 13px 'JetBrains Mono';color:#C9CAC1">kg</span></div>
+      <div style="padding:15px 16px;display:flex;justify-content:space-between;border-bottom:1px solid #22231F"><span style="font:600 15px 'Archivo'">Logger view</span><span style="font:500 13px 'JetBrains Mono';color:#C9CAC1">Focus</span></div>
+      <div style="padding:15px 16px;display:flex;justify-content:space-between;border-bottom:1px solid #22231F"><span style="font:600 15px 'Archivo'">Progression reminder</span><span style="font:500 13px 'JetBrains Mono';color:#C9CAC1">every 2 wks</span></div>
+      <div style="padding:15px 16px;display:flex;justify-content:space-between;align-items:center"><span style="font:600 15px 'Archivo'">Coaching tips</span><span style="width:44px;height:26px;border-radius:13px;background:#C8F25A;position:relative"><span style="position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:10px;background:#0D0E0B"></span></span></div>
+    </div>
+  </div>
+</div>
+<p class="dv-odesc">Four places to go, then preferences. Tips can be turned off in one place.</p>
+</div>
+
+<div class="dv-opt" id="6b">
+<div class="dv-olabel"><a class="dv-oid" href="#6b">6b</a>Calendar</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:6px 20px 0">
+    <div style="font:500 12px 'JetBrains Mono';color:#9A9B92">← Settings</div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:12px"><div style="font:800 52px/0.95 'Archivo';font-stretch:68%;text-transform:uppercase">September</div><div style="display:flex;gap:16px;font:600 16px 'JetBrains Mono';color:#9A9B92"><span>‹</span><span>›</span></div></div>
+    <div style="display:flex;gap:14px;margin-top:8px;font:500 12px 'JetBrains Mono';color:#C9CAC1"><span>12 sessions</span><span style="color:#C8F25A">3.0 / wk</span></div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:20px;font:500 10.5px 'JetBrains Mono';color:#6A6B63;text-align:center"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:8px">
+      <div></div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 12px 'JetBrains Mono';color:#9A9B92">1</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 12px 'JetBrains Mono';color:#9A9B92">2</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#C8F25A;color:#0D0E0B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:500 12px 'JetBrains Mono'">3<b style="font:800 13px 'Archivo'">A</b></div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">4</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#C8F25A;color:#0D0E0B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:500 12px 'JetBrains Mono'">5<b style="font:800 13px 'Archivo'">B</b></div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">6</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">7</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#C8F25A;color:#0D0E0B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:500 12px 'JetBrains Mono'">8<b style="font:800 13px 'Archivo'">C</b></div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">9</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#C8F25A;color:#0D0E0B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:500 12px 'JetBrains Mono'">10<b style="font:800 13px 'Archivo'">A</b></div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">11</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#C8F25A;color:#0D0E0B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:500 12px 'JetBrains Mono'">12<b style="font:800 13px 'Archivo'">B</b></div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">13</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">14</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#C8F25A;color:#0D0E0B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:500 12px 'JetBrains Mono'">15<b style="font:800 13px 'Archivo'">C</b></div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">16</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#C8F25A;color:#0D0E0B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:500 12px 'JetBrains Mono'">17<b style="font:800 13px 'Archivo'">A</b></div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">18</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#C8F25A;color:#0D0E0B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:500 12px 'JetBrains Mono'">19<b style="font:800 13px 'Archivo'">B</b></div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">20</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">21</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#C8F25A;color:#0D0E0B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:500 12px 'JetBrains Mono'">22<b style="font:800 13px 'Archivo'">C</b></div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">23</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#F2F2EC;color:#0D0E0B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:500 12px 'JetBrains Mono';box-shadow:0 0 0 2px #0D0E0B,0 0 0 4px #F2F2EC">24<b style="font:800 13px 'Archivo'">A</b></div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">25</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">26</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">27</div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#C8F25A;color:#0D0E0B;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:500 12px 'JetBrains Mono'">28<b style="font:800 13px 'Archivo'">B</b></div>
+      <div style="aspect-ratio:1;border-radius:12px;background:#151613;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#9A9B92">29</div>
+      <div style="aspect-ratio:1;border-radius:12px;border:1.5px dashed #3A3B36;display:flex;align-items:center;justify-content:center;font:500 12px 'JetBrains Mono';color:#F2F2EC">30</div>
+    </div>
+    <div style="margin-top:18px;padding:14px 16px;border-radius:16px;background:#151613;display:flex;align-items:center;gap:12px"><div style="flex:1;display:flex;flex-direction:column;gap:3px"><span style="font:500 10.5px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Thu 24 Sep</span><span style="font:700 17px 'Archivo'">Workout A · 54 min</span><span style="font:400 12px 'JetBrains Mono';color:#C9CAC1">16 sets · 8,120 kg</span></div><span style="color:#6A6B63;font:600 16px 'Archivo'">›</span></div>
+  </div>
+</div>
+<p class="dv-odesc">Lime days are sessions labeled with A/B/C. Today has a dashed outline. Tapping a day previews it below; tap the preview to open the log (6c).</p>
+</div>
+
+<div class="dv-opt" id="6c">
+<div class="dv-olabel"><a class="dv-oid" href="#6c">6c</a>Day log</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:6px 20px 0">
+    <div style="display:flex;justify-content:space-between;font:500 12px 'JetBrains Mono';color:#9A9B92"><span>← Calendar</span><span>Edit</span></div>
+    <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em;margin-top:14px">Thu 24 Sep · 07:12–08:06</div>
+    <div style="font:800 52px/0.95 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:8px">Workout A</div>
+    <div style="display:flex;gap:14px;margin-top:8px;font:500 12px 'JetBrains Mono';color:#C9CAC1"><span>16 sets</span><span>8,120 kg</span><span style="color:#C8F25A">1 PR</span></div>
+    <div style="margin-top:18px;display:flex;flex-direction:column;gap:8px">
+      <div style="padding:14px 16px;border-radius:16px;background:#151613;display:flex;flex-direction:column;gap:8px"><div style="display:flex;align-items:center;gap:8px"><span style="flex:1;font:700 16px 'Archivo'">Back squat</span><span style="padding:3px 6px;border-radius:5px;background:#C8F25A;color:#0D0E0B;font:700 10px 'JetBrains Mono'">PR 118</span></div><div style="display:flex;flex-wrap:wrap;gap:6px;font:500 12px 'JetBrains Mono';color:#C9CAC1"><span style="padding:5px 8px;border-radius:8px;background:#22231F">100×5</span><span style="padding:5px 8px;border-radius:8px;background:#22231F">100×5</span><span style="padding:5px 8px;border-radius:8px;background:#22231F">100×5</span><span style="padding:5px 8px;border-radius:8px;background:#22231F">100×4</span></div></div>
+      <div style="padding:14px 16px;border-radius:16px;background:#151613;display:flex;flex-direction:column;gap:8px"><span style="font:700 16px 'Archivo'">Bench press</span><div style="display:flex;flex-wrap:wrap;gap:6px;font:500 12px 'JetBrains Mono';color:#C9CAC1"><span style="padding:5px 8px;border-radius:8px;background:#22231F">75×5</span><span style="padding:5px 8px;border-radius:8px;background:#22231F">75×5</span><span style="padding:5px 8px;border-radius:8px;background:#22231F">75×5</span><span style="padding:5px 8px;border-radius:8px;background:#22231F">75×5</span></div></div>
+      <div style="padding:14px 16px;border-radius:16px;background:#151613;display:flex;flex-direction:column;gap:8px"><span style="font:700 16px 'Archivo'">Chest-supported row</span><div style="display:flex;flex-wrap:wrap;gap:6px;font:500 12px 'JetBrains Mono';color:#C9CAC1"><span style="padding:5px 8px;border-radius:8px;background:#22231F">30×10</span><span style="padding:5px 8px;border-radius:8px;background:#22231F">30×10</span><span style="padding:5px 8px;border-radius:8px;background:#22231F">30×9</span></div></div>
+      <div style="padding:14px 16px;border-radius:16px;background:#151613;display:flex;flex-direction:column;gap:8px"><span style="font:700 16px 'Archivo'">Walking lunge</span><div style="display:flex;flex-wrap:wrap;gap:6px;font:500 12px 'JetBrains Mono';color:#C9CAC1"><span style="padding:5px 8px;border-radius:8px;background:#22231F">20×12</span><span style="padding:5px 8px;border-radius:8px;background:#22231F">20×12</span><span style="padding:5px 8px;border-radius:8px;background:#22231F">20×12</span></div></div>
+      <div style="padding:14px 16px;border-radius:16px;background:#151613;display:flex;flex-direction:column;gap:8px"><span style="font:700 16px 'Archivo'">Pallof press</span><div style="display:flex;flex-wrap:wrap;gap:6px;font:500 12px 'JetBrains Mono';color:#C9CAC1"><span style="padding:5px 8px;border-radius:8px;background:#22231F">10/side</span><span style="padding:5px 8px;border-radius:8px;background:#22231F">10/side</span></div></div>
+    </div>
+  </div>
+</div>
+<p class="dv-odesc">Read-only by default; Edit fixes a mistyped set. Your AI reads this same log through MCP to give advice.</p>
+</div>
+
+</div>
+<p class="dv-next">All v1 screens are designed. Next, if you want it: merge them into one clickable prototype.</p>
+</section>
+<section class="dv-turn" id="t5">
+<div class="dv-thd"><a class="dv-tid" href="#t5">5</a><span class="dv-tname">v1 core screens: Today, empty state, Connect AI, finish summary</span></div>
+<p class="dv-sub">Static designs. One main screen (Today) with a gear for Settings. AI edits apply instantly and show a lime card with Undo.</p>
+<div class="dv-opts">
+
+<div class="dv-opt" id="5a">
+<div class="dv-olabel"><a class="dv-oid" href="#5a">5a</a>Today · AI change applied + Undo</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:6px 20px 0">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Wed 30 Sep · Week 2 of 12</div>
+      <div style="width:40px;height:40px;border-radius:20px;background:#1A1B18;display:flex;align-items:center;justify-content:center;font:600 18px 'Archivo';color:#C9CAC1">⚙</div>
+    </div>
+    <div style="font:800 56px/0.92 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:10px">Workout B</div>
+    <div style="display:flex;gap:14px;margin-top:10px;font:500 12px 'JetBrains Mono';color:#C9CAC1"><span>5 exercises</span><span>~60 min</span><span>Full Body 3×</span></div>
+    <div style="display:flex;gap:6px;margin-top:14px">
+      <div style="padding:8px 14px;border-radius:12px;background:#1A1B18;font:600 12px 'JetBrains Mono';color:#9A9B92">A</div>
+      <div style="padding:8px 14px;border-radius:12px;background:#F2F2EC;color:#0D0E0B;font:600 12px 'JetBrains Mono'">B · next</div>
+      <div style="padding:8px 14px;border-radius:12px;background:#1A1B18;font:600 12px 'JetBrains Mono';color:#9A9B92">C</div>
+    </div>
+
+    <div style="margin-top:18px;padding:14px;border-radius:16px;background:#1C2310;border:1px solid #3A4A1C;display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font:600 10.5px 'JetBrains Mono';color:#C8F25A;text-transform:uppercase;letter-spacing:.06em">Claude changed this · 2 min ago</span><span style="font:600 12px 'JetBrains Mono';color:#C8F25A;text-decoration:underline">Undo</span></div>
+      <div style="font:500 14px/1.4 'Archivo';color:#E4E5DC;text-wrap:pretty">Overhead press 4×4 → <b style="color:#F2F2EC">close-grip press</b> 4×4. Same weight, 50 kg.</div>
+    </div>
+
+    <div style="margin-top:18px;display:flex;flex-direction:column">
+      <div style="display:flex;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid #22231F"><span style="font:600 9.5px 'JetBrains Mono';color:#0D0E0B;background:#F2F2EC;padding:2px 5px;border-radius:4px">STR</span><span style="flex:1;font:600 16px 'Archivo'">Trap-bar deadlift</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">4×4 · 120</span></div>
+      <div style="display:flex;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid #22231F"><span style="font:600 9.5px 'JetBrains Mono';color:#0D0E0B;background:#F2F2EC;padding:2px 5px;border-radius:4px">STR</span><span style="flex:1;font:600 16px 'Archivo'">Close-grip press <span style="display:inline-block;width:6px;height:6px;border-radius:3px;background:#C8F25A;vertical-align:middle;margin-left:4px"></span></span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">4×4 · 50</span></div>
+      <div style="display:flex;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid #22231F"><span style="font:600 9.5px 'JetBrains Mono';color:#F2F2EC;background:#2E2F2A;padding:2px 5px;border-radius:4px">HYP</span><span style="flex:1;font:600 16px 'Archivo'">Lat pulldown</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">3×10 · 60</span></div>
+      <div style="display:flex;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid #22231F"><span style="font:600 9.5px 'JetBrains Mono';color:#F2F2EC;background:#2E2F2A;padding:2px 5px;border-radius:4px">HYP</span><span style="flex:1;font:600 16px 'Archivo'">Leg curl</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">3×12 · 40</span></div>
+      <div style="display:flex;gap:10px;align-items:center;padding:14px 0"><span style="font:600 9.5px 'JetBrains Mono';color:#0D0E0B;background:#C8F25A;padding:2px 5px;border-radius:4px">ROT</span><span style="flex:1;font:600 16px 'Archivo'">Landmine rotation</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">3×8/side</span></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:20px;right:20px;bottom:30px">
+    <div style="height:72px;border-radius:36px;background:#C8F25A;color:#0D0E0B;display:flex;align-items:center;justify-content:center;font:800 20px 'Archivo';font-stretch:80%;text-transform:uppercase;letter-spacing:.02em">Start workout B</div>
+  </div>
+</div>
+<p class="dv-odesc">No week strip. A/B/C pills let you pick a different workout; the app suggests the next one. The lime card disappears after you start or tap ✕. A lime dot marks the changed exercise.</p>
+</div>
+
+<div class="dv-opt" id="5b">
+<div class="dv-olabel"><a class="dv-oid" href="#5b">5b</a>Today · empty state</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:6px 20px 0;display:flex;justify-content:flex-end"><div style="width:40px;height:40px;border-radius:20px;background:#1A1B18;display:flex;align-items:center;justify-content:center;font:600 18px 'Archivo';color:#C9CAC1">⚙</div></div>
+  <div style="padding:120px 24px 0">
+    <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">No plan yet</div>
+    <div style="font:800 52px/0.92 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:10px">Let your AI<br>write the plan</div>
+    <div style="font:400 15px/1.5 'Archivo';color:#A8A99F;margin-top:14px;text-wrap:pretty">Connect Claude, ChatGPT or Gemini once. Paste a podcast or article into the chat, ask for a plan, and it shows up here.</div>
+  </div>
+  <div style="position:absolute;left:20px;right:20px;bottom:30px;display:flex;flex-direction:column;gap:10px">
+    <div style="padding:14px 16px;border-radius:16px;background:#151613;display:flex;flex-direction:column;gap:4px"><span style="font:500 10.5px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Or start from</span><span style="font:600 15px 'Archivo'">Full Body 3× · Galpin protocol</span><span style="font:400 12px 'JetBrains Mono';color:#C8F25A">Use suggested plan →</span></div>
+    <div style="height:72px;border-radius:36px;background:#C8F25A;color:#0D0E0B;display:flex;align-items:center;justify-content:center;font:800 20px 'Archivo';font-stretch:80%;text-transform:uppercase">Connect your AI</div>
+    <div style="height:58px;border-radius:29px;border:1.5px solid #3A3B36;display:flex;align-items:center;justify-content:center;font:800 16px 'Archivo';font-stretch:80%;text-transform:uppercase">Add workout manually</div>
+  </div>
+</div>
+<p class="dv-odesc">Three ways in: connect AI (primary), the built-in suggested plan, or type a workout yourself.</p>
+</div>
+
+<div class="dv-opt" id="5c">
+<div class="dv-olabel"><a class="dv-oid" href="#5c">5c</a>Settings → Connect AI</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:6px 20px 0">
+    <div style="font:500 12px 'JetBrains Mono';color:#9A9B92">← Settings</div>
+    <div style="font:800 44px/0.95 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:12px">Connect AI</div>
+    <div style="font:400 14px/1.45 'Archivo';color:#A8A99F;margin-top:8px;text-wrap:pretty">Add this as a custom connector (MCP) in your AI app. Works with Claude, ChatGPT, Gemini and any MCP client.</div>
+
+    <div style="margin-top:18px;display:flex;flex-direction:column;gap:8px">
+      <div style="font:500 10.5px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Server URL</div>
+      <div style="display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;height:52px;border-radius:14px;background:#151613"><span style="flex:1;font:500 13px 'JetBrains Mono';color:#E4E5DC;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">mcp.workoutplanner.app/u/k7f2</span><span style="padding:10px 14px;border-radius:10px;background:#C8F25A;color:#0D0E0B;font:700 12px 'JetBrains Mono'">Copy</span></div>
+      <div style="font:500 10.5px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em;margin-top:6px">Token</div>
+      <div style="display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;height:52px;border-radius:14px;background:#151613"><span style="flex:1;font:500 13px 'JetBrains Mono';color:#6A6B63">wp_••••••••••••3a9c</span><span style="padding:10px 14px;border-radius:10px;background:#22231F;font:700 12px 'JetBrains Mono'">Copy</span></div>
+    </div>
+
+    <div style="margin-top:24px;font:500 10.5px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Connected · 2</div>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+      <div style="padding:14px;border-radius:16px;background:#151613;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:700 17px 'Archivo'">Claude</span><span style="font:400 11px 'JetBrains Mono';color:#9A9B92">last used 2 min ago</span></div>
+        <div style="display:flex;gap:6px"><span style="padding:6px 10px;border-radius:10px;background:#C8F25A;color:#0D0E0B;font:600 11px 'JetBrains Mono'">Read ✓</span><span style="padding:6px 10px;border-radius:10px;background:#C8F25A;color:#0D0E0B;font:600 11px 'JetBrains Mono'">Write ✓</span><span style="flex:1"></span><span style="padding:6px 10px;font:600 11px 'JetBrains Mono';color:#E57A5A">Revoke</span></div>
+      </div>
+      <div style="padding:14px;border-radius:16px;background:#151613;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:700 17px 'Archivo'">ChatGPT</span><span style="font:400 11px 'JetBrains Mono';color:#9A9B92">last used 5 days ago</span></div>
+        <div style="display:flex;gap:6px"><span style="padding:6px 10px;border-radius:10px;background:#C8F25A;color:#0D0E0B;font:600 11px 'JetBrains Mono'">Read ✓</span><span style="padding:6px 10px;border-radius:10px;border:1px solid #3A3B36;color:#9A9B92;font:600 11px 'JetBrains Mono'">Write</span><span style="flex:1"></span><span style="padding:6px 10px;font:600 11px 'JetBrains Mono';color:#E57A5A">Revoke</span></div>
+      </div>
+    </div>
+  </div>
+  <div style="position:absolute;left:20px;right:20px;bottom:30px">
+    <div style="height:58px;border-radius:29px;border:1.5px solid #3A3B36;display:flex;align-items:center;justify-content:center;font:800 16px 'Archivo';font-stretch:80%;text-transform:uppercase">Setup guide per app</div>
+  </div>
+</div>
+<p class="dv-odesc">Copy URL + token, paste into your AI. Each connected AI gets its own read/write toggle and a Revoke. Read-only lets an AI advise without editing.</p>
+</div>
+
+<div class="dv-opt" id="5d">
+<div class="dv-olabel"><a class="dv-oid" href="#5d">5d</a>Finish summary</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>10:47</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:30px 20px 0">
+    <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Workout B · done · 58 min</div>
+    <div style="font:800 60px/0.9 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:10px">Nice<br>session</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:22px">
+      <div style="padding:16px;border-radius:16px;background:#151613"><div style="font:500 10.5px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Sets</div><div style="font:800 44px/1 'Archivo';font-stretch:68%;margin-top:6px">17<span style="font:500 14px 'JetBrains Mono';color:#6A6B63"> / 17</span></div></div>
+      <div style="padding:16px;border-radius:16px;background:#151613"><div style="font:500 10.5px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Volume</div><div style="font:800 44px/1 'Archivo';font-stretch:68%;margin-top:6px">7,840<span style="font:500 14px 'JetBrains Mono';color:#6A6B63"> kg</span></div><div style="font:500 11px 'JetBrains Mono';color:#C8F25A;margin-top:4px">↑ 4% vs last B</div></div>
+    </div>
+    <div style="margin-top:22px;font:500 10.5px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">New estimated 1RM</div>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:8px">
+      <div style="padding:14px 16px;border-radius:16px;background:#151613;display:flex;align-items:center;gap:10px"><span style="padding:3px 6px;border-radius:5px;background:#C8F25A;color:#0D0E0B;font:700 10px 'JetBrains Mono'">PR</span><span style="flex:1;font:600 15px 'Archivo'">Trap-bar deadlift</span><span style="font:600 15px 'JetBrains Mono'">144</span><span style="font:400 11px 'JetBrains Mono';color:#C8F25A">+4</span></div>
+      <div style="padding:14px 16px;border-radius:16px;background:#151613;display:flex;align-items:center;gap:10px"><span style="padding:3px 6px;border-radius:5px;background:#C8F25A;color:#0D0E0B;font:700 10px 'JetBrains Mono'">PR</span><span style="flex:1;font:600 15px 'Archivo'">Close-grip press</span><span style="font:600 15px 'JetBrains Mono'">57</span><span style="font:400 11px 'JetBrains Mono';color:#C8F25A">new</span></div>
+    </div>
+    <div style="margin-top:12px;font:400 11.5px/1.4 'JetBrains Mono';color:#6A6B63">e1RM = weight × (1 + reps/30), sets of 5 reps or fewer</div>
+    <div style="margin-top:16px;padding:14px;border-radius:16px;background:#221D10;border:1px solid #4A3D1C;display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;justify-content:space-between"><span style="font:600 10.5px 'JetBrains Mono';color:#F2B84B;text-transform:uppercase;letter-spacing:.06em">Tip</span><span style="font:600 12px 'JetBrains Mono';color:#9A8A5E">✕</span></div>
+      <div style="font:500 14px/1.4 'Archivo';color:#EADFC4;text-wrap:pretty">Lat pulldown hit 3×10 two weeks running. Time to add 3–5%.</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:20px;right:20px;bottom:30px">
+    <div style="height:72px;border-radius:36px;background:#C8F25A;color:#0D0E0B;display:flex;align-items:center;justify-content:center;font:800 20px 'Archivo';font-stretch:80%;text-transform:uppercase">Done</div>
+  </div>
+</div>
+<p class="dv-odesc">Sets, volume vs. the last time you did this workout, and e1RM PRs only. One optional amber tip if something is due to progress.</p>
+</div>
+
+</div>
+<p class="dv-next">Remaining: Settings → Calendar + day log, then merge into one clickable prototype.</p>
+</section>
+<section class="dv-turn" id="t4">
+<div class="dv-thd"><a class="dv-tid" href="#t4">4</a><span class="dv-tname">Suggested plan + Galpin principles as gentle guardrails</span></div>
+<p class="dv-sub">Full-body 3× a week, built on the 3-to-5 rule for strength and 10–20 sets for size, with a rotation exercise every session. Amber cards are coaching tips you can always dismiss or override; lime is still the AI. The source appears once, at plan level.</p>
+<div class="dv-opts">
+
+<div class="dv-opt" id="4a">
+<div class="dv-olabel"><a class="dv-oid" href="#4a">4a</a>Plan detail · source + why</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="position:absolute;top:50px;left:0;right:0;bottom:0;overflow-y:auto;padding:6px 20px 40px;scrollbar-width:none">
+    <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Plan · Active · Week 2 of 12</div>
+    <div style="font:800 44px/0.95 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:8px">Full Body<br>3× a week</div>
+    <div style="display:flex;gap:14px;margin-top:12px;font:500 12px 'JetBrains Mono';color:#C9CAC1"><span>3 workouts</span><span>~60 min</span><span>Strength + size</span></div>
+
+    <div style="margin-top:18px;padding:14px;border-radius:16px;background:#151613;display:flex;flex-direction:column;gap:4px">
+      <div style="font:500 10.5px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Based on</div>
+      <div style="font:600 15px/1.3 'Archivo'">Optimal Protocols to Build Strength &amp; Grow Muscles</div>
+      <div style="font:400 13px 'Archivo';color:#A8A99F">Dr. Andy Galpin · Huberman Lab Guest Series, Ep. 2</div>
+      <div style="font:500 12px 'JetBrains Mono';color:#C8F25A;margin-top:4px;text-decoration:underline">youtube.com/watch?v=Gu04f6aFuBY ↗</div>
+    </div>
+
+    <div style="margin-top:22px;font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Why it's built this way</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;font:400 14px/1.45 'Archivo';color:#D6D7CE">
+      <div style="display:flex;gap:10px"><span style="font:600 12px 'JetBrains Mono';color:#6A6B63;padding-top:2px">01</span><span style="text-wrap:pretty"><b style="color:#F2F2EC">Full body every session.</b> Miss a day and no muscle waits long. The plan survives a busy week.</span></div>
+      <div style="display:flex;gap:10px"><span style="font:600 12px 'JetBrains Mono';color:#6A6B63;padding-top:2px">02</span><span style="text-wrap:pretty"><b style="color:#F2F2EC">Heavy lifts first.</b> 4×4, 3–5 min rest, move the bar fast. Your nervous system is freshest at the start.</span></div>
+      <div style="display:flex;gap:10px"><span style="font:600 12px 'JetBrains Mono';color:#6A6B63;padding-top:2px">03</span><span style="text-wrap:pretty"><b style="color:#F2F2EC">Then volume.</b> Accessories stop about 2 reps short of failure, hitting failure only on an occasional last set. Aim for 10–20 hard sets per muscle per week.</span></div>
+      <div style="display:flex;gap:10px"><span style="font:600 12px 'JetBrains Mono';color:#6A6B63;padding-top:2px">04</span><span style="text-wrap:pretty"><b style="color:#F2F2EC">Push, pull, squat, hinge, rotate.</b> One- and two-leg work, with legs getting as many sets as upper body.</span></div>
+      <div style="display:flex;gap:10px"><span style="font:600 12px 'JetBrains Mono';color:#6A6B63;padding-top:2px">05</span><span style="text-wrap:pretty"><b style="color:#F2F2EC">Tempo 3-1-1.</b> Lower for 3 seconds, pause briefly, then lift as fast as you can with control. Warm-up sets don't count toward your volume.</span></div>
+      <div style="display:flex;gap:10px"><span style="font:600 12px 'JetBrains Mono';color:#6A6B63;padding-top:2px">06</span><span style="text-wrap:pretty"><b style="color:#F2F2EC">Keep exercises 6–12 weeks.</b> Changing them often hides progress. Add 3–5% load, or about 5% volume, when reps are earned.</span></div>
+      <div style="display:flex;gap:10px"><span style="font:600 12px 'JetBrains Mono';color:#6A6B63;padding-top:2px">07</span><span style="text-wrap:pretty"><b style="color:#F2F2EC">Bad days are normal.</b> Expect 10–50% of sessions to be cut short. Keep the heavy lift and drop accessories (see 4e).</span></div>
+    </div>
+
+    <div style="margin-top:22px;display:flex;justify-content:space-between;font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em"><span>12-week block</span><span>Deload every 6th</span></div>
+    <div style="display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin-top:8px">
+      <div style="height:26px;border-radius:5px;background:#3A3D1E"></div>
+      <div style="height:26px;border-radius:5px;background:#C8F25A"></div>
+      <div style="height:26px;border-radius:5px;background:#22231F"></div>
+      <div style="height:26px;border-radius:5px;background:#22231F"></div>
+      <div style="height:26px;border-radius:5px;background:#22231F"></div>
+      <div style="height:26px;border-radius:5px;border:1.5px dashed #F2B84B"></div>
+      <div style="height:26px;border-radius:5px;background:#22231F"></div>
+      <div style="height:26px;border-radius:5px;background:#22231F"></div>
+      <div style="height:26px;border-radius:5px;background:#22231F"></div>
+      <div style="height:26px;border-radius:5px;background:#22231F"></div>
+      <div style="height:26px;border-radius:5px;background:#22231F"></div>
+      <div style="height:26px;border-radius:5px;border:1.5px dashed #F2B84B"></div>
+    </div>
+    <div style="font:400 12.5px/1.45 'Archivo';color:#9A9B92;margin-top:8px;text-wrap:pretty">Keep the same exercises for the full 12 weeks. Small variations each week are fine.</div>
+
+    <div style="margin-top:24px;display:flex;flex-direction:column;gap:10px">
+      <div style="padding:14px;border-radius:16px;background:#151613">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:800 22px 'Archivo';font-stretch:70%;text-transform:uppercase">Workout A</span><span style="font:500 11px 'JetBrains Mono';color:#9A9B92">Squat · Bench</span></div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;font:500 13px 'Archivo'">
+          <div style="display:flex;gap:8px;align-items:center;color:#9A9B92"><span style="font:600 9.5px 'JetBrains Mono';border:1px solid #3A3B36;padding:1px 5px;border-radius:4px">WU</span><span style="flex:1">Dynamic warm-up, then ramp-up sets</span><span style="font:400 12px 'JetBrains Mono'">5–7 min</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#0D0E0B;background:#F2F2EC;padding:2px 5px;border-radius:4px">STR</span><span style="flex:1">Back squat</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">4×4 · 3:00</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#0D0E0B;background:#F2F2EC;padding:2px 5px;border-radius:4px">STR</span><span style="flex:1">Bench press</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">4×4 · 3:00</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#F2F2EC;background:#2E2F2A;padding:2px 5px;border-radius:4px">HYP</span><span style="flex:1">Chest-supported row</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">3×10 · 2:00</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#F2F2EC;background:#2E2F2A;padding:2px 5px;border-radius:4px">HYP</span><span style="flex:1">Bulgarian split squat</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">3×10/leg</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#0D0E0B;background:#C8F25A;padding:2px 5px;border-radius:4px">ROT</span><span style="flex:1">Cable woodchop</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">3×10/side</span></div>
+        </div>
+      </div>
+      <div style="padding:14px;border-radius:16px;background:#151613">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:800 22px 'Archivo';font-stretch:70%;text-transform:uppercase">Workout B</span><span style="font:500 11px 'JetBrains Mono';color:#9A9B92">Deadlift · Press</span></div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;font:500 13px 'Archivo'">
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#0D0E0B;background:#F2F2EC;padding:2px 5px;border-radius:4px">STR</span><span style="flex:1">Trap-bar deadlift</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">4×4 · 3:00</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#0D0E0B;background:#F2F2EC;padding:2px 5px;border-radius:4px">STR</span><span style="flex:1">Overhead press</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">4×4 · 3:00</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#F2F2EC;background:#2E2F2A;padding:2px 5px;border-radius:4px">HYP</span><span style="flex:1">Lat pulldown</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">3×10 · 2:00</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#F2F2EC;background:#2E2F2A;padding:2px 5px;border-radius:4px">HYP</span><span style="flex:1">Leg curl</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">3×12</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#0D0E0B;background:#C8F25A;padding:2px 5px;border-radius:4px">ROT</span><span style="flex:1">Landmine rotation</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">3×8/side</span></div>
+        </div>
+      </div>
+      <div style="padding:14px;border-radius:16px;background:#151613">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:800 22px 'Archivo';font-stretch:70%;text-transform:uppercase">Workout C</span><span style="font:500 11px 'JetBrains Mono';color:#9A9B92">Volume day</span></div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;font:500 13px 'Archivo'">
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#F2F2EC;background:#2E2F2A;padding:2px 5px;border-radius:4px">HYP</span><span style="flex:1">Romanian deadlift</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">3×8 · 2:30</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#F2F2EC;background:#2E2F2A;padding:2px 5px;border-radius:4px">HYP</span><span style="flex:1">Incline DB press</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">3×10 · 2:00</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#F2F2EC;background:#2E2F2A;padding:2px 5px;border-radius:4px">HYP</span><span style="flex:1">Single-arm DB row</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">3×10/arm</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#F2F2EC;background:#2E2F2A;padding:2px 5px;border-radius:4px">HYP</span><span style="flex:1">Leg press</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">3×12</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span style="font:600 9.5px 'JetBrains Mono';color:#0D0E0B;background:#C8F25A;padding:2px 5px;border-radius:4px">ROT</span><span style="flex:1">Pallof press</span><span style="font:400 12px 'JetBrains Mono';color:#9A9B92">3×10/side</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="dv-odesc">The source appears once, near the top. The four reasons are the education, shown up front and never hidden in a help page. Every exercise is tagged by its role: STR (strength), HYP (size) or ROT (rotation).</p>
+</div>
+
+<div class="dv-opt" id="4b">
+<div class="dv-olabel"><a class="dv-oid" href="#4b">4b</a>Swap guardrail · micro-variations</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:6px 20px 0">
+    <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Workout A · Exercise 2</div>
+    <div style="font:800 44px/0.95 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:8px">Bench press</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:16px">
+      <div style="padding:12px;border-radius:14px;background:#151613"><div style="font:500 10px 'JetBrains Mono';color:#9A9B92">SETS × REPS</div><div style="font:700 20px 'Archivo';margin-top:4px">4 × 4</div></div>
+      <div style="padding:12px;border-radius:14px;background:#151613"><div style="font:500 10px 'JetBrains Mono';color:#9A9B92">REST</div><div style="font:700 20px 'Archivo';margin-top:4px">3:00</div></div>
+      <div style="padding:12px;border-radius:14px;background:#151613"><div style="font:500 10px 'JetBrains Mono';color:#9A9B92">IN PLAN</div><div style="font:700 20px 'Archivo';margin-top:4px">Wk 2</div></div>
+    </div>
+  </div>
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,.5)"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;background:#1A1B18;border-radius:30px 30px 0 0;padding:12px 20px 30px;display:flex;flex-direction:column;gap:16px">
+    <div style="width:40px;height:5px;border-radius:3px;background:#3A3B36;align-self:center"></div>
+    <div style="padding:14px;border-radius:16px;background:#221D10;border:1px solid #4A3D1C">
+      <div style="display:flex;align-items:center;gap:8px;font:500 10.5px 'JetBrains Mono';color:#F2B84B;text-transform:uppercase;letter-spacing:.06em"><div style="width:16px;height:16px;border-radius:8px;border:1.5px solid #F2B84B;display:flex;align-items:center;justify-content:center;font:700 10px 'Archivo'">i</div>Coaching tip</div>
+      <div style="font:600 17px/1.3 'Archivo';margin-top:8px;text-wrap:pretty">You're 2 weeks into this lift. It takes about 3 weeks to learn it properly.</div>
+      <div style="font:400 13px/1.45 'Archivo';color:#BFB9A8;margin-top:6px;text-wrap:pretty">Swapping it now resets the starting numbers you measure progress against. Keep it 6–12 weeks, or try a small variation.</div>
+    </div>
+    <div>
+      <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Small variations · same movement</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+        <div style="padding:11px 14px;border-radius:14px;border:1.5px solid #C8F25A;color:#C8F25A;font:600 14px 'Archivo'">Close grip</div>
+        <div style="padding:11px 14px;border-radius:14px;background:#22231F;font:600 14px 'Archivo'">Paused reps</div>
+        <div style="padding:11px 14px;border-radius:14px;background:#22231F;font:600 14px 'Archivo'">15° incline</div>
+        <div style="padding:11px 14px;border-radius:14px;background:#22231F;font:600 14px 'Archivo'">Dumbbells</div>
+        <div style="padding:11px 14px;border-radius:14px;background:#22231F;font:600 14px 'Archivo'">Swiss bar</div>
+      </div>
+      <div style="font:400 12px/1.45 'Archivo';color:#9A9B92;margin-top:8px;text-wrap:pretty">It's the same movement with a slightly different stress point, easier on your joints.</div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <div style="height:58px;padding:0 18px;border-radius:29px;background:#22231F;display:flex;align-items:center;justify-content:center;font:600 14px 'Archivo';color:#C9CAC1">Replace anyway</div>
+      <div style="flex:1;height:58px;border-radius:29px;background:#C8F25A;color:#0D0E0B;display:flex;align-items:center;justify-content:center;font:800 16px 'Archivo';font-stretch:80%;text-transform:uppercase">Use close grip</div>
+    </div>
+  </div>
+</div>
+<p class="dv-odesc">Appears when you try to swap an exercise too early. "Replace anyway" is always there; the tip only explains the trade-off.</p>
+</div>
+
+<div class="dv-opt" id="4c">
+<div class="dv-olabel"><a class="dv-oid" href="#4c">4c</a>Progress sheet · 3–5% rule (tap the chips)</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:6px 20px 0">
+    <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Full Body · Workout A</div>
+    <div style="margin-top:20px;display:flex;justify-content:space-between;align-items:center"><span style="font:700 18px 'Archivo'">Back squat</span><span style="font:600 10.5px 'JetBrains Mono';color:#0D0E0B;background:#C8F25A;padding:4px 7px;border-radius:6px">TIME TO PROGRESS</span></div>
+    <div style="height:54px;border-radius:14px;background:#151613;margin-top:10px"></div>
+  </div>
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,.5)"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;background:#1A1B18;border-radius:30px 30px 0 0;padding:12px 20px 30px;display:flex;flex-direction:column;gap:16px">
+    <div style="width:40px;height:5px;border-radius:3px;background:#3A3B36;align-self:center"></div>
+    <div>
+      <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">2 weeks at this weight · all reps hit</div>
+      <div style="font:800 30px/1 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:6px">Progress back squat</div>
+    </div>
+    <div style="display:flex;padding:3px;border-radius:12px;background:#0D0E0B">
+      <div style="flex:1;height:38px;border-radius:9px;background:#F2F2EC;color:#0D0E0B;display:flex;align-items:center;justify-content:center;font:600 12px 'JetBrains Mono'">WEIGHT</div>
+      <div style="flex:1;height:38px;border-radius:9px;color:#9A9B92;display:flex;align-items:center;justify-content:center;font:600 12px 'JetBrains Mono'">REPS</div>
+      <div style="flex:1;height:38px;border-radius:9px;color:#9A9B92;display:flex;align-items:center;justify-content:center;font:600 12px 'JetBrains Mono'">SETS</div>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px;border-radius:20px;background:#0D0E0B">
+      <div><div style="font:500 10.5px 'JetBrains Mono';color:#9A9B92">NOW</div><div style="font:700 24px 'Archivo';color:#9A9B92;margin-top:2px">{{ fw100 }}</div></div>
+      <div style="font:600 20px 'JetBrains Mono';color:#6A6B63">→</div>
+      <div style="text-align:right"><div style="font:500 10.5px 'JetBrains Mono';color:#9A9B92">NEW · {{ unitLabel }}</div><div style="font:800 52px/1 'Archivo';font-stretch:68%">{{ gNew }}</div></div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <sc-for list="{{ gOpts }}" as="o" hint-placeholder-count="4">
+        <div onClick="{{ o.on }}" style="height:44px;padding:0 16px;border-radius:14px;background:{{ o.bg }};color:{{ o.color }};display:flex;align-items:center;font:700 14px 'JetBrains Mono';cursor:pointer;transition:background .15s">{{ o.label }}</div>
+      </sc-for>
+    </div>
+    <sc-if value="{{ gOk }}" hint-placeholder-val="{{ true }}">
+      <div style="font:400 13px/1.45 'Archivo';color:#A8A99F;text-wrap:pretty">{{ gRaw }} rounded to the nearest plate. Estimated 1RM ≈ <b style="color:#F2F2EC">{{ gE1rm }}</b> at 4 reps.</div>
+    </sc-if>
+    <sc-if value="{{ gWarn }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:12px 14px;border-radius:14px;background:#221D10;border:1px solid #4A3D1C;font:400 13px/1.45 'Archivo';color:#E6DCC4;text-wrap:pretty"><b style="color:#F2B84B">Above the ~3–5%/week guideline.</b> Fine now and then, but big jumps usually stall sooner and raise injury risk.</div>
+    </sc-if>
+    <div style="height:58px;border-radius:29px;background:#C8F25A;color:#0D0E0B;display:flex;align-items:center;justify-content:center;font:800 17px 'Archivo';font-stretch:80%;text-transform:uppercase">Set new weight</div>
+  </div>
+</div>
+<p class="dv-odesc">The reminder tag opens this sheet. Pick 3/4/5% and the weight rounds to the nearest plate. "Custom +10%" shows the warning when you go above 5%; you can still save it.</p>
+</div>
+
+<div class="dv-opt" id="4d">
+<div class="dv-olabel"><a class="dv-oid" href="#4d">4d</a>Settings → Progress · weekly balance</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="position:absolute;top:50px;left:0;right:0;bottom:0;overflow-y:auto;padding:6px 20px 40px;scrollbar-width:none">
+    <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">← Settings</div>
+    <div style="font:800 44px/0.95 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:8px">Progress</div>
+
+    <div style="margin-top:18px;padding:14px;border-radius:16px;background:#151613;display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font:500 10.5px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase">Deload</div><div style="font:700 18px 'Archivo';margin-top:4px">In 4 weeks · week 6</div></div>
+      <div style="font:400 12px/1.4 'Archivo';color:#9A9B92;max-width:140px;text-align:right">A lighter week so you recover and keep progressing</div>
+    </div>
+
+    <div style="margin-top:22px;display:flex;justify-content:space-between;font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em"><span>Sets per week</span><span>Target 10–20</span></div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px">
+      <div style="display:grid;grid-template-columns:92px 1fr 28px;gap:10px;align-items:center;font:500 13px 'Archivo'"><span>Chest</span><div style="position:relative;height:10px;border-radius:5px;background:#1A1B18"><div style="position:absolute;left:40%;width:40%;top:-3px;bottom:-3px;border-left:1px dashed #4A4B45;border-right:1px dashed #4A4B45"></div><div style="width:28%;height:100%;border-radius:5px;background:#F2B84B"></div></div><span style="font:600 12px 'JetBrains Mono';text-align:right;color:#F2B84B">7</span></div>
+      <div style="display:grid;grid-template-columns:92px 1fr 28px;gap:10px;align-items:center;font:500 13px 'Archivo'"><span>Back</span><div style="position:relative;height:10px;border-radius:5px;background:#1A1B18"><div style="position:absolute;left:40%;width:40%;top:-3px;bottom:-3px;border-left:1px dashed #4A4B45;border-right:1px dashed #4A4B45"></div><div style="width:36%;height:100%;border-radius:5px;background:#F2B84B"></div></div><span style="font:600 12px 'JetBrains Mono';text-align:right;color:#F2B84B">9</span></div>
+      <div style="display:grid;grid-template-columns:92px 1fr 28px;gap:10px;align-items:center;font:500 13px 'Archivo'"><span>Shoulders</span><div style="position:relative;height:10px;border-radius:5px;background:#1A1B18"><div style="position:absolute;left:40%;width:40%;top:-3px;bottom:-3px;border-left:1px dashed #4A4B45;border-right:1px dashed #4A4B45"></div><div style="width:16%;height:100%;border-radius:5px;background:#F2B84B"></div></div><span style="font:600 12px 'JetBrains Mono';text-align:right;color:#F2B84B">4</span></div>
+      <div style="display:grid;grid-template-columns:92px 1fr 28px;gap:10px;align-items:center;font:500 13px 'Archivo'"><span>Quads</span><div style="position:relative;height:10px;border-radius:5px;background:#1A1B18"><div style="position:absolute;left:40%;width:40%;top:-3px;bottom:-3px;border-left:1px dashed #4A4B45;border-right:1px dashed #4A4B45"></div><div style="width:40%;height:100%;border-radius:5px;background:#C8F25A"></div></div><span style="font:600 12px 'JetBrains Mono';text-align:right">10</span></div>
+      <div style="display:grid;grid-template-columns:92px 1fr 28px;gap:10px;align-items:center;font:500 13px 'Archivo'"><span>Hams / glutes</span><div style="position:relative;height:10px;border-radius:5px;background:#1A1B18"><div style="position:absolute;left:40%;width:40%;top:-3px;bottom:-3px;border-left:1px dashed #4A4B45;border-right:1px dashed #4A4B45"></div><div style="width:40%;height:100%;border-radius:5px;background:#C8F25A"></div></div><span style="font:600 12px 'JetBrains Mono';text-align:right">10</span></div>
+      <div style="display:grid;grid-template-columns:92px 1fr 28px;gap:10px;align-items:center;font:500 13px 'Archivo'"><span>Rotation</span><div style="position:relative;height:10px;border-radius:5px;background:#1A1B18"><div style="position:absolute;left:40%;width:40%;top:-3px;bottom:-3px;border-left:1px dashed #4A4B45;border-right:1px dashed #4A4B45"></div><div style="width:36%;height:100%;border-radius:5px;background:#6A6B63"></div></div><span style="font:600 12px 'JetBrains Mono';text-align:right;color:#9A9B92">9</span></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:14px;padding:12px 14px;border-radius:14px;background:#151613;font:500 13px 'Archivo'"><span>Upper <b>20</b> · Lower <b>20</b></span><span style="color:#C8F25A;font:600 12px 'JetBrains Mono'">BALANCED</span></div>
+
+    <div style="margin-top:12px;padding:14px;border-radius:16px;background:#221D10;border:1px solid #4A3D1C">
+      <div style="display:flex;align-items:center;gap:8px;font:500 10.5px 'JetBrains Mono';color:#F2B84B;text-transform:uppercase;letter-spacing:.06em"><div style="width:16px;height:16px;border-radius:8px;border:1.5px solid #F2B84B;display:flex;align-items:center;justify-content:center;font:700 10px 'Archivo'">i</div>Coaching tip</div>
+      <div style="font:400 13.5px/1.45 'Archivo';color:#E6DCC4;margin-top:8px;text-wrap:pretty">This plan puts strength first. For more size in your upper body, add one set to each push and pull exercise to reach about 10 per week.</div>
+      <div style="display:flex;gap:14px;margin-top:10px;font:600 13px 'Archivo'"><span style="color:#F2B84B">Add sets</span><span style="color:#9A9B92">Not now</span></div>
+    </div>
+
+    <div style="margin-top:22px;font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Estimated 1RM</div>
+    <div style="display:flex;flex-direction:column;margin-top:6px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;padding:12px 0;border-bottom:1px solid #22231F"><span style="font:600 15px 'Archivo'">Back squat</span><span style="font:600 14px 'JetBrains Mono'">113 kg <span style="color:#C8F25A">↑ 3</span></span></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;padding:12px 0;border-bottom:1px solid #22231F"><span style="font:600 15px 'Archivo'">Trap-bar deadlift</span><span style="font:600 14px 'JetBrains Mono'">158 kg <span style="color:#C8F25A">↑ 5</span></span></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;padding:12px 0;border-bottom:1px solid #22231F"><span style="font:600 15px 'Archivo'">Bench press</span><span style="font:600 14px 'JetBrains Mono'">91 kg <span style="color:#9A9B92">—</span></span></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;padding:12px 0"><span style="font:600 15px 'Archivo'">Overhead press</span><span style="font:600 14px 'JetBrains Mono'">52 kg <span style="color:#C8F25A">↑ 1</span></span></div>
+    </div>
+  </div>
+</div>
+<p class="dv-odesc">Weekly sets per muscle group against the 10–20 target, upper vs lower balance, a deload countdown, and estimated 1RM. Muscle groups under target show in amber, with no alarms.</p>
+</div>
+
+<div class="dv-opt" id="4e">
+<div class="dv-olabel"><a class="dv-oid" href="#4e">4e</a>Short on time</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:6px 20px 0">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Workout A · Short version</div>
+      <div style="font:600 11px 'JetBrains Mono';padding:7px 11px;border-radius:10px;background:#221D10;color:#F2B84B;border:1px solid #4A3D1C">~30 MIN</div>
+    </div>
+    <div style="font:800 44px/0.95 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:8px">Short on<br>time</div>
+    <div style="font:400 14px/1.45 'Archivo';color:#A8A99F;margin-top:12px;text-wrap:pretty">Keep the heavy weight but do half the sets. Accessories go lighter and faster.</div>
+
+    <div style="margin-top:20px;font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Strength · same weight, half the sets</div>
+    <div style="display:flex;flex-direction:column;margin-top:6px">
+      <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #22231F"><span style="font:600 15px 'Archivo'">Back squat</span><span style="font:500 13px 'JetBrains Mono'"><span style="color:#6A6B63;text-decoration:line-through">4×4</span> 2×4 · 100 kg</span></div>
+      <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #22231F"><span style="font:600 15px 'Archivo'">Bench press</span><span style="font:500 13px 'JetBrains Mono'"><span style="color:#6A6B63;text-decoration:line-through">4×4</span> 2×4 · 80 kg</span></div>
+    </div>
+    <div style="margin-top:18px;font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Size · lighter, 60s rest</div>
+    <div style="display:flex;flex-direction:column;margin-top:6px">
+      <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #22231F"><span style="font:600 15px 'Archivo'">Chest-supported row</span><span style="font:500 13px 'JetBrains Mono'">3×12 · <span style="color:#6A6B63;text-decoration:line-through">2:00</span> 1:00</span></div>
+      <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #22231F"><span style="font:600 15px 'Archivo'">Bulgarian split squat</span><span style="font:500 13px 'JetBrains Mono'">3×12 · <span style="color:#6A6B63;text-decoration:line-through">2:00</span> 1:00</span></div>
+      <div style="display:flex;justify-content:space-between;padding:12px 0"><span style="font:600 15px 'Archivo';color:#6A6B63">Cable woodchop</span><span style="font:500 13px 'JetBrains Mono';color:#6A6B63">skipped today</span></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:20px;right:20px;bottom:30px;display:flex;gap:10px">
+    <div style="height:60px;padding:0 20px;border-radius:30px;background:#22231F;display:flex;align-items:center;justify-content:center;font:600 14px 'Archivo';color:#C9CAC1">Full version</div>
+    <div style="flex:1;height:60px;border-radius:30px;background:#C8F25A;color:#0D0E0B;display:flex;align-items:center;justify-content:center;font:800 17px 'Archivo';font-stretch:80%;text-transform:uppercase">Start short</div>
+  </div>
+</div>
+<p class="dv-odesc">Galpin's "chaos management" as one tap, for when life gets in the way. Your plan stays the same; only today changes.</p>
+</div>
+
+</div>
+<p class="dv-next">Other guardrails (same amber tip, not drawn): a heavy lift moved after an isolation exercise · starting the next strength set before about 3 min of rest · changing several exercises in one week · skipping a deload week · on light lifts, a 2.5 kg jump is more than 5%, so use smaller plates or add reps · coming back after a long break: build up gradually, because tendons need time to catch up.</p>
+</section>
+<section class="dv-turn" id="t3">
+<div class="dv-thd"><a class="dv-tid" href="#t3">3</a><span class="dv-tname">Combined logger: <a class="dv-oid" href="#2a">2a</a> + <a class="dv-oid" href="#2b">2b</a> + <a class="dv-oid" href="#2c">2c</a> behind a view toggle, <a class="dv-oid" href="#2d">2d</a> on long-press</span></div>
+<p class="dv-sub">The three views can't be shown at once, so there's a List · Chips · Focus switch at the top. All three share the same progress and the app remembers your choice. Tap a set to mark it done; long-press any set (or the big numbers in Focus) to edit it.</p>
+<div class="dv-opts">
+<div class="dv-opt" id="3a">
+<div class="dv-olabel"><a class="dv-oid" href="#3a">3a</a>Logger · switchable view</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC;user-select:none;-webkit-user-select:none">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:6px 20px 0">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Upper Push · 18:24</div>
+      <div onClick="{{ toggleUnit }}" style="font:600 11px 'JetBrains Mono';padding:7px 11px;border-radius:10px;background:#1A1B18;cursor:pointer">{{ unitLabel }}</div>
+    </div>
+    <div style="display:flex;padding:3px;border-radius:14px;background:#151613;margin-top:12px">
+      <div onClick="{{ pTabList.on }}" style="flex:1;height:36px;border-radius:11px;background:{{ pTabList.bg }};color:{{ pTabList.color }};display:flex;align-items:center;justify-content:center;font:600 12px 'JetBrains Mono';letter-spacing:.04em;cursor:pointer;transition:background .15s">LIST</div>
+      <div onClick="{{ pTabChips.on }}" style="flex:1;height:36px;border-radius:11px;background:{{ pTabChips.bg }};color:{{ pTabChips.color }};display:flex;align-items:center;justify-content:center;font:600 12px 'JetBrains Mono';letter-spacing:.04em;cursor:pointer;transition:background .15s">CHIPS</div>
+      <div onClick="{{ pTabFocus.on }}" style="flex:1;height:36px;border-radius:11px;background:{{ pTabFocus.bg }};color:{{ pTabFocus.color }};display:flex;align-items:center;justify-content:center;font:600 12px 'JetBrains Mono';letter-spacing:.04em;cursor:pointer;transition:background .15s">FOCUS</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:14px">
+      <div style="font:800 24px/1 'Archivo';font-stretch:68%;text-transform:uppercase;white-space:nowrap">{{ pProgress }}</div>
+      <div style="flex:1;height:4px;background:#22231F;border-radius:2px;overflow:hidden"><div style="height:100%;width:{{ pPct }};background:#C8F25A;transition:width .3s"></div></div>
+    </div>
+  </div>
+
+  <sc-if value="{{ pIsList }}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute;top:186px;left:0;right:0;bottom:0;overflow-y:auto;padding:0 20px 120px;scrollbar-width:none">
+      <sc-for list="{{ pEx }}" as="ex" hint-placeholder-count="3">
+        <div style="margin-top:20px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><div style="font:700 18px 'Archivo'">{{ ex.name }}</div><div style="font:400 11px 'JetBrains Mono';color:#8A8B82;white-space:nowrap">{{ ex.meta }}</div></div>
+          <sc-if value="{{ ex.ai }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;gap:10px;margin-top:6px;font:500 10.5px 'JetBrains Mono';color:#C8F25A;text-transform:uppercase;letter-spacing:.04em"><span>Changed by Claude</span><span onClick="{{ ex.undo }}" style="text-decoration:underline;cursor:pointer">Undo</span></div>
+          </sc-if>
+          <div style="display:flex;flex-direction:column;gap:5px;margin-top:10px">
+            <sc-for list="{{ ex.sets }}" as="st" hint-placeholder-count="3">
+              <div onClick="{{ st.click }}" onPointerDown="{{ st.down }}" onPointerUp="{{ st.up }}" onPointerLeave="{{ st.up }}" onContextMenu="{{ st.ctx }}" style="display:flex;align-items:center;gap:14px;height:54px;padding:0 12px 0 16px;border-radius:14px;background:{{ st.bg }};cursor:pointer;touch-action:manipulation" style-active="transform:scale(.985)">
+                <span style="font:500 12px 'JetBrains Mono';color:#6A6B63;width:14px">{{ st.label }}</span>
+                <span style="flex:1;font:600 16px 'Archivo';color:{{ st.color }}">{{ st.text }}</span>
+                <div style="width:32px;height:32px;border-radius:16px;border:2px solid {{ st.checkBorder }};background:{{ st.checkBg }};display:flex;align-items:center;justify-content:center;color:#0D0E0B;font:800 15px 'Archivo'">{{ st.check }}</div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ pIsChips }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;top:186px;left:0;right:0;bottom:0;overflow-y:auto;padding:6px 20px 120px;scrollbar-width:none">
+      <sc-for list="{{ pEx }}" as="ex" hint-placeholder-count="5">
+        <div style="padding:14px 0;border-bottom:1px solid #22231F;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <sc-if value="{{ ex.ai }}" hint-placeholder-val="{{ false }}"><div style="width:7px;height:7px;border-radius:4px;background:#C8F25A"></div></sc-if>
+            <span style="flex:1;font:700 16px 'Archivo'">{{ ex.name }}</span>
+            <span style="font:500 11px 'JetBrains Mono';color:#9A9B92">{{ ex.meta }}</span>
+          </div>
+          <div style="display:flex;gap:8px">
+            <sc-for list="{{ ex.sets }}" as="st" hint-placeholder-count="3">
+              <div onClick="{{ st.click }}" onPointerDown="{{ st.down }}" onPointerUp="{{ st.up }}" onPointerLeave="{{ st.up }}" onContextMenu="{{ st.ctx }}" style="width:62px;height:48px;border-radius:14px;border:1.5px solid {{ st.chipBorder }};background:{{ st.chipBg }};color:{{ st.chipColor }};display:flex;align-items:center;justify-content:center;font:700 18px 'Archivo';cursor:pointer;transition:background .15s;touch-action:manipulation" style-active="transform:scale(.95)">{{ st.r }}</div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ pIsFocus }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;top:186px;left:0;right:0;padding:0 20px">
+      <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em;margin-top:18px">{{ pFIdx }}</div>
+      <div style="font:800 40px/0.95 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:8px;min-height:76px;text-wrap:balance">{{ pFName }}</div>
+      <div style="display:flex;gap:6px;margin-top:14px">
+        <sc-for list="{{ pPips }}" as="p" hint-placeholder-count="3"><div style="flex:1;height:6px;border-radius:3px;background:{{ p.bg }};transition:background .2s"></div></sc-for>
+      </div>
+      <div onPointerDown="{{ pFDown }}" onPointerUp="{{ pFUp }}" onPointerLeave="{{ pFUp }}" onContextMenu="{{ pFCtx }}" style="margin-top:30px;display:flex;flex-direction:column;align-items:center;cursor:pointer;touch-action:manipulation">
+        <div style="display:flex;align-items:baseline;gap:8px"><span style="font:800 130px/0.85 'Archivo';font-stretch:62%;letter-spacing:-.02em">{{ pFW }}</span><span style="font:600 20px 'JetBrains Mono';color:#9A9B92">{{ unit }}</span></div>
+        <div style="display:flex;align-items:baseline;gap:10px;margin-top:8px"><span style="font:500 20px 'JetBrains Mono';color:#6A6B63">×</span><span style="font:800 64px/1 'Archivo';font-stretch:62%">{{ pFR }}</span><span style="font:600 15px 'JetBrains Mono';color:#9A9B92">reps</span></div>
+      </div>
+    </div>
+    <div style="position:absolute;left:20px;right:20px;bottom:30px;display:flex;flex-direction:column;gap:10px">
+      <div style="padding:13px 16px;border-radius:16px;background:#151613;display:flex;gap:10px;align-items:baseline"><span style="font:500 10.5px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Next</span><span style="font:600 14px 'Archivo';color:#C9CAC1">{{ pFNext }}</span></div>
+      <div style="display:flex;gap:10px">
+        <div onClick="{{ toggleRest }}" style="width:140px;height:64px;border-radius:32px;background:{{ restBg }};color:{{ restColor }};display:flex;align-items:center;justify-content:center;font:700 13px 'JetBrains Mono';cursor:pointer">{{ rest }}</div>
+        <div onClick="{{ pFDone }}" style="flex:1;height:64px;border-radius:32px;background:#C8F25A;color:#0D0E0B;display:flex;align-items:center;justify-content:center;font:800 17px 'Archivo';font-stretch:80%;text-transform:uppercase;cursor:pointer" style-active="transform:scale(.98)">{{ pFLabel }}</div>
+      </div>
+    </div>
+  </sc-if>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:16px 20px 30px;background:#0D0E0B;border-top:1px solid #22231F;display:{{ pBarDisplay }};gap:10px">
+    <div onClick="{{ toggleRest }}" style="flex:1;height:58px;border-radius:29px;background:{{ restBg }};color:{{ restColor }};display:flex;align-items:center;justify-content:center;font:700 15px 'JetBrains Mono';cursor:pointer">{{ rest }}</div>
+    <div style="height:58px;padding:0 24px;border-radius:29px;border:1.5px solid #3A3B36;display:flex;align-items:center;justify-content:center;font:800 16px 'Archivo';font-stretch:80%;text-transform:uppercase">Finish</div>
+  </div>
+
+  <sc-if value="{{ pEditOpen }}" hint-placeholder-val="{{ false }}">
+    <div onClick="{{ pClose }}" style="position:absolute;inset:0;background:rgba(0,0,0,.55)"></div>
+    <div style="position:absolute;left:0;right:0;bottom:0;background:#1A1B18;border-radius:30px 30px 0 0;padding:12px 20px 30px;display:flex;flex-direction:column;gap:18px">
+      <div style="width:40px;height:5px;border-radius:3px;background:#3A3B36;align-self:center"></div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px">
+        <div><div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">{{ pEdSet }}</div><div style="font:800 28px/1 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:6px">{{ pEdName }}</div></div>
+        <div style="display:flex;padding:3px;border-radius:12px;background:#0D0E0B;flex:none">
+          <div onClick="{{ setKg }}" style="padding:7px 12px;border-radius:9px;background:{{ kgBg }};color:{{ kgColor }};font:600 12px 'JetBrains Mono';cursor:pointer">KG</div>
+          <div onClick="{{ setLb }}" style="padding:7px 12px;border-radius:9px;background:{{ lbBg }};color:{{ lbColor }};font:600 12px 'JetBrains Mono';cursor:pointer">LB</div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:20px;background:#0D0E0B">
+          <div onClick="{{ pWMinus }}" style="width:60px;height:60px;border-radius:16px;background:#22231F;display:flex;align-items:center;justify-content:center;font:600 28px 'Archivo';cursor:pointer" style-active="background:#2E2F2A">−</div>
+          <div style="flex:1;text-align:center"><div style="font:800 44px/1 'Archivo';font-stretch:68%">{{ pEW }}</div><div style="font:500 10.5px 'JetBrains Mono';color:#9A9B92;margin-top:2px">WEIGHT · {{ unitLabel }}</div></div>
+          <div onClick="{{ pWPlus }}" style="width:60px;height:60px;border-radius:16px;background:#22231F;display:flex;align-items:center;justify-content:center;font:600 28px 'Archivo';cursor:pointer" style-active="background:#2E2F2A">+</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:20px;background:#0D0E0B">
+          <div onClick="{{ pRMinus }}" style="width:60px;height:60px;border-radius:16px;background:#22231F;display:flex;align-items:center;justify-content:center;font:600 28px 'Archivo';cursor:pointer" style-active="background:#2E2F2A">−</div>
+          <div style="flex:1;text-align:center"><div style="font:800 44px/1 'Archivo';font-stretch:68%">{{ pER }}</div><div style="font:500 10.5px 'JetBrains Mono';color:#9A9B92;margin-top:2px">REPS</div></div>
+          <div onClick="{{ pRPlus }}" style="width:60px;height:60px;border-radius:16px;background:#22231F;display:flex;align-items:center;justify-content:center;font:600 28px 'Archivo';cursor:pointer" style-active="background:#2E2F2A">+</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <div onClick="{{ pClose }}" style="height:58px;padding:0 22px;border-radius:29px;background:#22231F;display:flex;align-items:center;justify-content:center;font:600 14px 'Archivo';color:#C9CAC1;cursor:pointer">Cancel</div>
+        <div onClick="{{ pSave }}" style="flex:1;height:58px;border-radius:29px;background:#C8F25A;color:#0D0E0B;display:flex;align-items:center;justify-content:center;font:800 17px 'Archivo';font-stretch:80%;text-transform:uppercase;cursor:pointer">Save &amp; mark done</div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+<p class="dv-odesc">One logger with three views. List and Chips share the Rest and Finish bar; Focus has its own big Done button. The edit screen works the same in every view.</p>
+</div>
+</div>
+<p class="dv-next">Try next: "update the home screen with instant-apply + Undo" · "design Settings → Connect AI" · "empty state for no plan"</p>
+</section>
+<section class="dv-turn" id="t2">
+<div class="dv-thd"><a class="dv-tid" href="#t2">2</a><span class="dv-tname">Gym logger in the style of <a class="dv-oid" href="#1a">1a</a></span></div>
+<p class="dv-sub">Tap a set to mark it done at the planned weight and reps; long-press to edit. Manual rest timer, kg/lb toggle, strength only. All four work: tap sets, toggle units, start the timer. The kg/lb setting is shared across all four.</p>
+<div class="dv-opts">
+
+<div class="dv-opt" id="2a">
+<div class="dv-olabel"><a class="dv-oid" href="#2a">2a</a>Full list · tap rows</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="position:absolute;top:50px;left:0;right:0;bottom:0;overflow-y:auto;padding:6px 20px 130px;scrollbar-width:none">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Upper Push · 18:24</div>
+      <div onClick="{{ toggleUnit }}" style="font:600 11px 'JetBrains Mono';padding:7px 11px;border-radius:10px;background:#1A1B18;cursor:pointer">{{ unitLabel }}</div>
+    </div>
+    <div style="font:800 34px/1 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:8px">{{ aProgress }}</div>
+    <div style="height:4px;background:#22231F;border-radius:2px;margin-top:12px;overflow:hidden"><div style="height:100%;width:{{ aPct }};background:#C8F25A;transition:width .3s"></div></div>
+    <sc-for list="{{ exA }}" as="ex" hint-placeholder-count="3">
+      <div style="margin-top:24px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><div style="font:700 18px 'Archivo'">{{ ex.name }}</div><div style="font:400 11px 'JetBrains Mono';color:#8A8B82;white-space:nowrap">{{ ex.meta }}</div></div>
+        <sc-if value="{{ ex.ai }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;gap:10px;margin-top:6px;font:500 10.5px 'JetBrains Mono';color:#C8F25A;text-transform:uppercase;letter-spacing:.04em"><span>Changed by Claude</span><span onClick="{{ ex.undo }}" style="text-decoration:underline;cursor:pointer">Undo</span></div>
+        </sc-if>
+        <div style="display:flex;flex-direction:column;gap:5px;margin-top:10px">
+          <sc-for list="{{ ex.sets }}" as="st" hint-placeholder-count="3">
+            <div onClick="{{ st.toggle }}" style="display:flex;align-items:center;gap:14px;height:54px;padding:0 12px 0 16px;border-radius:14px;background:{{ st.bg }};cursor:pointer;user-select:none" style-active="transform:scale(.985)">
+              <span style="font:500 12px 'JetBrains Mono';color:#6A6B63;width:14px">{{ st.label }}</span>
+              <span style="flex:1;font:600 16px 'Archivo';color:{{ st.color }}">{{ st.text }}</span>
+              <div style="width:32px;height:32px;border-radius:16px;border:2px solid {{ st.checkBorder }};background:{{ st.checkBg }};display:flex;align-items:center;justify-content:center;color:#0D0E0B;font:800 15px 'Archivo'">{{ st.check }}</div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:16px 20px 30px;background:#0D0E0B;border-top:1px solid #22231F;display:flex;gap:10px">
+    <div onClick="{{ toggleRest }}" style="flex:1;height:58px;border-radius:29px;background:{{ restBg }};color:{{ restColor }};display:flex;align-items:center;justify-content:center;font:700 15px 'JetBrains Mono';cursor:pointer">{{ rest }}</div>
+    <div style="height:58px;padding:0 24px;border-radius:29px;border:1.5px solid #3A3B36;display:flex;align-items:center;justify-content:center;font:800 16px 'Archivo';font-stretch:80%;text-transform:uppercase">Finish</div>
+  </div>
+</div>
+<p class="dv-odesc">Whole workout as one scrolling list. The next set is highlighted. The most familiar layout and the easiest to scan.</p>
+</div>
+
+<div class="dv-opt" id="2b">
+<div class="dv-olabel"><a class="dv-oid" href="#2b">2b</a>One set at a time · focus</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:6px 20px 0">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">{{ bIdx }}</div>
+      <div onClick="{{ toggleUnit }}" style="font:600 11px 'JetBrains Mono';padding:7px 11px;border-radius:10px;background:#1A1B18;cursor:pointer">{{ unitLabel }}</div>
+    </div>
+    <div style="font:800 44px/0.95 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:14px;min-height:84px;text-wrap:balance">{{ bName }}</div>
+    <div style="display:flex;gap:6px;margin-top:22px">
+      <sc-for list="{{ bPips }}" as="p" hint-placeholder-count="3"><div style="flex:1;height:6px;border-radius:3px;background:{{ p.bg }};transition:background .2s"></div></sc-for>
+    </div>
+    <div style="margin-top:24px;display:flex;flex-direction:column;align-items:center">
+      <div style="display:flex;align-items:baseline;gap:8px"><span style="font:800 120px/0.85 'Archivo';font-stretch:62%;letter-spacing:-.02em">{{ bW }}</span><span style="font:600 22px 'JetBrains Mono';color:#9A9B92">{{ unit }}</span></div>
+      <div style="display:flex;align-items:baseline;gap:10px;margin-top:10px"><span style="font:500 20px 'JetBrains Mono';color:#6A6B63">×</span><span style="font:800 72px/1 'Archivo';font-stretch:62%">{{ bR }}</span><span style="font:600 16px 'JetBrains Mono';color:#9A9B92">reps</span></div>
+      <div style="font:400 11px 'JetBrains Mono';color:#6A6B63;margin-top:12px">Long-press numbers to edit</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:20px;right:20px;bottom:30px;display:flex;flex-direction:column;gap:10px">
+    <div style="padding:14px 16px;border-radius:16px;background:#151613;display:flex;gap:10px;align-items:baseline"><span style="font:500 10.5px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Next</span><span style="font:600 14px 'Archivo';color:#C9CAC1">{{ bNext }}</span></div>
+    <div style="display:flex;gap:10px">
+      <div onClick="{{ bPrev }}" style="width:58px;height:58px;border-radius:29px;background:#22231F;display:flex;align-items:center;justify-content:center;font:700 18px 'Archivo';cursor:pointer">←</div>
+      <div onClick="{{ toggleRest }}" style="flex:1;height:58px;border-radius:29px;background:{{ restBg }};color:{{ restColor }};display:flex;align-items:center;justify-content:center;font:700 14px 'JetBrains Mono';cursor:pointer">{{ rest }}</div>
+    </div>
+    <div onClick="{{ bDone }}" style="height:72px;border-radius:36px;background:#C8F25A;color:#0D0E0B;display:flex;align-items:center;justify-content:center;font:800 20px 'Archivo';font-stretch:80%;text-transform:uppercase;letter-spacing:.02em;cursor:pointer;user-select:none" style-active="transform:scale(.98)">{{ bLabel }}</div>
+  </div>
+</div>
+<p class="dv-odesc">Only the current set, in very large numbers, with one big button. Easy to use one-handed and sweaty. You don't see the rest of the workout.</p>
+</div>
+
+<div class="dv-opt" id="2c">
+<div class="dv-olabel"><a class="dv-oid" href="#2c">2c</a>Set chips · whole workout at a glance</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:6px 20px 0">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Mon · 18:24 elapsed</div>
+        <div style="font:800 44px/0.95 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:8px">Upper<br>Push</div>
+      </div>
+      <div onClick="{{ toggleUnit }}" style="font:600 11px 'JetBrains Mono';padding:7px 11px;border-radius:10px;background:#1A1B18;cursor:pointer">{{ unitLabel }}</div>
+    </div>
+    <div style="font:500 12px 'JetBrains Mono';color:#C8F25A;margin-top:14px">{{ cSummary }}</div>
+    <div style="display:flex;flex-direction:column;margin-top:14px;border-top:1px solid #22231F">
+      <sc-for list="{{ exC }}" as="ex" hint-placeholder-count="5">
+        <div style="padding:14px 0;border-bottom:1px solid #22231F;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <sc-if value="{{ ex.ai }}" hint-placeholder-val="{{ false }}"><div style="width:7px;height:7px;border-radius:4px;background:#C8F25A"></div></sc-if>
+            <span style="flex:1;font:700 16px 'Archivo'">{{ ex.name }}</span>
+            <span style="font:500 12px 'JetBrains Mono';color:#9A9B92">{{ ex.meta }}</span>
+          </div>
+          <div style="display:flex;gap:8px">
+            <sc-for list="{{ ex.chips }}" as="c" hint-placeholder-count="3">
+              <div onClick="{{ c.toggle }}" style="width:62px;height:48px;border-radius:14px;border:1.5px solid {{ c.border }};background:{{ c.bg }};color:{{ c.color }};display:flex;align-items:center;justify-content:center;font:700 18px 'Archivo';cursor:pointer;user-select:none;transition:background .15s" style-active="transform:scale(.95)">{{ c.r }}</div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+  <div style="position:absolute;left:0;right:0;bottom:0;padding:16px 20px 30px;background:#0D0E0B;border-top:1px solid #22231F;display:flex;gap:10px">
+    <div onClick="{{ toggleRest }}" style="flex:1;height:58px;border-radius:29px;background:{{ restBg }};color:{{ restColor }};display:flex;align-items:center;justify-content:center;font:700 15px 'JetBrains Mono';cursor:pointer">{{ rest }}</div>
+    <div style="height:58px;padding:0 24px;border-radius:29px;border:1.5px solid #3A3B36;display:flex;align-items:center;justify-content:center;font:800 16px 'Archivo';font-stretch:80%;text-transform:uppercase">Finish</div>
+  </div>
+</div>
+<p class="dv-odesc">One row per exercise, one chip per set, showing the reps. Tap a chip to fill it in. The whole session fits on one screen with no scrolling. A lime dot marks exercises the AI changed.</p>
+</div>
+
+<div class="dv-opt" id="2d">
+<div class="dv-olabel"><a class="dv-oid" href="#2d">2d</a>Long-press edit sheet</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:6px 20px 0;opacity:.35">
+    <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Upper Push · 18:24</div>
+    <div style="font:700 18px 'Archivo';margin-top:24px">Incline DB press</div>
+    <div style="display:flex;flex-direction:column;gap:5px;margin-top:10px">
+      <div style="height:54px;border-radius:14px;background:#151613"></div>
+      <div style="height:54px;border-radius:14px;background:#1F2119;box-shadow:0 0 0 1.5px #C8F25A"></div>
+      <div style="height:54px;border-radius:14px;background:#151613"></div>
+    </div>
+    <div style="font:700 18px 'Archivo';margin-top:24px">Overhead press</div>
+  </div>
+  <div style="position:absolute;inset:0;background:rgba(0,0,0,.35)"></div>
+  <div style="position:absolute;left:0;right:0;bottom:0;background:#1A1B18;border-radius:30px 30px 0 0;padding:12px 20px 30px;display:flex;flex-direction:column;gap:18px">
+    <div style="width:40px;height:5px;border-radius:3px;background:#3A3B36;align-self:center"></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div><div style="font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em">Edit set 2</div><div style="font:800 30px/1 'Archivo';font-stretch:68%;text-transform:uppercase;margin-top:6px">Incline DB press</div></div>
+      <div style="display:flex;padding:3px;border-radius:12px;background:#0D0E0B">
+        <div onClick="{{ setKg }}" style="padding:7px 12px;border-radius:9px;background:{{ kgBg }};color:{{ kgColor }};font:600 12px 'JetBrains Mono';cursor:pointer">KG</div>
+        <div onClick="{{ setLb }}" style="padding:7px 12px;border-radius:9px;background:{{ lbBg }};color:{{ lbColor }};font:600 12px 'JetBrains Mono';cursor:pointer">LB</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:20px;background:#0D0E0B">
+        <div onClick="{{ dWMinus }}" style="width:60px;height:60px;border-radius:16px;background:#22231F;display:flex;align-items:center;justify-content:center;font:600 28px 'Archivo';cursor:pointer;user-select:none" style-active="background:#2E2F2A">−</div>
+        <div style="flex:1;text-align:center"><div style="font:800 44px/1 'Archivo';font-stretch:68%">{{ dW }}</div><div style="font:500 10.5px 'JetBrains Mono';color:#9A9B92;margin-top:2px">WEIGHT · {{ unitLabel }}</div></div>
+        <div onClick="{{ dWPlus }}" style="width:60px;height:60px;border-radius:16px;background:#22231F;display:flex;align-items:center;justify-content:center;font:600 28px 'Archivo';cursor:pointer;user-select:none" style-active="background:#2E2F2A">+</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding:10px;border-radius:20px;background:#0D0E0B">
+        <div onClick="{{ dRMinus }}" style="width:60px;height:60px;border-radius:16px;background:#22231F;display:flex;align-items:center;justify-content:center;font:600 28px 'Archivo';cursor:pointer;user-select:none" style-active="background:#2E2F2A">−</div>
+        <div style="flex:1;text-align:center"><div style="font:800 44px/1 'Archivo';font-stretch:68%">{{ dR }}</div><div style="font:500 10.5px 'JetBrains Mono';color:#9A9B92;margin-top:2px">REPS</div></div>
+        <div onClick="{{ dRPlus }}" style="width:60px;height:60px;border-radius:16px;background:#22231F;display:flex;align-items:center;justify-content:center;font:600 28px 'Archivo';cursor:pointer;user-select:none" style-active="background:#2E2F2A">+</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <div style="height:58px;padding:0 20px;border-radius:29px;background:#22231F;display:flex;align-items:center;justify-content:center;font:600 14px 'Archivo';color:#C9CAC1">Delete set</div>
+      <div style="flex:1;height:58px;border-radius:29px;background:#C8F25A;color:#0D0E0B;display:flex;align-items:center;justify-content:center;font:800 17px 'Archivo';font-stretch:80%;text-transform:uppercase">Save &amp; mark done</div>
+    </div>
+  </div>
+</div>
+<p class="dv-odesc">The long-press edit screen, which works with any of <a class="dv-oid" href="#2a">2a</a>–<a class="dv-oid" href="#2c">2c</a>. Large −/+ buttons (2.5 kg or 5 lb per tap) mean no keyboard at the gym.</p>
+</div>
+
+</div>
+<p class="dv-next">Try next: "<a class="dv-oid" href="#2c">2c</a> but tapping the exercise name opens <a class="dv-oid" href="#2b">2b</a>" · "combine <a class="dv-oid" href="#2a">2a</a> + <a class="dv-oid" href="#2d">2d</a> into a clickable prototype" · "design Settings → Connect AI"</p>
+</section>
+<section class="dv-turn" id="t1">
+<div class="dv-thd"><a class="dv-tid" href="#t1">1</a><span class="dv-tname">Key screen: Today — the workout, plus what your AI changed via MCP</span></div>
+<p class="dv-sub">Same content in all four: today's session, the week, and an AI assistant (connected over MCP) that has proposed an edit. Each option varies both visual style and how prominent the AI is.</p>
+<div class="dv-opts">
+
+<!-- 1a -->
+<div class="dv-opt" id="1a">
+<div class="dv-olabel"><a class="dv-oid" href="#1a">1a</a>Dark athletic · AI as approval card</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#0D0E0B;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#F2F2EC">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'Archivo'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #6A6B63"></div></div>
+  <div style="padding:10px 20px 0">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div>
+        <div style="font:500 11px 'JetBrains Mono';color:#9A9B92;letter-spacing:.06em;text-transform:uppercase">Mon · Sep 28 · Wk 6/8</div>
+        <div style="font:800 44px/0.95 'Archivo';font-stretch:68%;margin-top:8px;text-transform:uppercase">Upper<br>Push</div>
+      </div>
+      <div style="width:40px;height:40px;border-radius:20px;background:#22231F;display:flex;align-items:center;justify-content:center;font:600 13px 'Archivo'">JK</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:20px">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 0;border-radius:14px;background:#C8F25A;color:#0D0E0B"><span style="font:500 10px 'JetBrains Mono'">M</span><span style="font:700 16px 'Archivo'">28</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 0;border-radius:14px;background:#1A1B18"><span style="font:500 10px 'JetBrains Mono';color:#8A8B82">T</span><span style="font:700 16px 'Archivo'">29</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 0;border-radius:14px;background:#1A1B18"><span style="font:500 10px 'JetBrains Mono';color:#8A8B82">W</span><span style="font:700 16px 'Archivo'">30</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 0;border-radius:14px;background:#1A1B18"><span style="font:500 10px 'JetBrains Mono';color:#8A8B82">T</span><span style="font:700 16px 'Archivo'">1</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 0;border-radius:14px;background:#1A1B18"><span style="font:500 10px 'JetBrains Mono';color:#8A8B82">F</span><span style="font:700 16px 'Archivo'">2</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 0;border-radius:14px;background:#1A1B18;opacity:.5"><span style="font:500 10px 'JetBrains Mono';color:#8A8B82">S</span><span style="font:700 16px 'Archivo'">3</span></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:5px;padding:9px 0;border-radius:14px;background:#1A1B18;opacity:.5"><span style="font:500 10px 'JetBrains Mono';color:#8A8B82">S</span><span style="font:700 16px 'Archivo'">4</span></div>
+    </div>
+    <div style="margin-top:16px;padding:16px;border-radius:20px;background:#1B1C12;border:1px solid #3A3D1E">
+      <div style="display:flex;align-items:center;gap:8px;font:500 10.5px 'JetBrains Mono';color:#C8F25A;text-transform:uppercase;letter-spacing:.06em"><div style="width:7px;height:7px;border-radius:4px;background:#C8F25A"></div>Claude · via MCP · 2m ago</div>
+      <div style="font:600 17px/1.3 'Archivo';margin-top:10px;text-wrap:pretty">Swap barbell bench → DB incline, drop to 3 sets</div>
+      <div style="font:400 13px/1.45 'Archivo';color:#A8A99F;margin-top:5px;text-wrap:pretty">You logged shoulder soreness yesterday. Keeps volume, less joint stress.</div>
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <div style="flex:1;height:44px;border-radius:14px;background:#C8F25A;color:#0D0E0B;display:flex;align-items:center;justify-content:center;font:700 14px 'Archivo'">Apply</div>
+        <div style="height:44px;padding:0 18px;border-radius:14px;background:#262720;display:flex;align-items:center;justify-content:center;font:600 14px 'Archivo'">Review</div>
+        <div style="height:44px;padding:0 18px;border-radius:14px;background:#262720;display:flex;align-items:center;justify-content:center;font:600 14px 'Archivo';color:#A8A99F">Dismiss</div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:22px;font:500 11px 'JetBrains Mono';color:#9A9B92;text-transform:uppercase;letter-spacing:.06em"><span>5 exercises · 52 min</span><span>Edit</span></div>
+    <div style="display:flex;flex-direction:column;margin-top:8px">
+      <div style="display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid #22231F"><span style="font:500 12px 'JetBrains Mono';color:#6A6B63;width:18px">01</span><div style="flex:1"><div style="font:600 16px 'Archivo'">Bench press</div><div style="font:400 12px 'JetBrains Mono';color:#8A8B82;margin-top:3px">4 × 6 @ 80 kg · RPE 8</div></div></div>
+      <div style="display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid #22231F"><span style="font:500 12px 'JetBrains Mono';color:#6A6B63;width:18px">02</span><div style="flex:1"><div style="font:600 16px 'Archivo'">Overhead press</div><div style="font:400 12px 'JetBrains Mono';color:#8A8B82;margin-top:3px">3 × 8 @ 45 kg</div></div></div>
+      <div style="display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid #22231F"><span style="font:500 12px 'JetBrains Mono';color:#6A6B63;width:18px">03</span><div style="flex:1"><div style="font:600 16px 'Archivo'">Cable fly</div><div style="font:400 12px 'JetBrains Mono';color:#8A8B82;margin-top:3px">3 × 12</div></div></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:20px;right:20px;bottom:30px;height:60px;border-radius:30px;background:#C8F25A;color:#0D0E0B;display:flex;align-items:center;justify-content:center;font:800 18px 'Archivo';font-stretch:80%;text-transform:uppercase;letter-spacing:.02em">Start workout</div>
+</div>
+<p class="dv-odesc">Classic app home. AI edits arrive as a pending card you approve — user stays in control, MCP is visible but secondary.</p>
+</div>
+
+<!-- 1b -->
+<div class="dv-opt" id="1b">
+<div class="dv-olabel"><a class="dv-oid" href="#1b">1b</a>Warm editorial · AI as margin notes</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#F4F1EA;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#211F1B">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'DM Sans'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #8A857A"></div></div>
+  <div style="padding:14px 26px 0">
+    <div style="font:500 13px 'DM Sans';color:#8A857A">Monday, September 28</div>
+    <div style="font:400 46px/1.02 'Instrument Serif';margin-top:6px;letter-spacing:-.01em">Good morning, Jo.<br><span style="font-style:italic;color:#B0502E">Push day.</span></div>
+    <div style="display:flex;gap:18px;margin-top:18px;font:500 13px 'DM Sans';color:#5E5A52">
+      <span>52 min</span><span>5 exercises</span><span>Week 6 of 8</span>
+    </div>
+    <div style="height:1px;background:#DDD7CB;margin:22px 0 4px"></div>
+    <div style="display:flex;flex-direction:column">
+      <div style="display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:14px 0;border-bottom:1px solid #E6E1D6">
+        <div style="font:400 22px 'Instrument Serif';text-decoration:line-through;color:#A39D90">Barbell bench press</div>
+        <div style="font:500 13px 'DM Sans';color:#A39D90;align-self:center">4×6</div>
+        <div style="font:400 22px 'Instrument Serif'">Incline dumbbell press</div>
+        <div style="font:500 13px 'DM Sans';color:#5E5A52;align-self:center">3×8</div>
+        <div style="grid-column:1/-1;display:flex;gap:10px;margin-top:8px;padding:10px 12px;background:#EBE4D5;border-radius:10px">
+          <div style="width:18px;height:18px;border-radius:9px;background:#B0502E;color:#F4F1EA;flex:none;display:flex;align-items:center;justify-content:center;font:600 10px 'DM Sans'">AI</div>
+          <div style="font:400 13px/1.45 'DM Sans';color:#3E3A33;text-wrap:pretty">Changed by Claude — you mentioned sore shoulders. <span style="font-weight:600;color:#B0502E;text-decoration:underline">Undo</span></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:12px;padding:14px 0;border-bottom:1px solid #E6E1D6"><div style="font:400 22px 'Instrument Serif'">Overhead press</div><div style="font:500 13px 'DM Sans';color:#5E5A52;align-self:center">3×8</div></div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:12px;padding:14px 0;border-bottom:1px solid #E6E1D6"><div style="font:400 22px 'Instrument Serif'">Cable fly</div><div style="font:500 13px 'DM Sans';color:#5E5A52;align-self:center">3×12</div></div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:12px;padding:14px 0;border-bottom:1px solid #E6E1D6"><div style="font:400 22px 'Instrument Serif'">Lateral raise</div><div style="font:500 13px 'DM Sans';color:#5E5A52;align-self:center">3×15</div></div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:12px;padding:14px 0"><div style="font:400 22px 'Instrument Serif'">Triceps pushdown</div><div style="font:500 13px 'DM Sans';color:#5E5A52;align-self:center">3×12</div></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:20px;right:20px;bottom:28px;display:flex;gap:10px">
+    <div style="flex:1;height:56px;border-radius:28px;background:#211F1B;color:#F4F1EA;display:flex;align-items:center;justify-content:center;font:600 16px 'DM Sans'">Begin session</div>
+    <div style="width:56px;height:56px;border-radius:28px;border:1px solid #CFC8B9;display:flex;align-items:center;justify-content:center;font:italic 400 20px 'Instrument Serif';color:#B0502E">Ask</div>
+  </div>
+</div>
+<p class="dv-odesc">Calm, coach-like. AI changes are applied inline with strikethrough + undo, like tracked edits in a doc. Lowest friction, trust-forward.</p>
+</div>
+
+<!-- 1c -->
+<div class="dv-opt" id="1c">
+<div class="dv-olabel"><a class="dv-oid" href="#1c">1c</a>Utilitarian grid · AI as activity log</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#EDEDE8;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#141412;font-family:'JetBrains Mono'">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 14px 'JetBrains Mono'"><span>09:41</span><div style="width:26px;height:12px;border-radius:2px;border:1.5px solid #141412"></div></div>
+  <div style="padding:8px 18px 0">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;border:1.5px solid #141412">
+      <div style="grid-column:1/-1;padding:12px;border-bottom:1.5px solid #141412;display:flex;justify-content:space-between;align-items:flex-end">
+        <div><div style="font:500 10px 'JetBrains Mono';letter-spacing:.08em">SESSION 06.1 / MON 28.09</div><div style="font:800 34px/1 'Archivo';font-stretch:85%;margin-top:6px;letter-spacing:-.02em">UPPER PUSH</div></div>
+        <div style="font:700 11px 'JetBrains Mono';background:#FF5A36;color:#141412;padding:4px 7px">READY</div>
+      </div>
+      <div style="padding:10px 12px;border-right:1.5px solid #141412"><div style="font:500 9.5px 'JetBrains Mono';color:#6B6B63">VOLUME</div><div style="font:700 20px 'JetBrains Mono';margin-top:4px">8.4t</div></div>
+      <div style="padding:10px 12px;border-right:1.5px solid #141412"><div style="font:500 9.5px 'JetBrains Mono';color:#6B6B63">EST TIME</div><div style="font:700 20px 'JetBrains Mono';margin-top:4px">52m</div></div>
+      <div style="padding:10px 12px"><div style="font:500 9.5px 'JetBrains Mono';color:#6B6B63">READINESS</div><div style="font:700 20px 'JetBrains Mono';margin-top:4px">72</div></div>
+    </div>
+    <div style="margin-top:14px;font:500 10px 'JetBrains Mono';letter-spacing:.08em;color:#6B6B63;display:grid;grid-template-columns:22px 1fr 44px 52px 34px;padding:0 2px 6px"><span>#</span><span>EXERCISE</span><span>SETS</span><span>LOAD</span><span>RPE</span></div>
+    <div style="border-top:1.5px solid #141412">
+      <div style="display:grid;grid-template-columns:22px 1fr 44px 52px 34px;padding:10px 2px;border-bottom:1px solid #C9C9C1;font:500 13px 'JetBrains Mono';background:#FFE3DA"><span>01</span><span style="font-weight:700">DB INCLINE<span style="color:#FF5A36"> *</span></span><span>3×8</span><span>28kg</span><span>8</span></div>
+      <div style="display:grid;grid-template-columns:22px 1fr 44px 52px 34px;padding:10px 2px;border-bottom:1px solid #C9C9C1;font:500 13px 'JetBrains Mono'"><span>02</span><span style="font-weight:700">OHP</span><span>3×8</span><span>45kg</span><span>7</span></div>
+      <div style="display:grid;grid-template-columns:22px 1fr 44px 52px 34px;padding:10px 2px;border-bottom:1px solid #C9C9C1;font:500 13px 'JetBrains Mono'"><span>03</span><span style="font-weight:700">CABLE FLY</span><span>3×12</span><span>15kg</span><span>8</span></div>
+      <div style="display:grid;grid-template-columns:22px 1fr 44px 52px 34px;padding:10px 2px;border-bottom:1px solid #C9C9C1;font:500 13px 'JetBrains Mono'"><span>04</span><span style="font-weight:700">LAT RAISE</span><span>3×15</span><span>8kg</span><span>9</span></div>
+      <div style="display:grid;grid-template-columns:22px 1fr 44px 52px 34px;padding:10px 2px;border-bottom:1px solid #C9C9C1;font:500 13px 'JetBrains Mono'"><span>05</span><span style="font-weight:700">PUSHDOWN</span><span>3×12</span><span>25kg</span><span>8</span></div>
+    </div>
+    <div style="margin-top:16px;background:#141412;color:#EDEDE8;padding:12px 14px;font:400 11.5px/1.7 'JetBrains Mono'">
+      <div style="display:flex;justify-content:space-between;color:#8C8C84;font-size:10px;letter-spacing:.08em;margin-bottom:4px"><span>MCP LOG · claude-desktop</span><span style="color:#7BE08F">● CONNECTED</span></div>
+      <div><span style="color:#8C8C84">07:12</span> read  plan.week(6)</div>
+      <div><span style="color:#8C8C84">07:12</span> read  log.notes → "shoulder sore"</div>
+      <div><span style="color:#FF5A36">07:13</span> write swap(01, db_incline) <span style="color:#8C8C84">[undo]</span></div>
+    </div>
+  </div>
+  <div style="position:absolute;left:18px;right:18px;bottom:28px;height:58px;background:#FF5A36;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font:700 15px 'JetBrains Mono';letter-spacing:.04em"><span>START SESSION</span><span>→</span></div>
+</div>
+<p class="dv-odesc">Data-dense for serious lifters. Every MCP tool call is logged in a terminal strip — maximum transparency into what the AI read and wrote.</p>
+</div>
+
+<!-- 1d -->
+<div class="dv-opt" id="1d">
+<div class="dv-olabel"><a class="dv-oid" href="#1d">1d</a>Conversation-first · plan lives in the thread</div>
+<div style="width:390px;height:844px;border-radius:54px;background:#F7F7F9;position:relative;overflow:hidden;box-shadow:0 0 0 9px #1C1D1A,0 30px 60px rgba(0,0,0,.25);color:#17181C;font-family:'DM Sans'">
+  <div style="height:50px;display:flex;align-items:center;justify-content:space-between;padding:0 32px 0 40px;font:600 15px 'DM Sans'"><span>9:41</span><div style="width:26px;height:12px;border-radius:3px;border:1.5px solid #9A9CA6"></div></div>
+  <div style="padding:6px 20px 0;display:flex;justify-content:space-between;align-items:center">
+    <div style="display:flex;gap:6px;padding:4px;background:#ECECF1;border-radius:14px;font:600 13px 'DM Sans'">
+      <div style="padding:7px 14px;border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08)">Coach</div>
+      <div style="padding:7px 14px;color:#6E707A">Plan</div>
+      <div style="padding:7px 14px;color:#6E707A">Stats</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;font:500 11px 'DM Sans';color:#3D6BF0;background:#E6ECFE;padding:6px 10px;border-radius:10px"><div style="width:6px;height:6px;border-radius:3px;background:#3D6BF0"></div>2 MCP apps</div>
+  </div>
+  <div style="padding:18px 20px 0;display:flex;flex-direction:column;gap:12px">
+    <div style="align-self:flex-end;max-width:78%;background:#17181C;color:#fff;padding:11px 14px;border-radius:18px 18px 4px 18px;font:400 15px/1.4 'DM Sans'">Shoulder's a bit sore. Can we adjust today?</div>
+    <div style="max-width:88%;font:400 15px/1.45 'DM Sans';color:#2A2B31;text-wrap:pretty">Sure — I'll keep pressing volume but move to a friendlier angle.</div>
+    <div style="display:flex;align-items:center;gap:8px;font:500 11.5px 'JetBrains Mono';color:#6E707A"><div style="width:14px;height:14px;border-radius:4px;border:1.5px solid #3D6BF0"></div>planner.update_session · 1 change</div>
+    <div style="background:#fff;border-radius:22px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(20,24,40,.06)">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font:700 19px 'DM Sans';letter-spacing:-.01em">Upper Push</div><div style="font:500 12px 'DM Sans';color:#6E707A">Today · 52 min</div></div>
+      <div style="display:flex;flex-direction:column;gap:2px;margin-top:12px">
+        <div style="display:flex;justify-content:space-between;padding:9px 10px;border-radius:10px;background:#E6ECFE;font:500 14px 'DM Sans'"><span><span style="color:#3D6BF0;font-weight:700">↻ </span>Incline DB press</span><span style="color:#3D6BF0">3×8</span></div>
+        <div style="display:flex;justify-content:space-between;padding:9px 10px;font:500 14px 'DM Sans'"><span>Overhead press</span><span style="color:#6E707A">3×8</span></div>
+        <div style="display:flex;justify-content:space-between;padding:9px 10px;font:500 14px 'DM Sans'"><span>Cable fly</span><span style="color:#6E707A">3×12</span></div>
+        <div style="display:flex;justify-content:space-between;padding:9px 10px;font:500 14px 'DM Sans'"><span>+2 more</span><span style="color:#6E707A"></span></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <div style="flex:1;height:46px;border-radius:14px;background:#3D6BF0;color:#fff;display:flex;align-items:center;justify-content:center;font:600 15px 'DM Sans'">Start workout</div>
+        <div style="height:46px;padding:0 16px;border-radius:14px;background:#F0F0F4;display:flex;align-items:center;justify-content:center;font:600 14px 'DM Sans'">Revert</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <div style="padding:9px 13px;border-radius:16px;border:1px solid #DCDDE4;font:500 13px 'DM Sans'">Shorter, 30 min</div>
+      <div style="padding:9px 13px;border-radius:16px;border:1px solid #DCDDE4;font:500 13px 'DM Sans'">Sync to calendar</div>
+      <div style="padding:9px 13px;border-radius:16px;border:1px solid #DCDDE4;font:500 13px 'DM Sans'">Plan next week</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:16px;right:16px;bottom:28px;height:56px;border-radius:28px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.06),0 6px 20px rgba(20,24,40,.08);display:flex;align-items:center;padding:0 8px 0 20px;gap:10px">
+    <span style="flex:1;font:400 15px 'DM Sans';color:#9A9CA6">Ask your coach…</span>
+    <div style="width:40px;height:40px;border-radius:20px;background:#17181C;color:#fff;display:flex;align-items:center;justify-content:center;font:600 16px 'DM Sans'">↑</div>
+  </div>
+</div>
+<p class="dv-odesc">AI is the home screen; the workout is a live tool-result card in the thread. Plan/Stats tabs for direct control. Most novel, most AI-dependent.</p>
+</div>
+
+</div>
+<p class="dv-next">Try next: "go with <a class="dv-oid" href="#1a">1a</a> but with the inline undo from <a class="dv-oid" href="#1b">1b</a>" · "build <a class="dv-oid" href="#1d">1d</a> as a clickable prototype" · "show the MCP connections screen in <a class="dv-oid" href="#1c">1c</a>'s style"</p>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { unit: 'kg', aDone: { '0-0': true, '0-1': true }, bEx: 0, bSet: 1, bFin: false, cDone: { '0-0': true, '0-1': true, '0-2': true, '1-0': true }, dW: 28, dR: 8, restOn: false, restStart: 0, now: Date.now(), aiUndone: false,
+    pView: (() => { try { return localStorage.getItem('wp-logger-view') || 'list'; } catch (e) { return 'list'; } })(),
+    pDone: { '0-0': true, '0-1': true }, pOv: {}, pEdit: null, pEW: 0, pER: 0 };
+  proto(EX, u, undoAi) {
+    const s = this.state, view = s.pView;
+    const val = (i, j) => { const o = s.pOv[i + '-' + j]; return { w: o ? o.w : EX[i].w, r: o ? o.r : EX[i].r }; };
+    let cur = null, count = 0, total = 0;
+    EX.forEach((e, i) => { for (let j = 0; j < e.n; j++) { total++; if (s.pDone[i + '-' + j]) count++; else if (!cur) cur = { i, j }; } });
+    const mk = (i, j) => ({
+      down: () => { clearTimeout(this.lp); this.lpFired = false; this.lp = setTimeout(() => { this.lpFired = true; const v = val(i, j); this.setState({ pEdit: { i, j }, pEW: v.w, pER: v.r }); }, 450); },
+      up: () => clearTimeout(this.lp),
+      click: () => { if (this.lpFired) { this.lpFired = false; return; } this.tog('pDone', i + '-' + j); },
+      ctx: ev => ev.preventDefault()
+    });
+    const setView = v => () => { try { localStorage.setItem('wp-logger-view', v); } catch (e) {} this.setState({ pView: v }); };
+    const tab = v => ({ bg: view === v ? '#F2F2EC' : 'transparent', color: view === v ? '#0D0E0B' : '#9A9B92', on: setView(v) });
+    const pEx = EX.map((e, i) => ({
+      name: e.name, ai: !!e.ai, undo: undoAi, meta: `${e.n} × ${e.r} · ${this.fw(e.w)} ${u}`,
+      sets: Array.from({ length: e.n }, (_, j) => {
+        const d = !!s.pDone[i + '-' + j], v = val(i, j), isCur = !!cur && cur.i === i && cur.j === j;
+        return { ...mk(i, j), label: j + 1, text: `${this.fw(v.w)} ${u} × ${v.r}`, r: v.r, check: d ? '✓' : '', checkBg: d ? '#C8F25A' : 'transparent', checkBorder: d || isCur ? '#C8F25A' : '#3A3B36', color: d ? '#6A6B63' : '#F2F2EC', bg: isCur ? '#1F2119' : '#151613', chipBg: d ? '#C8F25A' : '#1A1B18', chipColor: d ? '#0D0E0B' : '#F2F2EC', chipBorder: d || isCur ? '#C8F25A' : '#2E2F2A' };
+      })
+    }));
+    const fc = cur || { i: EX.length - 1, j: EX[EX.length - 1].n - 1 };
+    const fe = EX[fc.i], fv = val(fc.i, fc.j), fm = mk(fc.i, fc.j), nx = EX[fc.i + 1];
+    const step = u === 'kg' ? 2.5 : 5 / 2.20462;
+    const ed = s.pEdit ? EX[s.pEdit.i] : null;
+    return {
+      pBarDisplay: view === 'focus' ? 'none' : 'flex',
+      pIsList: view === 'list', pIsChips: view === 'chips', pIsFocus: view === 'focus',
+      pTabList: tab('list'), pTabChips: tab('chips'), pTabFocus: tab('focus'),
+      pEx, pProgress: `${count} / ${total} sets`, pPct: `${(count / total) * 100}%`,
+      pFName: fe.name, pFIdx: `Exercise ${fc.i + 1} of ${EX.length}`, pFW: this.fw(fv.w), pFR: fv.r,
+      pPips: Array.from({ length: fe.n }, (_, j) => ({ bg: s.pDone[fc.i + '-' + j] ? '#C8F25A' : (cur && j === fc.j ? '#F2F2EC' : '#2A2B26') })),
+      pFDown: fm.down, pFUp: fm.up, pFCtx: fm.ctx,
+      pFDone: () => cur ? this.setState(p => ({ pDone: { ...p.pDone, [cur.i + '-' + cur.j]: true } })) : this.setState({ pDone: {}, pOv: {} }),
+      pFLabel: cur ? `Done · set ${cur.j + 1} of ${fe.n}` : 'Complete · reset',
+      pFNext: nx ? `${nx.name} · ${nx.n} × ${nx.r} · ${this.fw(nx.w)} ${u}` : 'Last exercise',
+      pEditOpen: !!s.pEdit, pEdName: ed ? ed.name : '', pEdSet: s.pEdit ? `Edit set ${s.pEdit.j + 1}` : '',
+      pEW: this.fw(s.pEW), pER: s.pER,
+      pWMinus: () => this.setState(p => ({ pEW: Math.max(0, p.pEW - step) })), pWPlus: () => this.setState(p => ({ pEW: p.pEW + step })),
+      pRMinus: () => this.setState(p => ({ pER: Math.max(1, p.pER - 1) })), pRPlus: () => this.setState(p => ({ pER: p.pER + 1 })),
+      pClose: () => this.setState({ pEdit: null }),
+      pSave: () => this.setState(p => { const k = p.pEdit.i + '-' + p.pEdit.j; return { pOv: { ...p.pOv, [k]: { w: p.pEW, r: p.pER } }, pDone: { ...p.pDone, [k]: true }, pEdit: null }; })
+    };
+  }
+  BASE = [
+    { name: 'Incline DB press', n: 3, w: 28, r: 8, ai: true },
+    { name: 'Overhead press', n: 3, w: 45, r: 8 },
+    { name: 'Cable fly', n: 3, w: 15, r: 12 },
+    { name: 'Lateral raise', n: 3, w: 8, r: 15 },
+    { name: 'Triceps pushdown', n: 3, w: 25, r: 12 }
+  ];
+  componentDidMount() { this.t = setInterval(() => { if (this.state.restOn) this.setState({ now: Date.now() }); }, 250); }
+  componentWillUnmount() { clearInterval(this.t); }
+  fw(w) { return this.state.unit === 'kg' ? String(Math.round(w * 2) / 2) : String(Math.round(w * 2.20462)); }
+  tog(key, k) { this.setState(s => ({ [key]: { ...s[key], [k]: !s[key][k] } })); }
+  renderVals() {
+    const s = this.state, u = s.unit;
+    const EX = s.aiUndone ? [{ name: 'Bench press', n: 3, w: 80, r: 6 }, ...this.BASE.slice(1)] : this.BASE;
+    const total = EX.reduce((a, e) => a + e.n, 0);
+    const el = s.restOn ? Math.floor((s.now - s.restStart) / 1000) : 0;
+    const rest = s.restOn ? `Rest ${Math.floor(el / 60)}:${String(el % 60).padStart(2, '0')}` : 'Start rest';
+    const restBg = s.restOn ? '#C8F25A' : '#22231F', restColor = s.restOn ? '#0D0E0B' : '#F2F2EC';
+    const toggleRest = () => this.setState(p => p.restOn ? { restOn: false } : { restOn: true, restStart: Date.now(), now: Date.now() });
+    const toggleUnit = () => this.setState(p => ({ unit: p.unit === 'kg' ? 'lb' : 'kg' }));
+    const undoAi = () => this.setState(p => ({ aiUndone: !p.aiUndone }));
+    // 2a
+    let aCount = 0, firstFound = false;
+    const exA = EX.map((e, i) => ({
+      name: e.name, meta: `${e.n} × ${e.r} · ${this.fw(e.w)} ${u}`, ai: !!e.ai, undo: undoAi,
+      sets: Array.from({ length: e.n }, (_, j) => {
+        const d = !!s.aDone[i + '-' + j]; if (d) aCount++;
+        const cur = !d && !firstFound; if (cur) firstFound = true;
+        return { label: j + 1, text: `${this.fw(e.w)} ${u} × ${e.r}`, check: d ? '✓' : '', checkBg: d ? '#C8F25A' : 'transparent', checkBorder: d ? '#C8F25A' : (cur ? '#C8F25A' : '#3A3B36'), color: d ? '#6A6B63' : '#F2F2EC', bg: cur ? '#1F2119' : '#151613', toggle: () => this.tog('aDone', i + '-' + j) };
+      })
+    }));
+    // 2b
+    const be = EX[s.bEx], nx = EX[s.bEx + 1];
+    const bDone = () => this.setState(p => {
+      if (p.bFin) return { bEx: 0, bSet: 0, bFin: false };
+      const e = EX[p.bEx];
+      if (p.bSet + 1 < e.n) return { bSet: p.bSet + 1 };
+      if (p.bEx + 1 < EX.length) return { bEx: p.bEx + 1, bSet: 0 };
+      return { bFin: true };
+    });
+    const bPrev = () => this.setState(p => p.bSet > 0 ? { bSet: p.bSet - 1, bFin: false } : p.bEx > 0 ? { bEx: p.bEx - 1, bSet: EX[p.bEx - 1].n - 1, bFin: false } : null);
+    const bPips = Array.from({ length: be.n }, (_, j) => ({ bg: s.bFin || j < s.bSet ? '#C8F25A' : j === s.bSet ? '#F2F2EC' : '#2A2B26' }));
+    // 2c
+    let cCount = 0, cVol = 0;
+    const exC = EX.map((e, i) => ({
+      name: e.name, meta: `${this.fw(e.w)} ${u}`, ai: !!e.ai,
+      chips: Array.from({ length: e.n }, (_, j) => {
+        const d = !!s.cDone[i + '-' + j]; if (d) { cCount++; cVol += e.w * e.r; }
+        return { r: e.r, bg: d ? '#C8F25A' : '#1A1B18', color: d ? '#0D0E0B' : '#F2F2EC', border: d ? '#C8F25A' : '#2E2F2A', toggle: () => this.tog('cDone', i + '-' + j) };
+      })
+    }));
+    // 2d
+    const step = u === 'kg' ? 2.5 : 5 / 2.20462;
+    const gp = s.gPct || 4, gRaw = 100 * (1 + gp / 100), gNew = Math.round(gRaw / 2.5) * 2.5;
+    const gOpts = [3, 4, 5, 10].map(p => ({ label: p === 10 ? 'Custom +10%' : `+${p}%`, bg: gp === p ? (p > 5 ? '#F2B84B' : '#C8F25A') : '#22231F', color: gp === p ? '#0D0E0B' : '#F2F2EC', on: () => this.setState({ gPct: p }) }));
+    return {
+      fw100: this.fw(100), gOpts, gNew: this.fw(gNew), gRaw: this.fw(gRaw), gWarn: gp > 5, gOk: gp <= 5, gE1rm: this.fw(Math.round(gNew * (1 + 4 / 30))),
+      ...this.proto(EX, u, undoAi),
+      unitLabel: u.toUpperCase(), unit: u, toggleUnit, rest, restBg, restColor, toggleRest,
+      exA, aProgress: `${aCount} / ${total} sets`, aPct: `${(aCount / total) * 100}%`,
+      bIdx: `Exercise ${s.bEx + 1} of ${EX.length}`, bName: be.name, bW: this.fw(be.w), bR: be.r, bPips, bDone, bPrev,
+      bLabel: s.bFin ? 'Workout complete · restart' : `Done · set ${s.bSet + 1} of ${be.n}`,
+      bNext: nx ? `${nx.name} · ${nx.n} × ${nx.r} · ${this.fw(nx.w)} ${u}` : 'Last exercise',
+      exC, cSummary: `${cCount}/${total} sets · ${this.fw(cVol)} ${u} volume`,
+      dW: this.fw(s.dW), dR: s.dR,
+      dWMinus: () => this.setState(p => ({ dW: Math.max(0, p.dW - step) })), dWPlus: () => this.setState(p => ({ dW: p.dW + step })),
+      dRMinus: () => this.setState(p => ({ dR: Math.max(1, p.dR - 1) })), dRPlus: () => this.setState(p => ({ dR: p.dR + 1 })),
+      kgBg: u === 'kg' ? '#F2F2EC' : 'transparent', kgColor: u === 'kg' ? '#0D0E0B' : '#9A9B92',
+      lbBg: u === 'lb' ? '#F2F2EC' : 'transparent', lbColor: u === 'lb' ? '#0D0E0B' : '#9A9B92',
+      setKg: () => this.setState({ unit: 'kg' }), setLb: () => this.setState({ unit: 'lb' })
+    };
+  }
+}
+</script>
+</body>
+</html>
