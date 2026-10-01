@@ -51,6 +51,10 @@ class WorkoutViewModel extends ChangeNotifier {
   // AI Change Card state for TodayView
   bool _showAiChangeCard = true;
 
+  // Short on time mode (Turn 4e)
+  bool _isShortOnTimeMode = false;
+  Workout? _activeShortWorkout;
+
   WorkoutViewModel({this.storageService}) {
     if (storageService != null) {
       _loadFromStorage();
@@ -85,14 +89,147 @@ class WorkoutViewModel extends ChangeNotifier {
   int get focusExerciseIndex => _focusExerciseIndex;
   int get focusSetIndex => _focusSetIndex;
   bool get showAiChangeCard => _showAiChangeCard;
+  bool get isShortOnTimeMode => _isShortOnTimeMode;
 
   Workout? get selectedWorkout {
+    if (_isShortOnTimeMode && _activeShortWorkout != null) {
+      return _activeShortWorkout;
+    }
     if (_currentPlan == null ||
         _selectedWorkoutIndex < 0 ||
         _selectedWorkoutIndex >= _currentPlan!.workouts.length) {
       return null;
     }
     return _currentPlan!.workouts[_selectedWorkoutIndex];
+  }
+
+  void startShortOnTimeWorkout() {
+    final workout = selectedWorkout;
+    if (workout == null) return;
+    _isShortOnTimeMode = true;
+    _activeShortWorkout = createShortOnTimeWorkout(workout);
+    startWorkout();
+    notifyListeners();
+  }
+
+  void exitShortOnTimeMode() {
+    _isShortOnTimeMode = false;
+    _activeShortWorkout = null;
+    notifyListeners();
+  }
+
+  Workout createShortOnTimeWorkout(Workout base) {
+    final adaptedExercises = <Exercise>[];
+
+    for (final ex in base.exercises) {
+      if (ex.role == ExerciseRole.str) {
+        // Strength lifts: same weight, half the sets (e.g. 4x4 -> 2x4)
+        final halfCount = (ex.sets.length / 2).ceil().clamp(1, ex.sets.length);
+        final newSets = ex.sets
+            .take(halfCount)
+            .map((s) => s.copyWith())
+            .toList();
+        adaptedExercises.add(
+          ex.copyWith(
+            sets: newSets,
+            meta:
+                '${newSets.length}×${newSets.first.targetReps} · ${newSets.first.targetWeight.toInt()} kg',
+          ),
+        );
+      } else if (ex.role == ExerciseRole.hyp) {
+        // Hypertrophy lifts: lighter weight (-10% or nearest plate), 60s rest (shorter rest)
+        final shorterRest = 60;
+        final lighterWeight = DomainCalculations.roundToNearestPlate(
+          ex.sets.first.targetWeight * 0.9,
+          unit: _preferredUnit,
+        );
+        final newSets = ex.sets
+            .map((s) => s.copyWith(targetWeight: lighterWeight))
+            .toList();
+        adaptedExercises.add(
+          ex.copyWith(
+            sets: newSets,
+            restTargetSeconds: shorterRest,
+            meta: '${ex.sets.length}×${ex.sets.first.targetReps} · 1:00',
+          ),
+        );
+      } else if (ex.role == ExerciseRole.rot) {
+        // Skips isolation / rotation exercises for today
+        continue;
+      } else {
+        adaptedExercises.add(ex);
+      }
+    }
+
+    return base.copyWith(
+      title: '${base.title} (Short)',
+      estimatedMinutes: 30,
+      exercises: adaptedExercises,
+    );
+  }
+
+  void swapExercise({
+    required String oldExerciseId,
+    required String newExerciseName,
+  }) {
+    final workout = selectedWorkout;
+    if (workout == null) return;
+
+    final updatedExercises = workout.exercises.map((ex) {
+      if (ex.id == oldExerciseId) {
+        return ex.copyWith(
+          name: newExerciseName,
+          // Reset starting numbers/weeks as coaching tip noted
+          weeksInPlan: 1,
+        );
+      }
+      return ex;
+    }).toList();
+
+    if (_isShortOnTimeMode && _activeShortWorkout != null) {
+      _activeShortWorkout = _activeShortWorkout!.copyWith(
+        exercises: updatedExercises,
+      );
+    } else {
+      _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+    }
+    notifyListeners();
+  }
+
+  void progressExerciseWeight({
+    required String exerciseId,
+    required double newWeight,
+  }) {
+    final workout = selectedWorkout;
+    if (workout == null) return;
+
+    final updatedExercises = workout.exercises.map((ex) {
+      if (ex.id == exerciseId) {
+        final newSets = ex.sets
+            .map((s) => s.copyWith(targetWeight: newWeight))
+            .toList();
+        final repCount = ex.sets.isNotEmpty ? ex.sets.first.targetReps : 4;
+        final weightStr = newWeight % 1 == 0
+            ? newWeight.toInt().toString()
+            : newWeight.toStringAsFixed(1);
+        return ex.copyWith(
+          sets: newSets,
+          canProgress: false,
+          meta:
+              '${ex.sets.length}×$repCount · $weightStr ${_preferredUnit.label}',
+        );
+      }
+      return ex;
+    }).toList();
+
+    if (_isShortOnTimeMode && _activeShortWorkout != null) {
+      _activeShortWorkout = _activeShortWorkout!.copyWith(
+        exercises: updatedExercises,
+      );
+    } else {
+      _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+    }
+    notifyListeners();
   }
 
   void _loadSeedPlan() {

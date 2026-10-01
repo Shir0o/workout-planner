@@ -31,6 +31,8 @@ class AppColors {
   static const Color amberCardBg = Color(0xFF221D10);
   static const Color amberCardBorder = Color(0xFF4A3D1C);
   static const Color amberCardText = Color(0xFFEADFC4);
+  static const Color coachingCardBg = amberCardBg;
+  static const Color coachingCardBorder = amberCardBorder;
 
   // Badge Backgrounds
   static const Color badgeStrBg = Color(0xFFF2F2EC);

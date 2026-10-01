@@ -135,6 +135,9 @@ class Exercise {
   final bool changedByAi;
   final String? aiChangeDescription;
   final String? lastSessionMeta; // e.g. "last: 80×6"
+  final int weeksInPlan; // e.g. 2
+  final bool canProgress; // e.g. true for "TIME TO PROGRESS"
+  final List<String> variations; // e.g. ["Close grip", "Paused reps", ...]
 
   const Exercise({
     required this.id,
@@ -146,6 +149,9 @@ class Exercise {
     this.changedByAi = false,
     this.aiChangeDescription,
     this.lastSessionMeta,
+    this.weeksInPlan = 2,
+    this.canProgress = false,
+    this.variations = const [],
   });
 
   Exercise copyWith({
@@ -158,6 +164,9 @@ class Exercise {
     bool? changedByAi,
     String? aiChangeDescription,
     String? lastSessionMeta,
+    int? weeksInPlan,
+    bool? canProgress,
+    List<String>? variations,
   }) {
     return Exercise(
       id: id ?? this.id,
@@ -169,6 +178,9 @@ class Exercise {
       changedByAi: changedByAi ?? this.changedByAi,
       aiChangeDescription: aiChangeDescription ?? this.aiChangeDescription,
       lastSessionMeta: lastSessionMeta ?? this.lastSessionMeta,
+      weeksInPlan: weeksInPlan ?? this.weeksInPlan,
+      canProgress: canProgress ?? this.canProgress,
+      variations: variations ?? this.variations,
     );
   }
 
@@ -183,6 +195,9 @@ class Exercise {
       'changedByAi': changedByAi,
       'aiChangeDescription': aiChangeDescription,
       'lastSessionMeta': lastSessionMeta,
+      'weeksInPlan': weeksInPlan,
+      'canProgress': canProgress,
+      'variations': variations,
     };
   }
 
@@ -199,6 +214,13 @@ class Exercise {
       changedByAi: json['changedByAi'] as bool? ?? false,
       aiChangeDescription: json['aiChangeDescription'] as String?,
       lastSessionMeta: json['lastSessionMeta'] as String?,
+      weeksInPlan: json['weeksInPlan'] as int? ?? 2,
+      canProgress: json['canProgress'] as bool? ?? false,
+      variations:
+          (json['variations'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
     );
   }
 }
@@ -600,5 +622,25 @@ class DomainCalculations {
   static double calculateE1RM({required double weight, required int reps}) {
     if (reps <= 0 || weight <= 0) return 0.0;
     return weight * (1.0 + (reps / 30.0));
+  }
+
+  /// Round weight to the nearest plate (2.5 kg or 5 lb)
+  static double roundToNearestPlate(
+    double weight, {
+    WeightUnit unit = WeightUnit.kg,
+  }) {
+    final step = unit == WeightUnit.kg ? 2.5 : 5.0;
+    if (step <= 0) return weight;
+    return (weight / step).round() * step;
+  }
+
+  /// Calculate progression weight given base weight, percentage increase, and unit
+  static double calculateProgressionWeight({
+    required double baseWeight,
+    required double percentIncrease,
+    WeightUnit unit = WeightUnit.kg,
+  }) {
+    final raw = baseWeight * (1.0 + (percentIncrease / 100.0));
+    return roundToNearestPlate(raw, unit: unit);
   }
 }

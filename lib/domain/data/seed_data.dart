@@ -29,6 +29,8 @@ class SeedData {
           role: ExerciseRole.str,
           meta: '4×4 · 100 kg',
           restTargetSeconds: 180,
+          weeksInPlan: 2,
+          canProgress: true,
           sets: List.generate(
             4,
             (i) => WorkoutSet(
@@ -46,6 +48,14 @@ class SeedData {
           role: ExerciseRole.str,
           meta: '4×4 · 80 kg',
           restTargetSeconds: 180,
+          weeksInPlan: 2,
+          variations: const [
+            'Close grip',
+            'Paused reps',
+            '15° incline',
+            'Dumbbells',
+            'Swiss bar',
+          ],
           sets: List.generate(
             4,
             (i) => WorkoutSet(

@@ -4,6 +4,9 @@ import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
 import 'edit_set_bottom_sheet.dart';
+import 'progress_sheet.dart';
+import 'short_on_time_view.dart';
+import 'swap_guardrail_sheet.dart';
 
 class LoggerView extends StatelessWidget {
   final WorkoutViewModel viewModel;
@@ -69,28 +72,78 @@ class LoggerView extends StatelessWidget {
                                     ),
                                   ],
                                 ),
-                                InkWell(
-                                  onTap: () => viewModel.toggleWeightUnit(),
-                                  borderRadius: BorderRadius.circular(10),
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 11,
-                                      vertical: 7,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.surface2,
+                                Row(
+                                  children: [
+                                    if (!viewModel.isShortOnTimeMode) ...[
+                                      InkWell(
+                                        key: const Key(
+                                          'logger-short-on-time-btn',
+                                        ),
+                                        onTap: () {
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (context) =>
+                                                  ShortOnTimeView(
+                                                    viewModel: viewModel,
+                                                  ),
+                                            ),
+                                          );
+                                        },
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 9,
+                                            vertical: 7,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.coachingCardBg,
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
+                                            border: Border.all(
+                                              color:
+                                                  AppColors.coachingCardBorder,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            'SHORT',
+                                            style: AppTypography.mono(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.coachingAmber,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                    ],
+                                    InkWell(
+                                      onTap: () => viewModel.toggleWeightUnit(),
                                       borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Text(
-                                      viewModel.preferredUnit.label
-                                          .toUpperCase(),
-                                      style: AppTypography.mono(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.textPrimary,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 11,
+                                          vertical: 7,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.surface2,
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          viewModel.preferredUnit.label
+                                              .toUpperCase(),
+                                          style: AppTypography.mono(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        ),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -310,11 +363,40 @@ class LoggerView extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    ex.name,
-                    style: AppTypography.body(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                  InkWell(
+                    key: Key('logger-list-exercise-$exIndex'),
+                    onTap: () => _onExerciseTapped(context, ex, exIndex + 1),
+                    child: Row(
+                      children: [
+                        Text(
+                          ex.name,
+                          style: AppTypography.body(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (ex.canProgress) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.primaryLime,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              'TIME TO PROGRESS',
+                              style: AppTypography.mono(
+                                fontSize: 9.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textDark,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   Text(
@@ -475,11 +557,40 @@ class LoggerView extends StatelessWidget {
                     const SizedBox(width: 8),
                   ],
                   Expanded(
-                    child: Text(
-                      ex.name,
-                      style: AppTypography.body(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
+                    child: InkWell(
+                      key: Key('logger-chips-exercise-$exIndex'),
+                      onTap: () => _onExerciseTapped(context, ex, exIndex + 1),
+                      child: Row(
+                        children: [
+                          Text(
+                            ex.name,
+                            style: AppTypography.body(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          if (ex.canProgress) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.primaryLime,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
+                              child: Text(
+                                'TIME TO PROGRESS',
+                                style: AppTypography.mono(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.textDark,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
@@ -594,9 +705,14 @@ class LoggerView extends StatelessWidget {
                 const SizedBox(height: 8),
                 Align(
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    currentEx.name.toUpperCase(),
-                    style: AppTypography.display(fontSize: 40, height: 0.95),
+                  child: InkWell(
+                    key: const Key('logger-focus-exercise-name'),
+                    onTap: () =>
+                        _onExerciseTapped(context, currentEx, exIdx + 1),
+                    child: Text(
+                      currentEx.name.toUpperCase(),
+                      style: AppTypography.display(fontSize: 40, height: 0.95),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -809,6 +925,34 @@ class LoggerView extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  void _onExerciseTapped(
+    BuildContext context,
+    Exercise exercise,
+    int exerciseIndex,
+  ) {
+    if (exercise.canProgress) {
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) =>
+            ProgressSheet(viewModel: viewModel, exercise: exercise),
+      );
+    } else if (exercise.weeksInPlan < 3) {
+      showModalBottomSheet(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Colors.transparent,
+        builder: (context) => SwapGuardrailSheet(
+          viewModel: viewModel,
+          exercise: exercise,
+          workoutTitle: viewModel.selectedWorkout?.title ?? 'Workout',
+          exerciseIndex: exerciseIndex,
+        ),
+      );
+    }
   }
 
   void _openEditSetSheet(

@@ -5,7 +5,10 @@ import '../view_models/workout_view_model.dart';
 import '../widgets/common_widgets.dart';
 import 'connect_ai_view.dart';
 import 'logger_view.dart';
+import 'progress_sheet.dart';
 import 'settings_view.dart';
+import 'short_on_time_view.dart';
+import 'swap_guardrail_sheet.dart';
 
 class TodayView extends StatelessWidget {
   final WorkoutViewModel viewModel;
@@ -119,44 +122,87 @@ class TodayView extends StatelessWidget {
                         ),
                         const SizedBox(height: 14),
 
-                        // A/B/C Workout Switcher Pills
+                        // A/B/C Workout Switcher Pills + Short on time button
                         Row(
-                          children: List.generate(plan.workouts.length, (
-                            index,
-                          ) {
-                            final w = plan.workouts[index];
-                            final isSelected =
-                                index == viewModel.selectedWorkoutIndex;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: 6.0),
-                              child: InkWell(
-                                onTap: () => viewModel.selectWorkout(index),
-                                borderRadius: BorderRadius.circular(12),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? AppColors.textPrimary
-                                        : AppColors.surface2,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: List.generate(plan.workouts.length, (
+                                index,
+                              ) {
+                                final w = plan.workouts[index];
+                                final isSelected =
+                                    index == viewModel.selectedWorkoutIndex;
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 6.0),
+                                  child: InkWell(
+                                    onTap: () => viewModel.selectWorkout(index),
                                     borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    isSelected ? '${w.key} · next' : w.key,
-                                    style: AppTypography.mono(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: isSelected
-                                          ? AppColors.textDark
-                                          : AppColors.textMuted,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isSelected
+                                            ? AppColors.textPrimary
+                                            : AppColors.surface2,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Text(
+                                        isSelected ? '${w.key} · next' : w.key,
+                                        style: AppTypography.mono(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: isSelected
+                                              ? AppColors.textDark
+                                              : AppColors.textMuted,
+                                        ),
+                                      ),
                                     ),
                                   ),
+                                );
+                              }),
+                            ),
+                            InkWell(
+                              key: const Key('today-short-on-time-btn'),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        ShortOnTimeView(viewModel: viewModel),
+                                  ),
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(12),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.coachingCardBg,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppColors.coachingCardBorder,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Text(
+                                      'SHORT ON TIME',
+                                      style: AppTypography.mono(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.coachingAmber,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            );
-                          }),
+                            ),
+                          ],
                         ),
 
                         // AI Change Card (Turn 5a: Claude changed this · 2 min ago w/ Undo)
@@ -245,46 +291,97 @@ class TodayView extends StatelessWidget {
                           ),
                           itemBuilder: (context, index) {
                             final ex = workout.exercises[index];
-                            return Padding(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 14.0,
-                              ),
-                              child: Row(
-                                children: [
-                                  ExerciseRoleBadge(role: ex.role),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Row(
-                                      children: [
-                                        Text(
-                                          ex.name,
-                                          style: AppTypography.body(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                        if (ex.changedByAi) ...[
-                                          const SizedBox(width: 4),
-                                          Container(
-                                            width: 6,
-                                            height: 6,
-                                            decoration: const BoxDecoration(
-                                              color: AppColors.primaryLime,
-                                              shape: BoxShape.circle,
+                            return InkWell(
+                              key: Key('today-exercise-$index'),
+                              onTap: () {
+                                if (ex.canProgress) {
+                                  showModalBottomSheet(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    backgroundColor: Colors.transparent,
+                                    builder: (context) => ProgressSheet(
+                                      viewModel: viewModel,
+                                      exercise: ex,
+                                    ),
+                                  );
+                                } else if (ex.weeksInPlan < 3) {
+                                  showModalBottomSheet(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    backgroundColor: Colors.transparent,
+                                    builder: (context) => SwapGuardrailSheet(
+                                      viewModel: viewModel,
+                                      exercise: ex,
+                                      workoutTitle: workout.title,
+                                      exerciseIndex: index + 1,
+                                    ),
+                                  );
+                                }
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14.0,
+                                ),
+                                child: Row(
+                                  children: [
+                                    ExerciseRoleBadge(role: ex.role),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Row(
+                                        children: [
+                                          Text(
+                                            ex.name,
+                                            style: AppTypography.body(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
                                             ),
                                           ),
+                                          if (ex.changedByAi) ...[
+                                            const SizedBox(width: 4),
+                                            Container(
+                                              width: 6,
+                                              height: 6,
+                                              decoration: const BoxDecoration(
+                                                color: AppColors.primaryLime,
+                                                shape: BoxShape.circle,
+                                              ),
+                                            ),
+                                          ],
+                                          if (ex.canProgress) ...[
+                                            const SizedBox(width: 8),
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 6,
+                                                    vertical: 2,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.primaryLime,
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                              child: Text(
+                                                'TIME TO PROGRESS',
+                                                style: AppTypography.mono(
+                                                  fontSize: 9.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppColors.textDark,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ],
-                                      ],
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    ex.meta,
-                                    style: AppTypography.mono(
-                                      fontSize: 12,
-                                      color: AppColors.textMuted,
+                                    Text(
+                                      ex.meta,
+                                      style: AppTypography.mono(
+                                        fontSize: 12,
+                                        color: AppColors.textMuted,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             );
                           },
