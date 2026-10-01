@@ -4,17 +4,56 @@ import '../theme/app_theme.dart';
 import '../../domain/models/models.dart';
 import '../view_models/workout_view_model.dart';
 
-class ProgressView extends StatelessWidget {
+class ProgressView extends StatefulWidget {
   final WorkoutViewModel viewModel;
 
   const ProgressView({super.key, required this.viewModel});
 
   @override
+  State<ProgressView> createState() => _ProgressViewState();
+}
+
+class _ProgressViewState extends State<ProgressView> {
+  int _currentWeek = 2;
+  final int _deloadWeek = 6;
+  bool _setsAdded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentWeek = widget.viewModel.currentPlan?.currentWeek ?? 2;
+  }
+
+  void _cycleDeloadCountdown() {
+    setState(() {
+      if (_currentWeek >= _deloadWeek) {
+        _currentWeek = 1;
+      } else {
+        _currentWeek++;
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: viewModel,
+      listenable: widget.viewModel,
       builder: (context, _) {
-        final unit = viewModel.preferredUnit.label;
+        final unit = widget.viewModel.preferredUnit.label;
+        final weeksUntilDeload = (_deloadWeek - _currentWeek).clamp(
+          0,
+          _deloadWeek,
+        );
+
+        final chestSets = _setsAdded ? 10 : 7;
+        final backSets = _setsAdded ? 12 : 9;
+        final shoulderSets = _setsAdded ? 7 : 4;
+        final quadSets = 10;
+        final hamSets = 10;
+        final rotSets = 9;
+
+        final upperTotal = chestSets + backSets + shoulderSets;
+        final lowerTotal = quadSets + hamSets;
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -48,48 +87,55 @@ class ProgressView extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
 
-                  // Deload Card
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface1,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'DELOAD',
-                              style: AppTypography.mono(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.6,
+                  // Deload Card (Interactive countdown)
+                  InkWell(
+                    key: const Key('progress-deload-card'),
+                    onTap: _cycleDeloadCountdown,
+                    borderRadius: BorderRadius.circular(16),
+                    child: Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface1,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'DELOAD',
+                                style: AppTypography.mono(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.6,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'In 4 weeks · week 6',
-                              style: AppTypography.body(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
+                              const SizedBox(height: 4),
+                              Text(
+                                weeksUntilDeload == 0
+                                    ? 'This week · week $_deloadWeek'
+                                    : 'In $weeksUntilDeload weeks · week $_deloadWeek',
+                                style: AppTypography.body(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Text(
-                          'A lighter week so you\nrecover and keep progressing',
-                          textAlign: TextAlign.right,
-                          style: AppTypography.body(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w400,
-                            color: AppColors.textMuted,
-                            height: 1.4,
+                            ],
                           ),
-                        ),
-                      ],
+                          Text(
+                            'A lighter week so you\nrecover and keep progressing',
+                            textAlign: TextAlign.right,
+                            style: AppTypography.body(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w400,
+                              color: AppColors.textMuted,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 22),
@@ -118,22 +164,47 @@ class ProgressView extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
 
-                  // Muscle Bars
+                  // Muscle Bars (target 10-20, under-target badge in amber)
                   Column(
                     children: [
-                      _buildMuscleBar('Chest', 7, 20, isAmber: true),
+                      _buildMuscleBar(
+                        'Chest',
+                        chestSets,
+                        20,
+                        isAmber: chestSets < 10,
+                      ),
                       const SizedBox(height: 10),
-                      _buildMuscleBar('Back', 9, 20, isAmber: true),
+                      _buildMuscleBar(
+                        'Back',
+                        backSets,
+                        20,
+                        isAmber: backSets < 10,
+                      ),
                       const SizedBox(height: 10),
-                      _buildMuscleBar('Shoulders', 4, 20, isAmber: true),
+                      _buildMuscleBar(
+                        'Shoulders',
+                        shoulderSets,
+                        20,
+                        isAmber: shoulderSets < 10,
+                      ),
                       const SizedBox(height: 10),
-                      _buildMuscleBar('Quads', 10, 20, isAmber: false),
+                      _buildMuscleBar(
+                        'Quads',
+                        quadSets,
+                        20,
+                        isAmber: quadSets < 10,
+                      ),
                       const SizedBox(height: 10),
-                      _buildMuscleBar('Hams / glutes', 10, 20, isAmber: false),
+                      _buildMuscleBar(
+                        'Hams / glutes',
+                        hamSets,
+                        20,
+                        isAmber: hamSets < 10,
+                      ),
                       const SizedBox(height: 10),
                       _buildMuscleBar(
                         'Rotation',
-                        9,
+                        rotSets,
                         20,
                         isAmber: false,
                         isMuted: true,
@@ -142,7 +213,7 @@ class ProgressView extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
 
-                  // Balance Summary
+                  // Balance Summary (Upper 20 · Lower 20 BALANCED)
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
@@ -162,27 +233,130 @@ class ProgressView extends StatelessWidget {
                               fontWeight: FontWeight.w500,
                               color: AppColors.textPrimary,
                             ),
-                            children: const [
-                              TextSpan(text: 'Upper '),
+                            children: [
+                              const TextSpan(text: 'Upper '),
                               TextSpan(
-                                text: '20',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                text: '$upperTotal',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                              TextSpan(text: ' · Lower '),
+                              const TextSpan(text: ' · Lower '),
                               TextSpan(
-                                text: '20',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                text: '$lowerTotal',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ],
                           ),
                         ),
                         Text(
-                          'BALANCED',
+                          upperTotal == lowerTotal ? 'BALANCED' : 'UNBALANCED',
                           style: AppTypography.mono(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppColors.primaryLime,
+                            color: upperTotal == lowerTotal
+                                ? AppColors.primaryLime
+                                : AppColors.coachingAmber,
                           ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Coaching Tip Card
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: AppColors.coachingCardBg,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.coachingCardBorder),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 16,
+                              height: 16,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: AppColors.coachingAmber,
+                                  width: 1.5,
+                                ),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                'i',
+                                style: AppTypography.body(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.coachingAmber,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'COACHING TIP',
+                              style: AppTypography.mono(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.6,
+                                color: AppColors.coachingAmber,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'This plan puts strength first. For more size in your upper body, add one set to each push and pull exercise to reach about 10 per week.',
+                          style: AppTypography.body(
+                            fontSize: 13.5,
+                            color: const Color(0xFFE6DCC4),
+                            height: 1.45,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            InkWell(
+                              key: const Key('coaching-add-sets-btn'),
+                              onTap: () {
+                                setState(() {
+                                  _setsAdded = true;
+                                });
+                              },
+                              child: Text(
+                                _setsAdded ? 'Sets added ✓' : 'Add sets',
+                                style: AppTypography.body(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.coachingAmber,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            InkWell(
+                              key: const Key('coaching-not-now-btn'),
+                              onTap: () {
+                                setState(() {
+                                  _setsAdded = false;
+                                });
+                              },
+                              child: Text(
+                                'Not now',
+                                style: AppTypography.body(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
