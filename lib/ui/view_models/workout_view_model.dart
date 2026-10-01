@@ -15,9 +15,22 @@ class WorkoutViewModel extends ChangeNotifier {
   int _selectedWorkoutIndex = 1; // Default to Workout B per Turn 5a
   LoggerViewMode _loggerViewMode = LoggerViewMode.list;
   WeightUnit _preferredUnit = WeightUnit.kg;
+
+  // Preferences (Turn 6a)
+  String _progressionReminder = 'every 2 wks';
   bool _coachingTipsEnabled = true;
   int _progressionReminderWeeks = 2;
   List<WorkoutSessionLog> _sessionLogs = [];
+
+  // Connected AIs (Turn 5c)
+  List<ConnectedAi> _connectedAis = [];
+  final String _mcpServerUrl = 'mcp.workoutplanner.app/u/k7f2';
+  final String _mcpTokenMasked = 'wp_••••••••••••3a9c';
+
+  // Calendar & Past Sessions (Turn 6b, 6c)
+  List<PastSession> _pastSessions = [];
+  DateTime _calendarMonth = DateTime(2026, 9, 1);
+  DateTime? _selectedCalendarDate;
 
   // Active workout session state
   bool _isWorkoutActive = false;
@@ -44,15 +57,25 @@ class WorkoutViewModel extends ChangeNotifier {
     } else {
       _loadSeedPlan();
     }
+    _connectedAis = SeedData.createSeedConnectedAis();
+    _pastSessions = SeedData.createSeedPastSessions();
+    _selectedCalendarDate = DateTime(2026, 9, 24);
   }
 
   Plan? get currentPlan => _currentPlan;
   int get selectedWorkoutIndex => _selectedWorkoutIndex;
   LoggerViewMode get loggerViewMode => _loggerViewMode;
   WeightUnit get preferredUnit => _preferredUnit;
-  bool get coachingTipsEnabled => _coachingTipsEnabled;
+  String get progressionReminder => _progressionReminder;
   int get progressionReminderWeeks => _progressionReminderWeeks;
+  bool get coachingTipsEnabled => _coachingTipsEnabled;
   List<WorkoutSessionLog> get sessionLogs => _sessionLogs;
+  List<ConnectedAi> get connectedAis => _connectedAis;
+  String get mcpServerUrl => _mcpServerUrl;
+  String get mcpTokenMasked => _mcpTokenMasked;
+  List<PastSession> get pastSessions => _pastSessions;
+  DateTime get calendarMonth => _calendarMonth;
+  DateTime? get selectedCalendarDate => _selectedCalendarDate;
   bool get isWorkoutActive => _isWorkoutActive;
   DateTime? get workoutStartTime => _workoutStartTime;
   int get sessionDurationSeconds => _sessionDurationSeconds;
@@ -84,6 +107,7 @@ class WorkoutViewModel extends ChangeNotifier {
     _preferredUnit = svc.getUnit();
     _coachingTipsEnabled = svc.getCoachingTipsEnabled();
     _progressionReminderWeeks = svc.getProgressionReminderWeeks();
+    _progressionReminder = 'every $_progressionReminderWeeks wks';
 
     final savedView = svc.getLoggerView();
     if (savedView == 'chips') {
@@ -129,6 +153,22 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void cycleLoggerViewMode() {
+    switch (_loggerViewMode) {
+      case LoggerViewMode.list:
+        _loggerViewMode = LoggerViewMode.chips;
+        break;
+      case LoggerViewMode.chips:
+        _loggerViewMode = LoggerViewMode.focus;
+        break;
+      case LoggerViewMode.focus:
+        _loggerViewMode = LoggerViewMode.list;
+        break;
+    }
+    storageService?.setLoggerView(_loggerViewMode.name);
+    notifyListeners();
+  }
+
   void toggleWeightUnit() {
     _preferredUnit = _preferredUnit == WeightUnit.kg
         ? WeightUnit.lb
@@ -145,15 +185,93 @@ class WorkoutViewModel extends ChangeNotifier {
     }
   }
 
-  void setCoachingTipsEnabled(bool enabled) {
+  void cycleProgressionReminder() {
+    if (_progressionReminderWeeks == 2) {
+      setProgressionReminderWeeks(1);
+    } else if (_progressionReminderWeeks == 1) {
+      setProgressionReminderWeeks(4);
+    } else {
+      setProgressionReminderWeeks(2);
+    }
+  }
+
+  void setProgressionReminderWeeks(int weeks) {
+    _progressionReminderWeeks = weeks;
+    _progressionReminder = 'every $weeks ${weeks == 1 ? 'wk' : 'wks'}';
+    storageService?.setProgressionReminderWeeks(weeks);
+    notifyListeners();
+  }
+
+  void toggleCoachingTips() {
+    _coachingTipsEnabled = !_coachingTipsEnabled;
+    storageService?.setCoachingTipsEnabled(_coachingTipsEnabled);
+    notifyListeners();
+  }
+
+  void setCoachingTips(bool enabled) {
     _coachingTipsEnabled = enabled;
     storageService?.setCoachingTipsEnabled(enabled);
     notifyListeners();
   }
 
-  void setProgressionReminderWeeks(int weeks) {
-    _progressionReminderWeeks = weeks;
-    storageService?.setProgressionReminderWeeks(weeks);
+  void setCoachingTipsEnabled(bool enabled) => setCoachingTips(enabled);
+
+  // Connect AI methods
+  void toggleAiPermission({required String aiId, required bool isRead}) {
+    _connectedAis = _connectedAis.map((ai) {
+      if (ai.id == aiId) {
+        if (isRead) {
+          return ai.copyWith(canRead: !ai.canRead);
+        } else {
+          return ai.copyWith(canWrite: !ai.canWrite);
+        }
+      }
+      return ai;
+    }).toList();
+    notifyListeners();
+  }
+
+  void revokeAi(String aiId) {
+    _connectedAis = _connectedAis.where((ai) => ai.id != aiId).toList();
+    notifyListeners();
+  }
+
+  // Calendar methods
+  void selectCalendarDate(DateTime date) {
+    _selectedCalendarDate = date;
+    notifyListeners();
+  }
+
+  void previousCalendarMonth() {
+    _calendarMonth = DateTime(_calendarMonth.year, _calendarMonth.month - 1, 1);
+    notifyListeners();
+  }
+
+  void nextCalendarMonth() {
+    _calendarMonth = DateTime(_calendarMonth.year, _calendarMonth.month + 1, 1);
+    notifyListeners();
+  }
+
+  PastSession? getSessionForDate(DateTime date) {
+    for (final s in _pastSessions) {
+      if (s.date.year == date.year &&
+          s.date.month == date.month &&
+          s.date.day == date.day) {
+        return s;
+      }
+    }
+    return null;
+  }
+
+  PastSession? get selectedDaySession {
+    if (_selectedCalendarDate == null) return null;
+    return getSessionForDate(_selectedCalendarDate!);
+  }
+
+  void updatePastSession(PastSession updatedSession) {
+    _pastSessions = _pastSessions.map((s) {
+      return s.id == updatedSession.id ? updatedSession : s;
+    }).toList();
     notifyListeners();
   }
 

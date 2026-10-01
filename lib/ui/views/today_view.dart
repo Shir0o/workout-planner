@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
 import '../widgets/common_widgets.dart';
+import 'connect_ai_view.dart';
 import 'logger_view.dart';
+import 'settings_view.dart';
 
 class TodayView extends StatelessWidget {
   final WorkoutViewModel viewModel;
@@ -47,18 +49,30 @@ class TodayView extends StatelessWidget {
                                 letterSpacing: 0.8,
                               ),
                             ),
-                            Container(
-                              width: 40,
-                              height: 40,
-                              decoration: BoxDecoration(
-                                color: AppColors.surface2,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              alignment: Alignment.center,
-                              child: const Icon(
-                                Icons.settings_outlined,
-                                size: 20,
-                                color: AppColors.textMuted,
+                            GestureDetector(
+                              key: const Key('today-settings-button'),
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        SettingsView(viewModel: viewModel),
+                                  ),
+                                );
+                              },
+                              child: Container(
+                                width: 40,
+                                height: 40,
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface2,
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                                alignment: Alignment.center,
+                                child: const Icon(
+                                  Icons.settings_outlined,
+                                  size: 20,
+                                  color: AppColors.textMuted,
+                                ),
                               ),
                             ),
                           ],
@@ -317,18 +331,30 @@ class TodayView extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Align(
                 alignment: Alignment.topRight,
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.surface2,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Icon(
-                    Icons.settings_outlined,
-                    size: 20,
-                    color: AppColors.textMuted,
+                child: GestureDetector(
+                  key: const Key('empty-settings-button'),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            SettingsView(viewModel: viewModel),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface2,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      Icons.settings_outlined,
+                      size: 20,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ),
               ),
@@ -409,7 +435,19 @@ class TodayView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  PillButton(label: 'CONNECT YOUR AI', onTap: () {}),
+                  PillButton(
+                    key: const Key('empty-connect-ai-button'),
+                    label: 'CONNECT YOUR AI',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              ConnectAiView(viewModel: viewModel),
+                        ),
+                      );
+                    },
+                  ),
                   const SizedBox(height: 10),
                   PillButton(
                     label: 'ADD WORKOUT MANUALLY',
