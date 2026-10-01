@@ -1,0 +1,376 @@
+import 'package:flutter/material.dart';
+
+import '../../domain/models/models.dart';
+import '../theme/app_theme.dart';
+import '../view_models/workout_view_model.dart';
+import 'calendar_view.dart';
+import 'connect_ai_view.dart';
+import 'plan_detail_view.dart';
+import 'progress_view.dart';
+
+class SettingsView extends StatelessWidget {
+  final WorkoutViewModel viewModel;
+
+  const SettingsView({super.key, required this.viewModel});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: viewModel,
+      builder: (context, _) {
+        final connectedCount = viewModel.connectedAis.length;
+        final sessionsThisMonth = viewModel.pastSessions
+            .where(
+              (s) =>
+                  s.date.year == viewModel.calendarMonth.year &&
+                  s.date.month == viewModel.calendarMonth.month,
+            )
+            .length;
+
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Back button ← Today
+                  InkWell(
+                    key: const Key('settings-back-today'),
+                    onTap: () => Navigator.of(context).pop(),
+                    borderRadius: BorderRadius.circular(4),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        '← Today',
+                        style: AppTypography.mono(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Large Title
+                  Text(
+                    'SETTINGS',
+                    style: AppTypography.display(fontSize: 52, height: 0.95),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Nav Items Group
+                  Column(
+                    children: [
+                      _buildNavTile(
+                        title: 'Connect AI',
+                        subtitle: '$connectedCount connected',
+                        subtitleColor: AppColors.primaryLime,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  ConnectAiView(viewModel: viewModel),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      _buildNavTile(
+                        title: 'Calendar',
+                        subtitle: '$sessionsThisMonth sessions this month',
+                        subtitleColor: AppColors.textMuted,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  CalendarView(viewModel: viewModel),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      _buildNavTile(
+                        title: 'Progress',
+                        subtitle: 'Volume, e1RM per lift',
+                        subtitleColor: AppColors.textMuted,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  ProgressView(viewModel: viewModel),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      _buildNavTile(
+                        title: 'Plan',
+                        subtitle: 'Full Body 3× · source + why',
+                        subtitleColor: AppColors.textMuted,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  PlanDetailView(viewModel: viewModel),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+
+                  // Preferences Header
+                  Text(
+                    'PREFERENCES',
+                    style: AppTypography.mono(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Preferences Card
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surface1,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      children: [
+                        // Units row
+                        InkWell(
+                          key: const Key('pref-units-row'),
+                          onTap: () => viewModel.toggleWeightUnit(),
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(16),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 15,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Units',
+                                  style: AppTypography.body(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  viewModel.preferredUnit.label,
+                                  style: AppTypography.mono(
+                                    fontSize: 13,
+                                    color: const Color(0xFFC9CAC1),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const Divider(color: AppColors.borderLight, height: 1),
+
+                        // Logger view row
+                        InkWell(
+                          key: const Key('pref-logger-view-row'),
+                          onTap: () => viewModel.cycleLoggerViewMode(),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 15,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Logger view',
+                                  style: AppTypography.body(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  _loggerViewName(viewModel.loggerViewMode),
+                                  style: AppTypography.mono(
+                                    fontSize: 13,
+                                    color: const Color(0xFFC9CAC1),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const Divider(color: AppColors.borderLight, height: 1),
+
+                        // Progression reminder row
+                        InkWell(
+                          key: const Key('pref-progression-row'),
+                          onTap: () => viewModel.cycleProgressionReminder(),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 15,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Progression reminder',
+                                  style: AppTypography.body(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  viewModel.progressionReminder,
+                                  style: AppTypography.mono(
+                                    fontSize: 13,
+                                    color: const Color(0xFFC9CAC1),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const Divider(color: AppColors.borderLight, height: 1),
+
+                        // Coaching tips switch row
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 15,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Coaching tips',
+                                style: AppTypography.body(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              GestureDetector(
+                                key: const Key('coaching-tips-switch'),
+                                onTap: () => viewModel.toggleCoachingTips(),
+                                child: Container(
+                                  width: 44,
+                                  height: 26,
+                                  decoration: BoxDecoration(
+                                    color: viewModel.coachingTipsEnabled
+                                        ? AppColors.primaryLime
+                                        : AppColors.surface3,
+                                    borderRadius: BorderRadius.circular(13),
+                                  ),
+                                  child: AnimatedAlign(
+                                    duration: const Duration(milliseconds: 150),
+                                    alignment: viewModel.coachingTipsEnabled
+                                        ? Alignment.centerRight
+                                        : Alignment.centerLeft,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 3,
+                                      ),
+                                      child: Container(
+                                        width: 20,
+                                        height: 20,
+                                        decoration: BoxDecoration(
+                                          color: viewModel.coachingTipsEnabled
+                                              ? AppColors.textDark
+                                              : AppColors.textMuted,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  static String _loggerViewName(LoggerViewMode mode) {
+    switch (mode) {
+      case LoggerViewMode.list:
+        return 'List';
+      case LoggerViewMode.chips:
+        return 'Chips';
+      case LoggerViewMode.focus:
+        return 'Focus';
+    }
+  }
+
+  Widget _buildNavTile({
+    required String title,
+    required String subtitle,
+    required Color subtitleColor,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surface1,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: AppTypography.body(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: AppTypography.mono(
+                      fontSize: 12,
+                      color: subtitleColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Text(
+              '›',
+              style: TextStyle(
+                color: AppColors.textSubtle,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

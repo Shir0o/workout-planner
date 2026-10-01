@@ -438,6 +438,159 @@ class WorkoutSessionLog {
   }
 }
 
+class ConnectedAi {
+  final String id;
+  final String name;
+  final String lastUsed;
+  final bool canRead;
+  final bool canWrite;
+
+  const ConnectedAi({
+    required this.id,
+    required this.name,
+    required this.lastUsed,
+    this.canRead = true,
+    this.canWrite = true,
+  });
+
+  ConnectedAi copyWith({
+    String? id,
+    String? name,
+    String? lastUsed,
+    bool? canRead,
+    bool? canWrite,
+  }) {
+    return ConnectedAi(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      lastUsed: lastUsed ?? this.lastUsed,
+      canRead: canRead ?? this.canRead,
+      canWrite: canWrite ?? this.canWrite,
+    );
+  }
+}
+
+class LoggedSet {
+  final String id;
+  final double weight;
+  final int reps;
+  final String? customRepsLabel; // e.g. "10/side"
+
+  const LoggedSet({
+    required this.id,
+    required this.weight,
+    required this.reps,
+    this.customRepsLabel,
+  });
+
+  String get displayString {
+    if (customRepsLabel != null) {
+      return customRepsLabel!;
+    }
+    if (weight == 0) {
+      return '$reps';
+    }
+    final formattedWeight = weight % 1 == 0
+        ? weight.toInt().toString()
+        : weight.toString();
+    return '$formattedWeight×$reps';
+  }
+
+  LoggedSet copyWith({
+    String? id,
+    double? weight,
+    int? reps,
+    String? customRepsLabel,
+  }) {
+    return LoggedSet(
+      id: id ?? this.id,
+      weight: weight ?? this.weight,
+      reps: reps ?? this.reps,
+      customRepsLabel: customRepsLabel ?? this.customRepsLabel,
+    );
+  }
+}
+
+class LoggedExercise {
+  final String id;
+  final String name;
+  final String? prBadge; // e.g. "PR 118"
+  final List<LoggedSet> sets;
+
+  const LoggedExercise({
+    required this.id,
+    required this.name,
+    this.prBadge,
+    required this.sets,
+  });
+
+  LoggedExercise copyWith({
+    String? id,
+    String? name,
+    String? prBadge,
+    List<LoggedSet>? sets,
+  }) {
+    return LoggedExercise(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      prBadge: prBadge ?? this.prBadge,
+      sets: sets ?? this.sets,
+    );
+  }
+}
+
+class PastSession {
+  final String id;
+  final DateTime date;
+  final String workoutKey; // "A", "B", "C"
+  final String workoutTitle; // "Workout A"
+  final int durationMinutes;
+  final String timeRange; // "07:12–08:06"
+  final int totalSets;
+  final double totalVolumeKg;
+  final int prCount;
+  final List<LoggedExercise> exercises;
+
+  const PastSession({
+    required this.id,
+    required this.date,
+    required this.workoutKey,
+    required this.workoutTitle,
+    required this.durationMinutes,
+    required this.timeRange,
+    required this.totalSets,
+    required this.totalVolumeKg,
+    this.prCount = 0,
+    required this.exercises,
+  });
+
+  PastSession copyWith({
+    String? id,
+    DateTime? date,
+    String? workoutKey,
+    String? workoutTitle,
+    int? durationMinutes,
+    String? timeRange,
+    int? totalSets,
+    double? totalVolumeKg,
+    int? prCount,
+    List<LoggedExercise>? exercises,
+  }) {
+    return PastSession(
+      id: id ?? this.id,
+      date: date ?? this.date,
+      workoutKey: workoutKey ?? this.workoutKey,
+      workoutTitle: workoutTitle ?? this.workoutTitle,
+      durationMinutes: durationMinutes ?? this.durationMinutes,
+      timeRange: timeRange ?? this.timeRange,
+      totalSets: totalSets ?? this.totalSets,
+      totalVolumeKg: totalVolumeKg ?? this.totalVolumeKg,
+      prCount: prCount ?? this.prCount,
+      exercises: exercises ?? this.exercises,
+    );
+  }
+}
+
 /// Domain math helpers
 class DomainCalculations {
   DomainCalculations._();

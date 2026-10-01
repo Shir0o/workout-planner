@@ -3,7 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workout_planner/domain/data/seed_data.dart';
 import 'package:workout_planner/domain/models/models.dart';
 import 'package:workout_planner/ui/view_models/workout_view_model.dart';
+import 'package:workout_planner/ui/views/calendar_view.dart';
+import 'package:workout_planner/ui/views/connect_ai_view.dart';
+import 'package:workout_planner/ui/views/day_log_view.dart';
 import 'package:workout_planner/ui/views/logger_view.dart';
+import 'package:workout_planner/ui/views/settings_view.dart';
 import 'package:workout_planner/ui/views/today_view.dart';
 
 void main() {
@@ -188,5 +192,189 @@ void main() {
         viewModel.dispose();
       },
     );
+
+    testWidgets(
+      'TodayView navigation: gear icon opens SettingsView and back returns',
+      (tester) async {
+        final viewModel = WorkoutViewModel();
+
+        await tester.pumpWidget(
+          MaterialApp(home: TodayView(viewModel: viewModel)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('today-settings-button')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('today-settings-button')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('SETTINGS'), findsOneWidget);
+        expect(find.text('Connect AI'), findsOneWidget);
+        expect(find.text('Calendar'), findsOneWidget);
+
+        // Tap back to Today
+        await tester.tap(find.byKey(const Key('settings-back-today')));
+        await tester.pumpAndSettle();
+
+        expect(find.text('WORKOUT B'), findsOneWidget);
+        viewModel.dispose();
+      },
+    );
+
+    testWidgets(
+      'SettingsView: displays preferences and nav options, allows cycling preferences',
+      (tester) async {
+        final viewModel = WorkoutViewModel();
+
+        await tester.pumpWidget(
+          MaterialApp(home: SettingsView(viewModel: viewModel)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('SETTINGS'), findsOneWidget);
+        expect(find.text('Units'), findsOneWidget);
+        expect(find.text('kg'), findsOneWidget);
+
+        // Toggle units
+        await tester.tap(find.byKey(const Key('pref-units-row')));
+        await tester.pump();
+        expect(viewModel.preferredUnit, WeightUnit.lb);
+        expect(find.text('lb'), findsOneWidget);
+
+        // Cycle logger view
+        await tester.tap(find.byKey(const Key('pref-logger-view-row')));
+        await tester.pump();
+        expect(viewModel.loggerViewMode, LoggerViewMode.chips);
+
+        // Cycle progression reminder
+        await tester.ensureVisible(
+          find.byKey(const Key('pref-progression-row')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('pref-progression-row')));
+        await tester.pump();
+        expect(viewModel.progressionReminder, 'every 1 wk');
+
+        // Toggle coaching tips
+        await tester.ensureVisible(
+          find.byKey(const Key('coaching-tips-switch')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('coaching-tips-switch')));
+        await tester.pump();
+        expect(viewModel.coachingTipsEnabled, isFalse);
+
+        viewModel.dispose();
+      },
+    );
+
+    testWidgets(
+      'ConnectAiView: displays MCP URL, token, connected AIs and toggle permissions',
+      (tester) async {
+        final viewModel = WorkoutViewModel();
+
+        await tester.pumpWidget(
+          MaterialApp(home: ConnectAiView(viewModel: viewModel)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('CONNECT AI'), findsOneWidget);
+        expect(find.text('mcp.workoutplanner.app/u/k7f2'), findsOneWidget);
+        expect(find.text('wp_••••••••••••3a9c'), findsOneWidget);
+        expect(find.text('Claude'), findsOneWidget);
+        expect(find.text('ChatGPT'), findsOneWidget);
+
+        // Toggle read permission for Claude
+        final initialRead = viewModel.connectedAis.first.canRead;
+        await tester.tap(find.byKey(const Key('ai-claude-read-toggle')));
+        await tester.pump();
+        expect(viewModel.connectedAis.first.canRead, !initialRead);
+
+        // Revoke ChatGPT
+        expect(viewModel.connectedAis.length, 2);
+        await tester.ensureVisible(
+          find.byKey(const Key('ai-chatgpt-revoke-btn')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('ai-chatgpt-revoke-btn')));
+        await tester.pump();
+        expect(viewModel.connectedAis.length, 1);
+        expect(find.text('ChatGPT'), findsNothing);
+
+        viewModel.dispose();
+      },
+    );
+
+    testWidgets(
+      'CalendarView: displays month grid, badges, and day preview card',
+      (tester) async {
+        final viewModel = WorkoutViewModel();
+
+        await tester.pumpWidget(
+          MaterialApp(home: CalendarView(viewModel: viewModel)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('SEPTEMBER'), findsOneWidget);
+        expect(find.text('CALENDAR'), findsNothing); // Title is month name
+
+        // Selected date Thu Sep 24 preview card
+        expect(find.text('THU 24 SEP'), findsOneWidget);
+        expect(find.text('Workout A · 54 min'), findsOneWidget);
+
+        // Tap next month
+        await tester.tap(find.byKey(const Key('calendar-next-month')));
+        await tester.pump();
+        expect(find.text('OCTOBER'), findsOneWidget);
+
+        // Tap previous month back to September
+        await tester.tap(find.byKey(const Key('calendar-prev-month')));
+        await tester.pump();
+        expect(find.text('SEPTEMBER'), findsOneWidget);
+
+        viewModel.dispose();
+      },
+    );
+
+    testWidgets('DayLogView: displays workout log details and edits set', (
+      tester,
+    ) async {
+      final viewModel = WorkoutViewModel();
+      final session = viewModel.pastSessions.firstWhere(
+        (s) => s.id == 'sep-24',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DayLogView(viewModel: viewModel, session: session),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('WORKOUT A'), findsOneWidget);
+      expect(find.text('Back squat'), findsOneWidget);
+      expect(find.text('Edit'), findsOneWidget);
+
+      // Switch to Edit mode
+      await tester.tap(find.byKey(const Key('day-log-edit-toggle')));
+      await tester.pump();
+      expect(find.text('Done'), findsOneWidget);
+
+      // Tap a set chip in edit mode to open editor dialog
+      final setChipFinder = find.byKey(const Key('day-log-set-log-sq-0'));
+      expect(setChipFinder, findsOneWidget);
+      await tester.tap(setChipFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit Set 1'), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
+
+      // Save
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edit Set 1'), findsNothing);
+
+      viewModel.dispose();
+    });
   });
 }

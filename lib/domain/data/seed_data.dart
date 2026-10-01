@@ -298,4 +298,258 @@ class SeedData {
       ],
     );
   }
+
+  static List<ConnectedAi> createSeedConnectedAis() {
+    return [
+      const ConnectedAi(
+        id: 'claude',
+        name: 'Claude',
+        lastUsed: '2 min ago',
+        canRead: true,
+        canWrite: true,
+      ),
+      const ConnectedAi(
+        id: 'chatgpt',
+        name: 'ChatGPT',
+        lastUsed: '5 days ago',
+        canRead: true,
+        canWrite: false,
+      ),
+    ];
+  }
+
+  static List<PastSession> createSeedPastSessions() {
+    // September 2026 sessions (matching Turn 6b: 12 sessions on days 3, 5, 8, 10, 12, 15, 17, 19, 22, 24, 28)
+    return [
+      _createPastSession(
+        id: 'sep-03',
+        year: 2026,
+        month: 9,
+        day: 3,
+        workoutKey: 'A',
+        workoutTitle: 'Workout A',
+        durationMinutes: 52,
+        timeRange: '07:15–08:07',
+        totalSets: 16,
+        totalVolumeKg: 7950,
+      ),
+      _createPastSession(
+        id: 'sep-05',
+        year: 2026,
+        month: 9,
+        day: 5,
+        workoutKey: 'B',
+        workoutTitle: 'Workout B',
+        durationMinutes: 55,
+        timeRange: '08:00–08:55',
+        totalSets: 17,
+        totalVolumeKg: 7600,
+      ),
+      _createPastSession(
+        id: 'sep-08',
+        year: 2026,
+        month: 9,
+        day: 8,
+        workoutKey: 'C',
+        workoutTitle: 'Workout C',
+        durationMinutes: 50,
+        timeRange: '07:30–08:20',
+        totalSets: 15,
+        totalVolumeKg: 6800,
+      ),
+      _createPastSession(
+        id: 'sep-10',
+        year: 2026,
+        month: 9,
+        day: 10,
+        workoutKey: 'A',
+        workoutTitle: 'Workout A',
+        durationMinutes: 56,
+        timeRange: '07:10–08:06',
+        totalSets: 16,
+        totalVolumeKg: 8000,
+      ),
+      _createPastSession(
+        id: 'sep-12',
+        year: 2026,
+        month: 9,
+        day: 12,
+        workoutKey: 'B',
+        workoutTitle: 'Workout B',
+        durationMinutes: 58,
+        timeRange: '09:00–09:58',
+        totalSets: 17,
+        totalVolumeKg: 7750,
+      ),
+      _createPastSession(
+        id: 'sep-15',
+        year: 2026,
+        month: 9,
+        day: 15,
+        workoutKey: 'C',
+        workoutTitle: 'Workout C',
+        durationMinutes: 48,
+        timeRange: '07:20–08:08',
+        totalSets: 15,
+        totalVolumeKg: 6900,
+      ),
+      _createPastSession(
+        id: 'sep-17',
+        year: 2026,
+        month: 9,
+        day: 17,
+        workoutKey: 'A',
+        workoutTitle: 'Workout A',
+        durationMinutes: 53,
+        timeRange: '07:14–08:07',
+        totalSets: 16,
+        totalVolumeKg: 8050,
+      ),
+      _createPastSession(
+        id: 'sep-19',
+        year: 2026,
+        month: 9,
+        day: 19,
+        workoutKey: 'B',
+        workoutTitle: 'Workout B',
+        durationMinutes: 54,
+        timeRange: '08:30–09:24',
+        totalSets: 17,
+        totalVolumeKg: 7800,
+      ),
+      _createPastSession(
+        id: 'sep-22',
+        year: 2026,
+        month: 9,
+        day: 22,
+        workoutKey: 'C',
+        workoutTitle: 'Workout C',
+        durationMinutes: 51,
+        timeRange: '07:25–08:16',
+        totalSets: 15,
+        totalVolumeKg: 7000,
+      ),
+      // Turn 6c target session: Thu 24 Sep · Workout A · 54 min · 16 sets · 8,120 kg · 1 PR
+      PastSession(
+        id: 'sep-24',
+        date: DateTime(2026, 9, 24),
+        workoutKey: 'A',
+        workoutTitle: 'Workout A',
+        durationMinutes: 54,
+        timeRange: '07:12–08:06',
+        totalSets: 16,
+        totalVolumeKg: 8120,
+        prCount: 1,
+        exercises: [
+          const LoggedExercise(
+            id: 'log-sq',
+            name: 'Back squat',
+            prBadge: 'PR 118',
+            sets: [
+              LoggedSet(id: 's1', weight: 100, reps: 5),
+              LoggedSet(id: 's2', weight: 100, reps: 5),
+              LoggedSet(id: 's3', weight: 100, reps: 5),
+              LoggedSet(id: 's4', weight: 100, reps: 4),
+            ],
+          ),
+          const LoggedExercise(
+            id: 'log-bp',
+            name: 'Bench press',
+            sets: [
+              LoggedSet(id: 'b1', weight: 75, reps: 5),
+              LoggedSet(id: 'b2', weight: 75, reps: 5),
+              LoggedSet(id: 'b3', weight: 75, reps: 5),
+              LoggedSet(id: 'b4', weight: 75, reps: 5),
+            ],
+          ),
+          const LoggedExercise(
+            id: 'log-row',
+            name: 'Chest-supported row',
+            sets: [
+              LoggedSet(id: 'r1', weight: 30, reps: 10),
+              LoggedSet(id: 'r2', weight: 30, reps: 10),
+              LoggedSet(id: 'r3', weight: 30, reps: 9),
+            ],
+          ),
+          const LoggedExercise(
+            id: 'log-wl',
+            name: 'Walking lunge',
+            sets: [
+              LoggedSet(id: 'w1', weight: 20, reps: 12),
+              LoggedSet(id: 'w2', weight: 20, reps: 12),
+              LoggedSet(id: 'w3', weight: 20, reps: 12),
+            ],
+          ),
+          const LoggedExercise(
+            id: 'log-pal',
+            name: 'Pallof press',
+            sets: [
+              LoggedSet(
+                id: 'p1',
+                weight: 10,
+                reps: 10,
+                customRepsLabel: '10/side',
+              ),
+              LoggedSet(
+                id: 'p2',
+                weight: 10,
+                reps: 10,
+                customRepsLabel: '10/side',
+              ),
+            ],
+          ),
+        ],
+      ),
+      _createPastSession(
+        id: 'sep-28',
+        year: 2026,
+        month: 9,
+        day: 28,
+        workoutKey: 'B',
+        workoutTitle: 'Workout B',
+        durationMinutes: 57,
+        timeRange: '08:10–09:07',
+        totalSets: 17,
+        totalVolumeKg: 7850,
+      ),
+    ];
+  }
+
+  static PastSession _createPastSession({
+    required String id,
+    required int year,
+    required int month,
+    required int day,
+    required String workoutKey,
+    required String workoutTitle,
+    required int durationMinutes,
+    required String timeRange,
+    required int totalSets,
+    required double totalVolumeKg,
+    int prCount = 0,
+  }) {
+    return PastSession(
+      id: id,
+      date: DateTime(year, month, day),
+      workoutKey: workoutKey,
+      workoutTitle: workoutTitle,
+      durationMinutes: durationMinutes,
+      timeRange: timeRange,
+      totalSets: totalSets,
+      totalVolumeKg: totalVolumeKg,
+      prCount: prCount,
+      exercises: [
+        const LoggedExercise(
+          id: 'ex-1',
+          name: 'Primary Lift',
+          sets: [
+            LoggedSet(id: 's1', weight: 100, reps: 4),
+            LoggedSet(id: 's2', weight: 100, reps: 4),
+            LoggedSet(id: 's3', weight: 100, reps: 4),
+            LoggedSet(id: 's4', weight: 100, reps: 4),
+          ],
+        ),
+      ],
+    );
+  }
 }
