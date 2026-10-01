@@ -1,0 +1,433 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_theme.dart';
+import '../view_models/workout_view_model.dart';
+import '../widgets/common_widgets.dart';
+import 'logger_view.dart';
+
+class TodayView extends StatelessWidget {
+  final WorkoutViewModel viewModel;
+
+  const TodayView({super.key, required this.viewModel});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: viewModel,
+      builder: (context, _) {
+        final workout = viewModel.selectedWorkout;
+        final plan = viewModel.currentPlan;
+
+        if (workout == null || plan == null) {
+          return _buildEmptyState(context);
+        }
+
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          body: SafeArea(
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Top header: Date & week of 12 + settings gear
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Text(
+                              'WED 30 SEP · WEEK ${plan.currentWeek} OF ${plan.totalWeeks}'
+                                  .toUpperCase(),
+                              style: AppTypography.mono(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: AppColors.surface2,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.settings_outlined,
+                                size: 20,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Workout Title (e.g. WORKOUT B)
+                        Text(
+                          workout.title.toUpperCase(),
+                          style: AppTypography.display(
+                            fontSize: 56,
+                            height: 0.92,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+
+                        // Meta: 5 exercises · ~60 min · Full Body 3×
+                        Row(
+                          children: [
+                            Text(
+                              '${workout.exercises.length} exercises',
+                              style: AppTypography.mono(
+                                fontSize: 12,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Text(
+                              '~${workout.estimatedMinutes} min',
+                              style: AppTypography.mono(
+                                fontSize: 12,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Text(
+                              workout.subtitle,
+                              style: AppTypography.mono(
+                                fontSize: 12,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+
+                        // A/B/C Workout Switcher Pills
+                        Row(
+                          children: List.generate(plan.workouts.length, (
+                            index,
+                          ) {
+                            final w = plan.workouts[index];
+                            final isSelected =
+                                index == viewModel.selectedWorkoutIndex;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 6.0),
+                              child: InkWell(
+                                onTap: () => viewModel.selectWorkout(index),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isSelected
+                                        ? AppColors.textPrimary
+                                        : AppColors.surface2,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    isSelected ? '${w.key} · next' : w.key,
+                                    style: AppTypography.mono(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: isSelected
+                                          ? AppColors.textDark
+                                          : AppColors.textMuted,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        ),
+
+                        // AI Change Card (Turn 5a: Claude changed this · 2 min ago w/ Undo)
+                        if (viewModel.showAiChangeCard &&
+                            workout.exercises.any((e) => e.changedByAi)) ...[
+                          const SizedBox(height: 18),
+                          Container(
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.aiCardBg,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: AppColors.aiCardBorder),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      'CLAUDE CHANGED THIS · 2 MIN AGO',
+                                      style: AppTypography.mono(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.primaryLime,
+                                        letterSpacing: 0.6,
+                                      ),
+                                    ),
+                                    InkWell(
+                                      onTap: () => viewModel.undoAiChange(),
+                                      child: Text(
+                                        'Undo',
+                                        style:
+                                            AppTypography.mono(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.primaryLime,
+                                            ).copyWith(
+                                              decoration:
+                                                  TextDecoration.underline,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                RichText(
+                                  text: TextSpan(
+                                    style: AppTypography.body(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w500,
+                                      color: const Color(0xFFE4E5DC),
+                                      height: 1.4,
+                                    ),
+                                    children: const [
+                                      TextSpan(text: 'Overhead press 4×4 → '),
+                                      TextSpan(
+                                        text: 'close-grip press',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.textPrimary,
+                                        ),
+                                      ),
+                                      TextSpan(
+                                        text: ' 4×4. Same weight, 50 kg.',
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: 18),
+
+                        // Exercise List with role badges
+                        ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: workout.exercises.length,
+                          separatorBuilder: (context, index) => const Divider(
+                            color: AppColors.borderLight,
+                            height: 1,
+                          ),
+                          itemBuilder: (context, index) {
+                            final ex = workout.exercises[index];
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 14.0,
+                              ),
+                              child: Row(
+                                children: [
+                                  ExerciseRoleBadge(role: ex.role),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Row(
+                                      children: [
+                                        Text(
+                                          ex.name,
+                                          style: AppTypography.body(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        if (ex.changedByAi) ...[
+                                          const SizedBox(width: 4),
+                                          Container(
+                                            width: 6,
+                                            height: 6,
+                                            decoration: const BoxDecoration(
+                                              color: AppColors.primaryLime,
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                  Text(
+                                    ex.meta,
+                                    style: AppTypography.mono(
+                                      fontSize: 12,
+                                      color: AppColors.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Big Pill CTA: START WORKOUT B
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: 30,
+                  child: PillButton(
+                    label: 'START ${workout.title}',
+                    onTap: () {
+                      viewModel.startWorkout();
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              LoggerView(viewModel: viewModel),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Align(
+                alignment: Alignment.topRight,
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface2,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  alignment: Alignment.center,
+                  child: const Icon(
+                    Icons.settings_outlined,
+                    size: 20,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 120, 24, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'NO PLAN YET',
+                    style: AppTypography.mono(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'LET YOUR AI\nWRITE THE PLAN',
+                    style: AppTypography.display(fontSize: 52, height: 0.92),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Connect Claude, ChatGPT or Gemini once. Paste a podcast or article into the chat, ask for a plan, and it shows up here.',
+                    style: AppTypography.body(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w400,
+                      color: const Color(0xFFA8A99F),
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: 30,
+              child: Column(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface1,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'OR START FROM',
+                          style: AppTypography.mono(
+                            fontSize: 10.5,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Full Body 3× · Galpin protocol',
+                          style: AppTypography.body(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Use suggested plan →',
+                          style: AppTypography.mono(
+                            fontSize: 12,
+                            color: AppColors.primaryLime,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  PillButton(label: 'CONNECT YOUR AI', onTap: () {}),
+                  const SizedBox(height: 10),
+                  PillButton(
+                    label: 'ADD WORKOUT MANUALLY',
+                    backgroundColor: Colors.transparent,
+                    textColor: AppColors.textPrimary,
+                    height: 58,
+                    border: Border.all(
+                      color: AppColors.borderMedium,
+                      width: 1.5,
+                    ),
+                    onTap: () {},
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

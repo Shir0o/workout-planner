@@ -1,0 +1,307 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../domain/data/seed_data.dart';
+import '../../domain/models/models.dart';
+
+enum LoggerViewMode { list, chips, focus }
+
+class WorkoutViewModel extends ChangeNotifier {
+  Plan? _currentPlan;
+  int _selectedWorkoutIndex = 1; // Default to Workout B per Turn 5a
+  LoggerViewMode _loggerViewMode = LoggerViewMode.list;
+  WeightUnit _preferredUnit = WeightUnit.kg;
+
+  // Active workout session state
+  bool _isWorkoutActive = false;
+  DateTime? _workoutStartTime;
+  Timer? _sessionTimer;
+  int _sessionDurationSeconds = 18 * 60 + 24; // Default to 18:24 per Turn 3a
+
+  // Rest timer
+  Timer? _restTimer;
+  int _restElapsedSeconds = 0;
+  bool _isRestRunning = false;
+  int _restTargetSeconds = 180;
+
+  // Focus view tracker
+  int _focusExerciseIndex = 0;
+  int _focusSetIndex = 0;
+
+  // AI Change Card state for TodayView
+  bool _showAiChangeCard = true;
+
+  WorkoutViewModel() {
+    _loadSeedPlan();
+  }
+
+  Plan? get currentPlan => _currentPlan;
+  int get selectedWorkoutIndex => _selectedWorkoutIndex;
+  LoggerViewMode get loggerViewMode => _loggerViewMode;
+  WeightUnit get preferredUnit => _preferredUnit;
+  bool get isWorkoutActive => _isWorkoutActive;
+  DateTime? get workoutStartTime => _workoutStartTime;
+  int get sessionDurationSeconds => _sessionDurationSeconds;
+  int get restElapsedSeconds => _restElapsedSeconds;
+  bool get isRestRunning => _isRestRunning;
+  int get restTargetSeconds => _restTargetSeconds;
+  int get focusExerciseIndex => _focusExerciseIndex;
+  int get focusSetIndex => _focusSetIndex;
+  bool get showAiChangeCard => _showAiChangeCard;
+
+  Workout? get selectedWorkout {
+    if (_currentPlan == null ||
+        _selectedWorkoutIndex < 0 ||
+        _selectedWorkoutIndex >= _currentPlan!.workouts.length) {
+      return null;
+    }
+    return _currentPlan!.workouts[_selectedWorkoutIndex];
+  }
+
+  void _loadSeedPlan() {
+    _currentPlan = SeedData.createGalpinFullBodyPlan();
+    notifyListeners();
+  }
+
+  void selectWorkout(int index) {
+    if (_currentPlan != null &&
+        index >= 0 &&
+        index < _currentPlan!.workouts.length) {
+      _selectedWorkoutIndex = index;
+      _focusExerciseIndex = 0;
+      _focusSetIndex = 0;
+      notifyListeners();
+    }
+  }
+
+  void setLoggerViewMode(LoggerViewMode mode) {
+    _loggerViewMode = mode;
+    notifyListeners();
+  }
+
+  void toggleWeightUnit() {
+    _preferredUnit = _preferredUnit == WeightUnit.kg
+        ? WeightUnit.lb
+        : WeightUnit.kg;
+    notifyListeners();
+  }
+
+  void setWeightUnit(WeightUnit unit) {
+    if (_preferredUnit != unit) {
+      _preferredUnit = unit;
+      notifyListeners();
+    }
+  }
+
+  void dismissAiChangeCard() {
+    _showAiChangeCard = false;
+    notifyListeners();
+  }
+
+  void undoAiChange() {
+    final workout = selectedWorkout;
+    if (workout == null) return;
+
+    final updatedExercises = workout.exercises.map((ex) {
+      if (ex.id == 'b-ohp' && ex.changedByAi) {
+        return Exercise(
+          id: 'b-ohp',
+          name: 'Overhead press',
+          role: ExerciseRole.str,
+          meta: '4×4 · 50 kg',
+          restTargetSeconds: 180,
+          changedByAi: false,
+          sets: List.generate(
+            4,
+            (i) => WorkoutSet(
+              id: 'b-ohp-$i',
+              setNumber: i + 1,
+              targetWeight: 50.0,
+              targetReps: 4,
+            ),
+          ),
+          lastSessionMeta: 'last: 47.5×4',
+        );
+      }
+      return ex;
+    }).toList();
+
+    _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+    _showAiChangeCard = false;
+    notifyListeners();
+  }
+
+  void startWorkout() {
+    _isWorkoutActive = true;
+    _workoutStartTime = DateTime.now();
+    _startSessionTimer();
+    notifyListeners();
+  }
+
+  void finishWorkout() {
+    _isWorkoutActive = false;
+    _sessionTimer?.cancel();
+    _restTimer?.cancel();
+    _isRestRunning = false;
+    notifyListeners();
+  }
+
+  void _startSessionTimer() {
+    _sessionTimer?.cancel();
+    _sessionTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      _sessionDurationSeconds++;
+      notifyListeners();
+    });
+  }
+
+  void toggleRestTimer() {
+    if (_isRestRunning) {
+      _restTimer?.cancel();
+      _isRestRunning = false;
+    } else {
+      _isRestRunning = true;
+      _restTimer?.cancel();
+      _restTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        _restElapsedSeconds++;
+        notifyListeners();
+      });
+    }
+    notifyListeners();
+  }
+
+  void resetRestTimer([int? newTargetSeconds]) {
+    _restTimer?.cancel();
+    _isRestRunning = false;
+    _restElapsedSeconds = 0;
+    if (newTargetSeconds != null) {
+      _restTargetSeconds = newTargetSeconds;
+    }
+    notifyListeners();
+  }
+
+  void toggleSetCompleted({required String exerciseId, required String setId}) {
+    final workout = selectedWorkout;
+    if (workout == null) return;
+
+    final updatedExercises = workout.exercises.map((ex) {
+      if (ex.id == exerciseId) {
+        final updatedSets = ex.sets.map((s) {
+          if (s.id == setId) {
+            final nextCompleted = !s.isCompleted;
+            if (nextCompleted) {
+              // Trigger rest timer
+              resetRestTimer(ex.restTargetSeconds);
+              toggleRestTimer();
+            }
+            return s.copyWith(isCompleted: nextCompleted);
+          }
+          return s;
+        }).toList();
+        return ex.copyWith(sets: updatedSets);
+      }
+      return ex;
+    }).toList();
+
+    _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+    _advanceFocusIndexIfNeeded();
+    notifyListeners();
+  }
+
+  void updateSetDetails({
+    required String exerciseId,
+    required String setId,
+    required double weight,
+    required int reps,
+    required bool markCompleted,
+  }) {
+    final workout = selectedWorkout;
+    if (workout == null) return;
+
+    final updatedExercises = workout.exercises.map((ex) {
+      if (ex.id == exerciseId) {
+        final updatedSets = ex.sets.map((s) {
+          if (s.id == setId) {
+            if (markCompleted) {
+              resetRestTimer(ex.restTargetSeconds);
+              toggleRestTimer();
+            }
+            return s.copyWith(
+              actualWeight: weight,
+              actualReps: reps,
+              isCompleted: markCompleted ? true : s.isCompleted,
+            );
+          }
+          return s;
+        }).toList();
+        return ex.copyWith(sets: updatedSets);
+      }
+      return ex;
+    }).toList();
+
+    _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+    if (markCompleted) {
+      _advanceFocusIndexIfNeeded();
+    }
+    notifyListeners();
+  }
+
+  void completeCurrentFocusSet() {
+    final workout = selectedWorkout;
+    if (workout == null || workout.exercises.isEmpty) return;
+
+    if (_focusExerciseIndex < workout.exercises.length) {
+      final currentEx = workout.exercises[_focusExerciseIndex];
+      if (_focusSetIndex < currentEx.sets.length) {
+        final currentSet = currentEx.sets[_focusSetIndex];
+        toggleSetCompleted(exerciseId: currentEx.id, setId: currentSet.id);
+      }
+    }
+  }
+
+  void _advanceFocusIndexIfNeeded() {
+    final workout = selectedWorkout;
+    if (workout == null) return;
+
+    // Find the first uncompleted set across exercises
+    for (int e = 0; e < workout.exercises.length; e++) {
+      final ex = workout.exercises[e];
+      for (int s = 0; s < ex.sets.length; s++) {
+        if (!ex.sets[s].isCompleted) {
+          _focusExerciseIndex = e;
+          _focusSetIndex = s;
+          return;
+        }
+      }
+    }
+  }
+
+  void _updateCurrentWorkout(Workout updatedWorkout) {
+    if (_currentPlan == null) return;
+
+    final updatedWorkouts = _currentPlan!.workouts.map((w) {
+      return w.id == updatedWorkout.id ? updatedWorkout : w;
+    }).toList();
+
+    _currentPlan = _currentPlan!.copyWith(workouts: updatedWorkouts);
+  }
+
+  String formatDuration(int totalSeconds) {
+    final minutes = totalSeconds ~/ 60;
+    final seconds = totalSeconds % 60;
+    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  String get restTimerDisplay {
+    final elapsed = formatDuration(_restElapsedSeconds);
+    final target = formatDuration(_restTargetSeconds);
+    return 'REST $elapsed / $target';
+  }
+
+  @override
+  void dispose() {
+    _sessionTimer?.cancel();
+    _restTimer?.cancel();
+    super.dispose();
+  }
+}
