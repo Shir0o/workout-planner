@@ -13,6 +13,13 @@ extension ExerciseRoleExtension on ExerciseRole {
         return 'WU';
     }
   }
+
+  static ExerciseRole fromString(String val) {
+    return ExerciseRole.values.firstWhere(
+      (e) => e.name == val || e.name.toLowerCase() == val.toLowerCase(),
+      orElse: () => ExerciseRole.str,
+    );
+  }
 }
 
 enum WeightUnit { kg, lb }
@@ -25,6 +32,13 @@ extension WeightUnitExtension on WeightUnit {
       case WeightUnit.lb:
         return 'lb';
     }
+  }
+
+  static WeightUnit fromString(String val) {
+    return WeightUnit.values.firstWhere(
+      (e) => e.name == val || e.name.toLowerCase() == val.toLowerCase(),
+      orElse: () => WeightUnit.kg,
+    );
   }
 
   double toKg(double value) {
@@ -83,6 +97,32 @@ class WorkoutSet {
       actualReps: actualReps ?? this.actualReps,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'setNumber': setNumber,
+      'targetWeight': targetWeight,
+      'targetReps': targetReps,
+      'unit': unit.name,
+      'isCompleted': isCompleted,
+      'actualWeight': actualWeight,
+      'actualReps': actualReps,
+    };
+  }
+
+  factory WorkoutSet.fromJson(Map<String, dynamic> json) {
+    return WorkoutSet(
+      id: json['id'] as String,
+      setNumber: json['setNumber'] as int,
+      targetWeight: (json['targetWeight'] as num).toDouble(),
+      targetReps: json['targetReps'] as int,
+      unit: WeightUnitExtension.fromString(json['unit'] as String? ?? 'kg'),
+      isCompleted: json['isCompleted'] as bool? ?? false,
+      actualWeight: (json['actualWeight'] as num?)?.toDouble(),
+      actualReps: json['actualReps'] as int?,
+    );
+  }
 }
 
 class Exercise {
@@ -131,6 +171,36 @@ class Exercise {
       lastSessionMeta: lastSessionMeta ?? this.lastSessionMeta,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'role': role.name,
+      'meta': meta,
+      'restTargetSeconds': restTargetSeconds,
+      'sets': sets.map((s) => s.toJson()).toList(),
+      'changedByAi': changedByAi,
+      'aiChangeDescription': aiChangeDescription,
+      'lastSessionMeta': lastSessionMeta,
+    };
+  }
+
+  factory Exercise.fromJson(Map<String, dynamic> json) {
+    return Exercise(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      role: ExerciseRoleExtension.fromString(json['role'] as String? ?? 'str'),
+      meta: json['meta'] as String,
+      restTargetSeconds: json['restTargetSeconds'] as int? ?? 180,
+      sets: (json['sets'] as List<dynamic>)
+          .map((s) => WorkoutSet.fromJson(s as Map<String, dynamic>))
+          .toList(),
+      changedByAi: json['changedByAi'] as bool? ?? false,
+      aiChangeDescription: json['aiChangeDescription'] as String?,
+      lastSessionMeta: json['lastSessionMeta'] as String?,
+    );
+  }
 }
 
 class Workout {
@@ -174,6 +244,30 @@ class Workout {
       exercises: exercises ?? this.exercises,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'key': key,
+      'title': title,
+      'subtitle': subtitle,
+      'estimatedMinutes': estimatedMinutes,
+      'exercises': exercises.map((e) => e.toJson()).toList(),
+    };
+  }
+
+  factory Workout.fromJson(Map<String, dynamic> json) {
+    return Workout(
+      id: json['id'] as String,
+      key: json['key'] as String,
+      title: json['title'] as String,
+      subtitle: json['subtitle'] as String? ?? 'Full Body 3×',
+      estimatedMinutes: json['estimatedMinutes'] as int? ?? 60,
+      exercises: (json['exercises'] as List<dynamic>)
+          .map((e) => Exercise.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
 }
 
 class Plan {
@@ -212,6 +306,134 @@ class Plan {
       currentWeek: currentWeek ?? this.currentWeek,
       totalWeeks: totalWeeks ?? this.totalWeeks,
       workouts: workouts ?? this.workouts,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'sourceCitation': sourceCitation,
+      'whyFullBody': whyFullBody,
+      'currentWeek': currentWeek,
+      'totalWeeks': totalWeeks,
+      'workouts': workouts.map((w) => w.toJson()).toList(),
+    };
+  }
+
+  factory Plan.fromJson(Map<String, dynamic> json) {
+    return Plan(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      sourceCitation: json['sourceCitation'] as String,
+      whyFullBody: json['whyFullBody'] as String,
+      currentWeek: json['currentWeek'] as int? ?? 2,
+      totalWeeks: json['totalWeeks'] as int? ?? 12,
+      workouts: (json['workouts'] as List<dynamic>)
+          .map((w) => Workout.fromJson(w as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+}
+
+class CompletedSetLog {
+  final String setId;
+  final String exerciseId;
+  final String exerciseName;
+  final int setNumber;
+  final double weight;
+  final int reps;
+  final WeightUnit unit;
+  final DateTime completedAt;
+
+  const CompletedSetLog({
+    required this.setId,
+    required this.exerciseId,
+    required this.exerciseName,
+    required this.setNumber,
+    required this.weight,
+    required this.reps,
+    required this.unit,
+    required this.completedAt,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'setId': setId,
+      'exerciseId': exerciseId,
+      'exerciseName': exerciseName,
+      'setNumber': setNumber,
+      'weight': weight,
+      'reps': reps,
+      'unit': unit.name,
+      'completedAt': completedAt.toIso8601String(),
+    };
+  }
+
+  factory CompletedSetLog.fromJson(Map<String, dynamic> json) {
+    return CompletedSetLog(
+      setId: json['setId'] as String,
+      exerciseId: json['exerciseId'] as String,
+      exerciseName: json['exerciseName'] as String,
+      setNumber: json['setNumber'] as int,
+      weight: (json['weight'] as num).toDouble(),
+      reps: json['reps'] as int,
+      unit: WeightUnitExtension.fromString(json['unit'] as String? ?? 'kg'),
+      completedAt: DateTime.parse(json['completedAt'] as String),
+    );
+  }
+}
+
+class WorkoutSessionLog {
+  final String id;
+  final String workoutKey;
+  final String workoutTitle;
+  final DateTime startTime;
+  final DateTime endTime;
+  final int durationSeconds;
+  final double totalVolumeKg;
+  final int totalSets;
+  final List<CompletedSetLog> completedSets;
+
+  const WorkoutSessionLog({
+    required this.id,
+    required this.workoutKey,
+    required this.workoutTitle,
+    required this.startTime,
+    required this.endTime,
+    required this.durationSeconds,
+    required this.totalVolumeKg,
+    required this.totalSets,
+    required this.completedSets,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'workoutKey': workoutKey,
+      'workoutTitle': workoutTitle,
+      'startTime': startTime.toIso8601String(),
+      'endTime': endTime.toIso8601String(),
+      'durationSeconds': durationSeconds,
+      'totalVolumeKg': totalVolumeKg,
+      'totalSets': totalSets,
+      'completedSets': completedSets.map((s) => s.toJson()).toList(),
+    };
+  }
+
+  factory WorkoutSessionLog.fromJson(Map<String, dynamic> json) {
+    return WorkoutSessionLog(
+      id: json['id'] as String,
+      workoutKey: json['workoutKey'] as String,
+      workoutTitle: json['workoutTitle'] as String,
+      startTime: DateTime.parse(json['startTime'] as String),
+      endTime: DateTime.parse(json['endTime'] as String),
+      durationSeconds: json['durationSeconds'] as int,
+      totalVolumeKg: (json['totalVolumeKg'] as num).toDouble(),
+      totalSets: json['totalSets'] as int,
+      completedSets: (json['completedSets'] as List<dynamic>)
+          .map((s) => CompletedSetLog.fromJson(s as Map<String, dynamic>))
+          .toList(),
     );
   }
 }

@@ -2,16 +2,22 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../data/services/local_storage_service.dart';
 import '../../domain/data/seed_data.dart';
 import '../../domain/models/models.dart';
 
 enum LoggerViewMode { list, chips, focus }
 
 class WorkoutViewModel extends ChangeNotifier {
+  final LocalStorageService? storageService;
+
   Plan? _currentPlan;
   int _selectedWorkoutIndex = 1; // Default to Workout B per Turn 5a
   LoggerViewMode _loggerViewMode = LoggerViewMode.list;
   WeightUnit _preferredUnit = WeightUnit.kg;
+  bool _coachingTipsEnabled = true;
+  int _progressionReminderWeeks = 2;
+  List<WorkoutSessionLog> _sessionLogs = [];
 
   // Active workout session state
   bool _isWorkoutActive = false;
@@ -32,14 +38,21 @@ class WorkoutViewModel extends ChangeNotifier {
   // AI Change Card state for TodayView
   bool _showAiChangeCard = true;
 
-  WorkoutViewModel() {
-    _loadSeedPlan();
+  WorkoutViewModel({this.storageService}) {
+    if (storageService != null) {
+      _loadFromStorage();
+    } else {
+      _loadSeedPlan();
+    }
   }
 
   Plan? get currentPlan => _currentPlan;
   int get selectedWorkoutIndex => _selectedWorkoutIndex;
   LoggerViewMode get loggerViewMode => _loggerViewMode;
   WeightUnit get preferredUnit => _preferredUnit;
+  bool get coachingTipsEnabled => _coachingTipsEnabled;
+  int get progressionReminderWeeks => _progressionReminderWeeks;
+  List<WorkoutSessionLog> get sessionLogs => _sessionLogs;
   bool get isWorkoutActive => _isWorkoutActive;
   DateTime? get workoutStartTime => _workoutStartTime;
   int get sessionDurationSeconds => _sessionDurationSeconds;
@@ -64,6 +77,41 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _loadFromStorage() {
+    final svc = storageService;
+    if (svc == null) return;
+
+    _preferredUnit = svc.getUnit();
+    _coachingTipsEnabled = svc.getCoachingTipsEnabled();
+    _progressionReminderWeeks = svc.getProgressionReminderWeeks();
+
+    final savedView = svc.getLoggerView();
+    if (savedView == 'chips') {
+      _loggerViewMode = LoggerViewMode.chips;
+    } else if (savedView == 'focus') {
+      _loggerViewMode = LoggerViewMode.focus;
+    } else {
+      _loggerViewMode = LoggerViewMode.list;
+    }
+
+    final savedPlan = svc.getActivePlan();
+    if (savedPlan != null) {
+      _currentPlan = savedPlan;
+    } else {
+      _currentPlan = SeedData.createGalpinFullBodyPlan();
+      svc.setActivePlan(_currentPlan!);
+    }
+
+    _sessionLogs = svc.getWorkoutSessionLogs();
+    notifyListeners();
+  }
+
+  Future<void> reloadFromStorage() async {
+    if (storageService != null) {
+      _loadFromStorage();
+    }
+  }
+
   void selectWorkout(int index) {
     if (_currentPlan != null &&
         index >= 0 &&
@@ -77,6 +125,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   void setLoggerViewMode(LoggerViewMode mode) {
     _loggerViewMode = mode;
+    storageService?.setLoggerView(mode.name);
     notifyListeners();
   }
 
@@ -84,14 +133,28 @@ class WorkoutViewModel extends ChangeNotifier {
     _preferredUnit = _preferredUnit == WeightUnit.kg
         ? WeightUnit.lb
         : WeightUnit.kg;
+    storageService?.setUnit(_preferredUnit);
     notifyListeners();
   }
 
   void setWeightUnit(WeightUnit unit) {
     if (_preferredUnit != unit) {
       _preferredUnit = unit;
+      storageService?.setUnit(_preferredUnit);
       notifyListeners();
     }
+  }
+
+  void setCoachingTipsEnabled(bool enabled) {
+    _coachingTipsEnabled = enabled;
+    storageService?.setCoachingTipsEnabled(enabled);
+    notifyListeners();
+  }
+
+  void setProgressionReminderWeeks(int weeks) {
+    _progressionReminderWeeks = weeks;
+    storageService?.setProgressionReminderWeeks(weeks);
+    notifyListeners();
   }
 
   void dismissAiChangeCard() {
@@ -144,6 +207,54 @@ class WorkoutViewModel extends ChangeNotifier {
     _sessionTimer?.cancel();
     _restTimer?.cancel();
     _isRestRunning = false;
+
+    // Persist workout session log if workout was active
+    final workout = selectedWorkout;
+    if (workout != null && _workoutStartTime != null) {
+      final endTime = DateTime.now();
+      final completedSetLogs = <CompletedSetLog>[];
+      double totalVolume = 0.0;
+
+      for (final ex in workout.exercises) {
+        for (final s in ex.sets) {
+          if (s.isCompleted) {
+            final weight = s.loggedWeight;
+            final reps = s.loggedReps;
+            final weightKg = s.unit.toKg(weight);
+            totalVolume += weightKg * reps;
+
+            completedSetLogs.add(
+              CompletedSetLog(
+                setId: s.id,
+                exerciseId: ex.id,
+                exerciseName: ex.name,
+                setNumber: s.setNumber,
+                weight: weight,
+                reps: reps,
+                unit: s.unit,
+                completedAt: endTime,
+              ),
+            );
+          }
+        }
+      }
+
+      final sessionLog = WorkoutSessionLog(
+        id: 'session-${_workoutStartTime!.millisecondsSinceEpoch}',
+        workoutKey: workout.key,
+        workoutTitle: workout.title,
+        startTime: _workoutStartTime!,
+        endTime: endTime,
+        durationSeconds: _sessionDurationSeconds,
+        totalVolumeKg: totalVolume,
+        totalSets: completedSetLogs.length,
+        completedSets: completedSetLogs,
+      );
+
+      _sessionLogs.add(sessionLog);
+      storageService?.saveWorkoutSessionLog(sessionLog);
+    }
+
     notifyListeners();
   }
 
@@ -284,6 +395,9 @@ class WorkoutViewModel extends ChangeNotifier {
     }).toList();
 
     _currentPlan = _currentPlan!.copyWith(workouts: updatedWorkouts);
+    if (_currentPlan != null) {
+      storageService?.setActivePlan(_currentPlan!);
+    }
   }
 
   String formatDuration(int totalSeconds) {
