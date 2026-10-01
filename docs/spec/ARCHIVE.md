@@ -1,5 +1,5 @@
 # Workout Planner — Project Handoff
-Last updated: 2026-09-30. Read this first in any new session.
+Last updated: 2026-10-01. Read this first in any new session.
 
 ## 1. What this is
 A **radically simple gym app, built for the owner's own use first** (the owner couldn't find an existing app that fit). It works like a normal strength-training logger. The twist: the user's own AI (Claude, Gemini, ChatGPT, any MCP client) can **create and edit plans** in the app over **MCP**. The app has no AI of its own.
@@ -15,7 +15,13 @@ Guiding principles
 
 ## 2. Files
 - `Workout Planner.dc.html`: design canvas, newest turn at top
-  - **Turn 6 (current):** 6a Settings menu (Connect AI, Calendar, Progress, Plan + prefs: units, logger view, reminder interval, tips toggle) · 6b Calendar month grid w/ A/B/C labels + day preview · 6c Day log (read-only, Edit)
+  - **Turn 12 (current):** privacy: 12a Settings → Privacy (AI access list + revoke all, export, delete) · 12b export sheet (JSON default / CSV, built on phone) · 12c delete: keep data on phone (default) or erase everything + Apple billing note · 12d hold-to-delete 3 s · 12e deleted, data kept
+  - **Turn 11:** push notifications: 11a lock screen v1 (new AI plan · plan edited summary · time to progress) · 11b rest timer live + 'go' alert · 11c Settings → Notifications (4 switches + quiet hours) · 11d later: coach + trial
+  - **Turn 10:** remaining guardrails: 10a strength lift after isolation (editor) · 10b strength set before 3:00 rest · 10c many changes in one week (under AI card) · 10d skipped deload (short deload / move to wk 7 options) · 10e 2.5 kg step >5% (+1 rep preselected) · 10f back after 14+ days (start at 80%). Plus logger overlap fix in 2a/2c/3a.
+  - **Turn 9:** 9a first launch (single screen: units + suggested plan / Connect AI / blank) · 9b notifications ask after workout 1 · 9c account sheet on Connect AI (Apple, Google, passkey, email) · 9d email (magic link default, password option) · 9e first set with blank weight · 9f Settings → Plans · 9g workout editor (rename, drag reorder, swipe delete) · 9h add exercise sheet · 9i Share to AI from a plan · 9j share extension (link from another app) · 9k Today, new AI plan arrived
+  - **Turn 8:** coach plan, 1 option each: 8a Settings → Clients list · 8b client detail · 8c review client changes (keep/revert) · 8d invite · 8e client join invite · 8f client Settings → Your coach · 8g client Today (change applied + coach reverted) · 8h assign plan to many · 8i coach billing & seats · 8j remove/leave sheet · 8k coach Connect AI (all clients)
+  - **Turn 7:** business screens, 3 options each. Paywall (shown only on tap Connect AI, feature comparison): 7a full table · 7b sheet · 7c stacked cards. Subscription: 7d trial active · 7e Pro active · 7f on Free. Trial end: 7g Today card · 7h expired before/now · 7i AI edit held after expiry
+  - **Turn 6:** 6a Settings menu (Connect AI, Calendar, Progress, Plan + prefs: units, logger view, reminder interval, tips toggle) · 6b Calendar month grid w/ A/B/C labels + day preview · 6c Day log (read-only, Edit)
   - **Turn 5:** v1 core screens (static): 5a Today + AI change card w/ Undo · 5b empty state · 5c Settings → Connect AI (URL/token copy, per-AI read/write, revoke) · 5d finish summary
   - **Turn 4:** suggested plan + guardrails: 4a plan detail · 4b swap guardrail · 4c progress sheet (interactive 3/4/5%) · 4d Settings → Progress · 4e short on time
   - **Turn 3:** combined logger 3a (List / Chips / Focus toggle, long-press edit sheet, shared state, view saved in localStorage `wp-logger-view`)
@@ -31,6 +37,7 @@ Guiding principles
 - Type: Archivo (display in uppercase at condensed width, font-stretch ~68%) + JetBrains Mono (labels, numbers, meta)
 - Big rounded pill CTAs (58–72px), 14–20px radius cards, 390×844 phone frame
 - Exercise role tags: STR (white), HYP (grey), ROT (lime), WU (outline)
+- **Red #F2765A (bg #2A1611) = only for actions that can't be undone** (added turn 12)
 
 ## 4. v1 scope (current)
 **Structure:** one main screen (Today). Everything else lives in Settings. No tabs.
@@ -55,7 +62,7 @@ Guiding principles
 
 **Settings contains:** Connect AI (MCP) · Progress (weekly sets per muscle, upper/lower balance, deload countdown, e1RM list) · Calendar (tap a past day → that day's log) · Units · Privacy
 
-**Privacy:** revoke AI access anytime · per-AI read/write scopes · full data export · delete account + data
+**Privacy:** revoke AI access anytime · per-AI read/write scopes · full data export · delete account + data. Turn 12 decisions: export built on-device (works offline, no account needed), JSON default; delete = choose keep data on phone (default) or erase everything; hold 3 s to confirm; server erased now, backups within 30 days; offline delete is queued; no account → only Export shows.
 
 **MCP tools exposed:** read plan & history (incl. logged sets, so the AI can adjust future plans) · create/edit workouts · swap exercises · adjust load/progression · read recovery · export. Supported clients: Claude, Gemini, ChatGPT, any MCP client. Sources reach the AI by pasting a link in chat, plus an in-app Share-to-AI button. New or changed plans just appear in the app + push notification.
 
@@ -100,28 +107,49 @@ Weekly sets: chest 7 · back 9 · shoulders 4 · quads 10 · hams/glutes 10 · r
 - Progression > 5%/week [designed: 4c]
 - A muscle group under 10 or over 20 weekly sets [designed: 4d]
 - Upper vs lower imbalance [designed: 4d]
-- Strength lift placed after isolation work (pre-fatigue is fine for hypertrophy)
-- Starting a strength set before ~3 min of rest
-- Changing many exercises in one week
-- Skipping a deload
-- On light lifts, the 2.5 kg step is > 5% → use smaller plates or add reps
-- Coming back after a long break → build up gradually
+- Strength lift placed after isolation work (pre-fatigue is fine for hypertrophy) [designed: 10a]
+- Starting a strength set before ~3 min of rest (STR only) [designed: 10b]
+- Changing many exercises in one week (3+ changes) [designed: 10c]
+- Skipping a deload [designed: 10d]
+- On light lifts, the 2.5 kg step is > 5% → use smaller plates or add reps [designed: 10e]
+- Coming back after a long break (14+ days → start at 80%) [designed: 10f]
+- Every tip shows once per situation; all can be turned off in Settings → Tips
 - "Short on time" mode [designed: 4e]
 
-## 7. Business (parked; not in v1)
+## 7. Business (screens designed in turn 7; not in v1 build)
+- Expiry rule: nothing deleted · 1 active plan stays editable, extra plans read-only · AI connections paused · AI writes held as an inactive card (apply with Pro or edit by hand). Decided: on Free, AI keeps read-only access to logs (writes need Pro).
+- Picks (turn 7): paywall 7b (sheet over Connect AI) · subscription states 7d/7e/7f · trial flow 7g → 7h, plus 7i for held AI edits.
 - Pricing (designer's recommendation, overrides owner's earlier $3 / $24 picks): Free = manual logger + 1 plan, no AI · Pro = $4.99/mo or $29.99/yr, 7-day trial · Coach = $29.99/mo incl. 20 clients, then $1.50/client
 - Coach plan: coach pays and clients get Pro free · clients can tweak, coach accepts/reverts · a client who leaves keeps plans + 7 days of Pro · same mobile app
+- Coach decisions (turn 8): coaching lives in Settings → Clients (no new tabs) · client edits apply instantly, coach keeps/reverts (untouched = kept) · no in-app messaging · coach AI = one MCP connection, read/write all clients, picks client by name · clients keep their own AI; its edits count as client changes · coach cards are neutral grey (not lime/amber) · assign plan = independent copy per client, default "after current block" · pending invites don't use a seat · remove/leave: client keeps everything + 7 days Pro, coach + coach AI lose access
 - Honest outlook: good personal tool / small side income, not a startup. The small audience of MCP-capable users and the risk of AI platforms or Apple/Google building this themselves are the main limits. Coaches are the best route to revenue.
 
 ## 8. Competitive notes
 "No workout app has MCP" is **false**: GymLogic, Arvo, Pacelab, Workout Memory, Cora and Wellness Project already have it. Most are early or hobby-stage. Gaps nobody owns: source → plan with citations, a great in-gym logger, clear handling of AI edits, strength + cardio in one plan.
 
+## 8b. Onboarding & plans decisions (turn 9)
+- No account until Connect AI. Onboarding = one screen; units guessed from region. No quiz.
+- Sign-in: Apple, Google, passkey, email magic link (default) or password.
+- Push (turn 11): copy states what changed; AI edits = one summary per chat, sent 2 min after last change; time to progress at 07:00 on next session day; quiet hours on by default 22:00–07:00 (queued to 07:00, rest timer exempt); coach + trial alerts only if those features ship.
+- Notifications: one custom ask after the first workout (AI changed plan · time to progress · rest timer lock screen); "Not now" never asks again.
+- Suggested plan ships without weights; blank sets get filled on the first set (stepper starts at the empty bar, copies to the remaining sets).
+- Exercise name suggestions only from your own history. Role sets the default rest (STR 3:00 · HYP 1:30 · ROT 1:00 · WU none).
+- Share to AI sends only the question (and link); the AI reads data over MCP. Share extension intents: new plan · update current · pull out tips.
+- A whole new AI plan doesn't auto-replace the active one: card on Today, default start = after the current block. Edits still apply instantly.
+
 ## 9. Known issues
 - 2b overlap fixed (numbers shrunk to 120px, moved up). 2a bottom fade is intentional.
 - The YouTube link wasn't checked directly (couldn't fetch it); the episode itself is confirmed from the transcript.
 
-## 10. Next steps (suggested)
-1. ~~Today, empty state, Connect AI, finish summary~~ done (turn 5)
-2. ~~Settings → Calendar + day log~~ done (turn 6)
-3. Merge everything into one clickable prototype
-- Full transcript uploaded (uploads/transcript.txt). 4a principles completed: 10–20 hard sets/muscle/week, failure only occasionally, keep exercises 6–12 wks, +3–5% load / ~5% volume, 10–50% of sessions are "chaos management".
+## 10. Next steps (updated 2026-10-01)
+Done: turn 12 (e privacy, awaiting review) · turn 11 (d push notifications, awaiting review) · turn 10 (f + g) · turn 9 (a, b, c: onboarding, plans editor, Share to AI; awaiting owner review) · turn 5 core screens · turn 6 Calendar + day log · turn 7 business · turn 8 coach (owner approved all 8a–8k and the designer's default choices, 2026-10-01).
+
+**Screens still missing** (suggested order: d, e, then the prototype)
+- (none; e done in turn 12, awaiting review)
+
+**Polish**
+- f, g done in turn 10 (awaiting owner review)
+
+**Build**
+- h. Merge everything into one clickable prototype
+- i. Optional: handoff package for Claude Code
