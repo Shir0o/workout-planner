@@ -15,6 +15,50 @@ class SeedData {
     );
   }
 
+  static Plan createBlankPlan() {
+    return const Plan(
+      id: 'blank-plan',
+      name: 'My Plan',
+      sourceCitation: 'Custom Plan',
+      whyFullBody: 'Custom routine',
+      currentWeek: 1,
+      totalWeeks: 12,
+      workouts: [
+        Workout(
+          id: 'workout-a',
+          key: 'A',
+          title: 'Workout A',
+          subtitle: 'Custom',
+          estimatedMinutes: 45,
+          exercises: [],
+        ),
+      ],
+    );
+  }
+
+  static List<Plan> createSeedOtherPlans() {
+    return const [
+      Plan(
+        id: 'upper-lower-4x',
+        name: 'Upper/Lower 4×',
+        sourceCitation: 'by Claude · 28 Sep · not started',
+        whyFullBody: 'Upper and lower body split across 4 sessions',
+        currentWeek: 1,
+        totalWeeks: 12,
+        workouts: [],
+      ),
+      Plan(
+        id: 'hotel-gym',
+        name: 'Hotel gym',
+        sourceCitation: 'by you · 2 workouts',
+        whyFullBody: 'Dumbbell and bodyweight travel routine',
+        currentWeek: 1,
+        totalWeeks: 12,
+        workouts: [],
+      ),
+    ];
+  }
+
   static Workout _createWorkoutA() {
     return Workout(
       id: 'workout-a',

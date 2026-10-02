@@ -84,12 +84,14 @@ class AppTypography {
     FontWeight fontWeight = FontWeight.w500,
     Color color = AppColors.textMuted,
     double? letterSpacing,
+    double? height,
   }) {
     return GoogleFonts.jetBrainsMono(
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
       letterSpacing: letterSpacing,
+      height: height,
     );
   }
 }

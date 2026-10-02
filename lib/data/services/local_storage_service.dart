@@ -11,6 +11,7 @@ class LocalStorageService {
   static const String keyProgressionReminder = 'progression_reminder_weeks';
   static const String keyActivePlan = 'active_plan';
   static const String keySessionLogs = 'workout_session_logs';
+  static const String keyOnboardingComplete = 'onboarding_complete';
 
   final SharedPreferences _prefs;
 
@@ -19,6 +20,15 @@ class LocalStorageService {
   static Future<LocalStorageService> init() async {
     final prefs = await SharedPreferences.getInstance();
     return LocalStorageService(prefs);
+  }
+
+  // Onboarding Complete: bool, default false
+  bool isOnboardingComplete() {
+    return _prefs.getBool(keyOnboardingComplete) ?? false;
+  }
+
+  Future<bool> setOnboardingComplete(bool complete) async {
+    return _prefs.setBool(keyOnboardingComplete, complete);
   }
 
   // Preferred Unit: 'kg' or 'lb', default 'kg'

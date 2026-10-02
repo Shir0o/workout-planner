@@ -5,7 +5,9 @@ import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
 import 'calendar_view.dart';
 import 'connect_ai_view.dart';
+import 'onboarding_view.dart';
 import 'plan_detail_view.dart';
+import 'plans_view.dart';
 import 'progress_view.dart';
 
 class SettingsView extends StatelessWidget {
@@ -109,7 +111,22 @@ class SettingsView extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       _buildNavTile(
-                        title: 'Plan',
+                        title: 'Plans',
+                        subtitle: '${viewModel.currentPlan?.name ?? "Full Body 3×"} · edit & workouts',
+                        subtitleColor: AppColors.primaryLime,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  PlansView(viewModel: viewModel),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      _buildNavTile(
+                        title: 'Plan Details',
                         subtitle: 'Full Body 3× · source + why',
                         subtitleColor: AppColors.textMuted,
                         onTap: () {
@@ -296,6 +313,50 @@ class SettingsView extends StatelessWidget {
                                 ),
                               ),
                             ],
+                          ),
+                        ),
+                        const Divider(color: AppColors.borderLight, height: 1),
+
+                        // Re-run Onboarding row
+                        InkWell(
+                          key: const Key('pref-rerun-onboarding-row'),
+                          onTap: () {
+                            viewModel.resetOnboarding();
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    OnboardingView(viewModel: viewModel),
+                              ),
+                            );
+                          },
+                          borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(16),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 15,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Re-run Onboarding',
+                                  style: AppTypography.body(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  'Test flow ›',
+                                  style: AppTypography.mono(
+                                    fontSize: 12,
+                                    color: AppColors.primaryLime,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
