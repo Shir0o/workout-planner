@@ -1,0 +1,374 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_theme.dart';
+import '../view_models/workout_view_model.dart';
+import 'share_to_ai_sheet.dart';
+import 'workout_editor_view.dart';
+
+class PlansView extends StatelessWidget {
+  final WorkoutViewModel viewModel;
+
+  const PlansView({super.key, required this.viewModel});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: viewModel,
+      builder: (context, _) {
+        final currentPlan = viewModel.currentPlan;
+        final otherPlans = viewModel.otherPlans;
+
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          body: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Top row: ← Settings, + New plan
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      InkWell(
+                        key: const Key('plans-back-settings'),
+                        onTap: () => Navigator.of(context).pop(),
+                        borderRadius: BorderRadius.circular(4),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Text(
+                            '← Settings',
+                            style: AppTypography.mono(
+                              fontSize: 12,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        key: const Key('plans-new-plan-btn'),
+                        onTap: () {
+                          viewModel.startBlankPlan();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              backgroundColor: AppColors.surface2,
+                              content: Text(
+                                'Started new blank plan',
+                                style: AppTypography.mono(
+                                  fontSize: 12,
+                                  color: AppColors.primaryLime,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(4),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Text(
+                            '+ New plan',
+                            style: AppTypography.mono(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primaryLime,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Big header
+                  Text(
+                    'PLANS',
+                    style: AppTypography.display(fontSize: 52, height: 0.95),
+                  ),
+                  const SizedBox(height: 18),
+
+                  // ACTIVE header
+                  Text(
+                    'ACTIVE',
+                    style: AppTypography.mono(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Active Plan Card
+                  if (currentPlan != null)
+                    Container(
+                      key: const Key('active-plan-card'),
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface1,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Title & week
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                currentPlan.name.toUpperCase(),
+                                style: AppTypography.display(
+                                  fontSize: 28,
+                                  height: 1.0,
+                                ),
+                              ),
+                              Text(
+                                'wk ${currentPlan.currentWeek} / ${currentPlan.totalWeeks}',
+                                style: AppTypography.mono(
+                                  fontSize: 11,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+
+                          // Citation
+                          Text(
+                            currentPlan.sourceCitation,
+                            style: AppTypography.mono(
+                              fontSize: 11.5,
+                              color: AppColors.textMuted,
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+
+                          // Workouts list
+                          Container(
+                            decoration: const BoxDecoration(
+                              border: Border(
+                                top: BorderSide(color: AppColors.surface3),
+                              ),
+                            ),
+                            child: Column(
+                              children: currentPlan.workouts.map((w) {
+                                final isLast =
+                                    w.id == currentPlan.workouts.last.id;
+                                return InkWell(
+                                  key: Key('plan-workout-row-${w.id}'),
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => WorkoutEditorView(
+                                          viewModel: viewModel,
+                                          workoutId: w.id,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: Container(
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 12),
+                                    decoration: BoxDecoration(
+                                      border: isLast
+                                          ? null
+                                          : const Border(
+                                              bottom: BorderSide(
+                                                color: AppColors.surface3,
+                                              ),
+                                            ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          w.title,
+                                          style: AppTypography.body(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${w.exercises.length} exercises ›',
+                                          style: AppTypography.mono(
+                                            fontSize: 12,
+                                            color: AppColors.textMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+
+                          // Actions: + Workout, Share to AI
+                          Row(
+                            children: [
+                              Expanded(
+                                child: InkWell(
+                                  key: const Key('plan-add-workout-btn'),
+                                  onTap: () =>
+                                      viewModel.createNewWorkoutInCurrentPlan(),
+                                  borderRadius: BorderRadius.circular(22),
+                                  child: Container(
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surface3,
+                                      borderRadius: BorderRadius.circular(22),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      '+ Workout',
+                                      style: AppTypography.mono(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: InkWell(
+                                  key: const Key('plan-share-to-ai-btn'),
+                                  onTap: () {
+                                    ShareToAiSheet.show(
+                                      context,
+                                      viewModel: viewModel,
+                                    );
+                                  },
+                                  borderRadius: BorderRadius.circular(22),
+                                  child: Container(
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF1C2310),
+                                      borderRadius: BorderRadius.circular(22),
+                                      border: Border.all(
+                                        color: const Color(0xFF3A4A1C),
+                                      ),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      'Share to AI',
+                                      style: AppTypography.mono(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.primaryLime,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+
+                  const SizedBox(height: 22),
+
+                  // OTHER PLANS header
+                  Text(
+                    'OTHER PLANS',
+                    style: AppTypography.mono(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Other plans list
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.surface1,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      children: otherPlans.map((op) {
+                        final isLast = op.id == otherPlans.last.id;
+                        return InkWell(
+                          key: Key('other-plan-row-${op.id}'),
+                          onTap: () {
+                            viewModel.completeOnboarding(chosenPlan: op);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                backgroundColor: AppColors.surface2,
+                                content: Text(
+                                  'Activated ${op.name}',
+                                  style: AppTypography.mono(
+                                    fontSize: 12,
+                                    color: AppColors.primaryLime,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            decoration: BoxDecoration(
+                              border: isLast
+                                  ? null
+                                  : const Border(
+                                      bottom: BorderSide(
+                                        color: AppColors.surface3,
+                                      ),
+                                    ),
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      op.name,
+                                      style: AppTypography.body(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      op.sourceCitation,
+                                      style: AppTypography.mono(
+                                        fontSize: 11,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const Text(
+                                  '›',
+                                  style: TextStyle(
+                                    color: AppColors.textSubtle,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

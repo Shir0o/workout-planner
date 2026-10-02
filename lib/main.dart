@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'data/services/local_storage_service.dart';
 import 'ui/theme/app_theme.dart';
 import 'ui/view_models/workout_view_model.dart';
+import 'ui/views/onboarding_view.dart';
 import 'ui/views/today_view.dart';
 
 void main() async {
@@ -27,6 +28,9 @@ class WorkoutPlannerApp extends StatelessWidget {
         theme: AppTheme.darkTheme,
         home: Consumer<WorkoutViewModel>(
           builder: (context, viewModel, _) {
+            if (!viewModel.isOnboardingComplete) {
+              return OnboardingView(viewModel: viewModel);
+            }
             return TodayView(viewModel: viewModel);
           },
         ),

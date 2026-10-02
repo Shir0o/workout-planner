@@ -54,6 +54,16 @@ void main() {
       expect(storageService.getProgressionReminderWeeks(), 4);
     });
 
+    test('Onboarding completion defaults to false, can be set and persisted', () async {
+      expect(storageService.isOnboardingComplete(), isFalse);
+
+      await storageService.setOnboardingComplete(true);
+      expect(storageService.isOnboardingComplete(), isTrue);
+
+      await storageService.setOnboardingComplete(false);
+      expect(storageService.isOnboardingComplete(), isFalse);
+    });
+
     test('Active Plan JSON serialization & restoration', () async {
       expect(storageService.getActivePlan(), isNull);
 

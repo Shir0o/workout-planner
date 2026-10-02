@@ -15,6 +15,8 @@ class WorkoutViewModel extends ChangeNotifier {
   int _selectedWorkoutIndex = 1; // Default to Workout B per Turn 5a
   LoggerViewMode _loggerViewMode = LoggerViewMode.list;
   WeightUnit _preferredUnit = WeightUnit.kg;
+  bool _isOnboardingComplete = false;
+  List<Plan> _otherPlans = [];
 
   // Preferences (Turn 6a)
   String _progressionReminder = 'every 2 wks';
@@ -63,9 +65,12 @@ class WorkoutViewModel extends ChangeNotifier {
     }
     _connectedAis = SeedData.createSeedConnectedAis();
     _pastSessions = SeedData.createSeedPastSessions();
+    _otherPlans = SeedData.createSeedOtherPlans();
     _selectedCalendarDate = DateTime(2026, 9, 24);
   }
 
+  bool get isOnboardingComplete => _isOnboardingComplete;
+  List<Plan> get otherPlans => _otherPlans;
   Plan? get currentPlan => _currentPlan;
   int get selectedWorkoutIndex => _selectedWorkoutIndex;
   LoggerViewMode get loggerViewMode => _loggerViewMode;
@@ -234,6 +239,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   void _loadSeedPlan() {
     _currentPlan = SeedData.createGalpinFullBodyPlan();
+    _isOnboardingComplete = true; // default true for tests/fallback without storage
     notifyListeners();
   }
 
@@ -241,6 +247,7 @@ class WorkoutViewModel extends ChangeNotifier {
     final svc = storageService;
     if (svc == null) return;
 
+    _isOnboardingComplete = svc.isOnboardingComplete();
     _preferredUnit = svc.getUnit();
     _coachingTipsEnabled = svc.getCoachingTipsEnabled();
     _progressionReminderWeeks = svc.getProgressionReminderWeeks();
@@ -653,6 +660,164 @@ class WorkoutViewModel extends ChangeNotifier {
     if (_currentPlan != null) {
       storageService?.setActivePlan(_currentPlan!);
     }
+  }
+
+  // Turn 9a: Onboarding methods
+  void completeOnboarding({Plan? chosenPlan}) {
+    _isOnboardingComplete = true;
+    if (chosenPlan != null) {
+      _currentPlan = chosenPlan;
+      _selectedWorkoutIndex = 0;
+      storageService?.setActivePlan(chosenPlan);
+    }
+    storageService?.setOnboardingComplete(true);
+    notifyListeners();
+  }
+
+  void resetOnboarding() {
+    _isOnboardingComplete = false;
+    storageService?.setOnboardingComplete(false);
+    notifyListeners();
+  }
+
+  void startBlankPlan() {
+    completeOnboarding(chosenPlan: SeedData.createBlankPlan());
+  }
+
+  void startSuggestedPlan() {
+    completeOnboarding(chosenPlan: SeedData.createGalpinFullBodyPlan());
+  }
+
+  // Turn 9g: Workout Editor methods
+  void renameWorkout(String workoutId, String newTitle) {
+    if (_currentPlan == null) return;
+    final updatedWorkouts = _currentPlan!.workouts.map((w) {
+      if (w.id == workoutId) {
+        return w.copyWith(title: newTitle);
+      }
+      return w;
+    }).toList();
+    _currentPlan = _currentPlan!.copyWith(workouts: updatedWorkouts);
+    storageService?.setActivePlan(_currentPlan!);
+    notifyListeners();
+  }
+
+  void reorderExercises(String workoutId, int oldIndex, int newIndex) {
+    if (_currentPlan == null) return;
+    final workout = _currentPlan!.workouts.firstWhere((w) => w.id == workoutId, orElse: () => _currentPlan!.workouts.first);
+    final exercises = List<Exercise>.from(workout.exercises);
+    if (oldIndex < 0 || oldIndex >= exercises.length) return;
+    if (newIndex > oldIndex) {
+      newIndex -= 1;
+    }
+    final item = exercises.removeAt(oldIndex);
+    exercises.insert(newIndex, item);
+
+    _updateCurrentWorkout(workout.copyWith(exercises: exercises));
+    notifyListeners();
+  }
+
+  void deleteExercise(String workoutId, String exerciseId) {
+    if (_currentPlan == null) return;
+    final workout = _currentPlan!.workouts.firstWhere((w) => w.id == workoutId, orElse: () => _currentPlan!.workouts.first);
+    final updatedExercises = workout.exercises.where((e) => e.id != exerciseId).toList();
+    _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+    notifyListeners();
+  }
+
+  void insertExercise(String workoutId, int index, Exercise exercise) {
+    if (_currentPlan == null) return;
+    final workout = _currentPlan!.workouts.firstWhere((w) => w.id == workoutId, orElse: () => _currentPlan!.workouts.first);
+    final updatedExercises = List<Exercise>.from(workout.exercises);
+    if (index >= 0 && index <= updatedExercises.length) {
+      updatedExercises.insert(index, exercise);
+    } else {
+      updatedExercises.add(exercise);
+    }
+    _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+    notifyListeners();
+  }
+
+  // Turn 9h: Add Exercise
+  void addExerciseToWorkout({
+    required String workoutId,
+    required String name,
+    required ExerciseRole role,
+    required int setsCount,
+    required int repsCount,
+    required int restSeconds,
+  }) {
+    if (_currentPlan == null) return;
+    final workout = _currentPlan!.workouts.firstWhere((w) => w.id == workoutId, orElse: () => _currentPlan!.workouts.first);
+
+    final exerciseId = 'ex-${DateTime.now().millisecondsSinceEpoch}';
+    final restFormatted = formatDuration(restSeconds);
+    final meta = '$setsCount×$repsCount · $restFormatted';
+
+    final sets = List.generate(
+      setsCount,
+      (i) => WorkoutSet(
+        id: '$exerciseId-s$i',
+        setNumber: i + 1,
+        targetWeight: 0.0,
+        targetReps: repsCount,
+        unit: _preferredUnit,
+      ),
+    );
+
+    final newExercise = Exercise(
+      id: exerciseId,
+      name: name,
+      role: role,
+      meta: meta,
+      restTargetSeconds: restSeconds,
+      sets: sets,
+      weeksInPlan: 1,
+    );
+
+    final updatedExercises = List<Exercise>.from(workout.exercises)..add(newExercise);
+    _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+    notifyListeners();
+  }
+
+  // Turn 9f: Add new workout to current plan
+  void createNewWorkoutInCurrentPlan() {
+    if (_currentPlan == null) return;
+    final nextLetter = String.fromCharCode('A'.codeUnitAt(0) + _currentPlan!.workouts.length);
+    final newWorkout = Workout(
+      id: 'workout-${nextLetter.toLowerCase()}-${DateTime.now().millisecondsSinceEpoch}',
+      key: nextLetter,
+      title: 'Workout $nextLetter',
+      subtitle: _currentPlan!.name,
+      estimatedMinutes: 60,
+      exercises: [],
+    );
+    final updatedWorkouts = List<Workout>.from(_currentPlan!.workouts)..add(newWorkout);
+    _currentPlan = _currentPlan!.copyWith(workouts: updatedWorkouts);
+    storageService?.setActivePlan(_currentPlan!);
+    notifyListeners();
+  }
+
+  List<String> getExerciseHistoryNames() {
+    final names = <String>{};
+    if (_currentPlan != null) {
+      for (final w in _currentPlan!.workouts) {
+        for (final e in w.exercises) {
+          names.add(e.name);
+        }
+      }
+    }
+    for (final s in _pastSessions) {
+      for (final e in s.exercises) {
+        names.add(e.name);
+      }
+    }
+    for (final log in _sessionLogs) {
+      for (final s in log.completedSets) {
+        names.add(s.exerciseName);
+      }
+    }
+    return names.toList();
   }
 
   String formatDuration(int totalSeconds) {

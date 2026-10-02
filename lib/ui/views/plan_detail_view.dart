@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
+import 'share_to_ai_sheet.dart';
 
 class PlanDetailView extends StatelessWidget {
   final WorkoutViewModel viewModel;
@@ -138,6 +139,36 @@ class PlanDetailView extends StatelessWidget {
                           ).copyWith(decoration: TextDecoration.underline),
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Share to AI button
+                  InkWell(
+                    key: const Key('plan-detail-share-to-ai-btn'),
+                    onTap: () {
+                      ShareToAiSheet.show(context, viewModel: viewModel);
+                    },
+                    borderRadius: BorderRadius.circular(22),
+                    child: Container(
+                      height: 44,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF1C2310),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(
+                          color: const Color(0xFF3A4A1C),
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        'Share to AI',
+                        style: AppTypography.mono(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.primaryLime,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 22),
