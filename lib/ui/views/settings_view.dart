@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
 import 'calendar_view.dart';
 import 'connect_ai_view.dart';
+import 'notifications_view.dart';
 import 'onboarding_view.dart';
 import 'plan_detail_view.dart';
 import 'plans_view.dart';
@@ -155,8 +156,24 @@ class SettingsView extends StatelessWidget {
                           );
                         },
                       ),
+                      const SizedBox(height: 8),
+                      _buildNavTile(
+                        title: 'Notifications',
+                        subtitle: 'AI updates, rest alerts & quiet hours',
+                        subtitleColor: AppColors.primaryLime,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  NotificationsView(viewModel: viewModel),
+                            ),
+                          );
+                        },
+                      ),
                     ],
                   ),
+
                   const SizedBox(height: 24),
 
                   // Preferences Header

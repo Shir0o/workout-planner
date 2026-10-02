@@ -7,6 +7,7 @@ import 'package:workout_planner/ui/view_models/workout_view_model.dart';
 import 'package:workout_planner/ui/views/progress_sheet.dart';
 import 'package:workout_planner/ui/views/swap_guardrail_sheet.dart';
 import 'package:workout_planner/ui/views/short_on_time_view.dart';
+import 'package:workout_planner/ui/views/notifications_view.dart';
 import 'package:workout_planner/ui/views/progress_view.dart';
 
 void main() {
@@ -339,4 +340,283 @@ void main() {
       },
     );
   });
+
+  group('Turn 10: Advanced Guardrails Unit & Logic Tests', () {
+    test('10b: Strength set started before 3:00 rest elapsed in Logger', () {
+      // STR role with < 180s rest
+      expect(
+        DomainCalculations.isEarlyStrengthSet(
+          role: ExerciseRole.str,
+          restElapsedSeconds: 60,
+        ),
+        isTrue,
+      );
+      expect(
+        DomainCalculations.isEarlyStrengthSet(
+          role: ExerciseRole.str,
+          restElapsedSeconds: 179,
+        ),
+        isTrue,
+      );
+      // STR role with >= 180s rest
+      expect(
+        DomainCalculations.isEarlyStrengthSet(
+          role: ExerciseRole.str,
+          restElapsedSeconds: 180,
+        ),
+        isFalse,
+      );
+      // Non-STR roles (HYP, ROT, WU) should not trigger early strength set tip
+      expect(
+        DomainCalculations.isEarlyStrengthSet(
+          role: ExerciseRole.hyp,
+          restElapsedSeconds: 45,
+        ),
+        isFalse,
+      );
+      expect(
+        DomainCalculations.isEarlyStrengthSet(
+          role: ExerciseRole.rot,
+          restElapsedSeconds: 20,
+        ),
+        isFalse,
+      );
+    });
+
+    test('10c: Rapid plan change alert / churn warning calculation', () {
+      expect(DomainCalculations.isRapidPlanChange(changesCount: 0), isFalse);
+      expect(DomainCalculations.isRapidPlanChange(changesCount: 2), isFalse);
+      expect(DomainCalculations.isRapidPlanChange(changesCount: 3), isTrue);
+      expect(DomainCalculations.isRapidPlanChange(changesCount: 5), isTrue);
+    });
+
+    test('10d: Skipped deload warning calculation', () {
+      expect(
+        DomainCalculations.isSkippedDeload(currentWeek: 5, deloadWeek: 6),
+        isFalse,
+      );
+      expect(
+        DomainCalculations.isSkippedDeload(currentWeek: 6, deloadWeek: 6),
+        isFalse,
+      );
+      expect(
+        DomainCalculations.isSkippedDeload(currentWeek: 7, deloadWeek: 6),
+        isTrue,
+      );
+      expect(
+        DomainCalculations.isSkippedDeload(currentWeek: 8, deloadWeek: 6),
+        isTrue,
+      );
+    });
+
+    test('10e: Light lift step warning (>5% calculation)', () {
+      // 2.5 kg jump on 100 kg is 2.5% (<= 5%)
+      expect(
+        DomainCalculations.isPlateStepOverFivePercent(
+          workingWeight: 100.0,
+          unit: WeightUnit.kg,
+        ),
+        isFalse,
+      );
+      // 2.5 kg jump on 60 kg is ~4.16% (<= 5%)
+      expect(
+        DomainCalculations.isPlateStepOverFivePercent(
+          workingWeight: 60.0,
+          unit: WeightUnit.kg,
+        ),
+        isFalse,
+      );
+      // 2.5 kg jump on 40 kg is 6.25% (> 5%) -> Light lift step warning!
+      expect(
+        DomainCalculations.isPlateStepOverFivePercent(
+          workingWeight: 40.0,
+          unit: WeightUnit.kg,
+        ),
+        isTrue,
+      );
+      // 2.5 kg jump on 20 kg (empty bar or DB) is 12.5% (> 5%)
+      expect(
+        DomainCalculations.isPlateStepOverFivePercent(
+          workingWeight: 20.0,
+          unit: WeightUnit.kg,
+        ),
+        isTrue,
+      );
+      // For lbs: 5 lb jump on 80 lb is 6.25% (> 5%)
+      expect(
+        DomainCalculations.isPlateStepOverFivePercent(
+          workingWeight: 80.0,
+          unit: WeightUnit.lb,
+        ),
+        isTrue,
+      );
+      // 5 lb jump on 150 lb is 3.33% (<= 5%)
+      expect(
+        DomainCalculations.isPlateStepOverFivePercent(
+          workingWeight: 150.0,
+          unit: WeightUnit.lb,
+        ),
+        isFalse,
+      );
+    });
+
+    test('10f: Coming back after 14+ days break detection', () {
+      final now = DateTime(2026, 10, 2);
+      final recentDate = DateTime(2026, 9, 28); // 4 days ago
+      final layoffDate = DateTime(2026, 9, 15); // 17 days ago
+      final exact14Days = DateTime(2026, 9, 18); // 14 days ago
+
+      expect(
+        DomainCalculations.isReturningAfterBreak(
+          lastWorkoutDate: recentDate,
+          now: now,
+        ),
+        isFalse,
+      );
+      expect(
+        DomainCalculations.isReturningAfterBreak(
+          lastWorkoutDate: layoffDate,
+          now: now,
+        ),
+        isTrue,
+      );
+      expect(
+        DomainCalculations.isReturningAfterBreak(
+          lastWorkoutDate: exact14Days,
+          now: now,
+        ),
+        isTrue,
+      );
+      expect(
+        DomainCalculations.isReturningAfterBreak(
+          lastWorkoutDate: null,
+          now: now,
+        ),
+        isFalse,
+      );
+    });
+
+    test('Guardrails dismissal and coachingTipsEnabled respect Settings', () {
+      expect(viewModel.isTipDismissed('back_after_break'), isFalse);
+      viewModel.dismissTip('back_after_break');
+      expect(viewModel.isTipDismissed('back_after_break'), isTrue);
+      expect(storageService.getDismissedTips(), contains('back_after_break'));
+
+      // If coachingTips are disabled, guardrails should be muted
+      viewModel.setCoachingTipsEnabled(false);
+      expect(viewModel.coachingTipsEnabled, isFalse);
+      expect(viewModel.hasSkippedDeload, isFalse);
+      expect(viewModel.hasRapidPlanChanges, isFalse);
+      expect(viewModel.isBackAfterBreak, isFalse);
+    });
+  });
+
+  group('Turn 11: Notification Preferences & UI Tests', () {
+    test('Notification preferences toggles and quiet hours persistence', () async {
+      final initialPrefs = viewModel.notificationPreferences;
+      expect(initialPrefs.newAiPlan, isTrue);
+      expect(initialPrefs.planEditedSummary, isTrue);
+      expect(initialPrefs.timeToProgress, isTrue);
+      expect(initialPrefs.restTimerCompletion, isTrue);
+      expect(initialPrefs.quietHoursEnabled, isTrue);
+      expect(initialPrefs.quietHoursStartHour, 22);
+      expect(initialPrefs.quietHoursEndHour, 7);
+      expect(initialPrefs.quietHoursRangeDisplay, '22:00 to 07:00');
+
+      // Toggle newAiPlan off
+      viewModel.toggleNotificationPref(newAiPlan: false);
+      expect(viewModel.notificationPreferences.newAiPlan, isFalse);
+      expect(storageService.getNotificationPreferences().newAiPlan, isFalse);
+
+      // Set quiet hours schedule to 23:00 to 06:00
+      viewModel.setQuietHoursSchedule(
+        startHour: 23,
+        startMinute: 0,
+        endHour: 6,
+        endMinute: 0,
+      );
+      expect(viewModel.notificationPreferences.quietHoursStartHour, 23);
+      expect(viewModel.notificationPreferences.quietHoursEndHour, 6);
+      expect(
+        viewModel.notificationPreferences.quietHoursRangeDisplay,
+        '23:00 to 06:00',
+      );
+      expect(
+        storageService.getNotificationPreferences().quietHoursStartHour,
+        23,
+      );
+
+      // Test permission simulation
+      expect(viewModel.notificationPermissionGranted, isFalse);
+      viewModel.requestNotificationPermission(granted: true);
+      expect(viewModel.notificationPermissionGranted, isTrue);
+    });
+
+    testWidgets('NotificationsView renders switches, schedule and handles permission simulation', (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: NotificationsView(viewModel: viewModel),
+        ),
+      );
+
+      expect(find.text('NOTIFICATIONS'), findsOneWidget);
+      expect(find.text('New AI plan received'), findsOneWidget);
+      expect(find.text('Plan edited summary'), findsOneWidget);
+      expect(find.text('Time to progress alerts'), findsOneWidget);
+      expect(find.text('Rest timer completion'), findsOneWidget);
+      expect(find.text('Quiet hours enabled'), findsOneWidget);
+      expect(find.text('Lock Screen Preview'), findsOneWidget);
+
+      // Tap simulate permission button
+      await tester.tap(find.byKey(const Key('simulate-permission-btn')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('"Workout Planner" Would Like to Send You Notifications'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('notif-perm-allow-btn')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('notif-perm-allow-btn')));
+      await tester.pumpAndSettle();
+
+      expect(viewModel.notificationPermissionGranted, isTrue);
+      expect(find.text('Allowed · Active'), findsOneWidget);
+
+      // Toggle rest timer switch
+      await tester.tap(find.byKey(const Key('switch-rest-timer')));
+      await tester.pumpAndSettle();
+      expect(viewModel.notificationPreferences.restTimerCompletion, isFalse);
+    });
+
+    testWidgets('LockScreenPreviewSheet renders Dynamic Island, Live Activity and GO Alert', (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: LockScreenPreviewSheet(viewModel: viewModel),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('LOCK SCREEN & LIVE ACTIVITY'), findsOneWidget);
+      expect(find.text('Rest 02:45'), findsOneWidget);
+      expect(find.byKey(const Key('lock-screen-live-activity-card')), findsOneWidget);
+      expect(find.text('Back Squat'), findsOneWidget);
+      expect(find.text('Set 3: 100 kg × 4'), findsOneWidget);
+      expect(find.byKey(const Key('rest-timer-go-alert-banner')), findsOneWidget);
+      expect(find.text('REST COMPLETE · READY TO GO'), findsOneWidget);
+      expect(find.text('DONE'), findsOneWidget);
+    });
+  });
 }
+

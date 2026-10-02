@@ -205,6 +205,149 @@ class TodayView extends StatelessWidget {
                           ],
                         ),
 
+                        // Turn 10f: Coming back after 14+ days break banner (Amber tip, dismissible)
+                        if (viewModel.isBackAfterBreak) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            key: const Key('today-break-coaching-banner'),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.coachingCardBg,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: AppColors.coachingCardBorder,
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  '👋 ',
+                                  style: TextStyle(fontSize: 16),
+                                ),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'WELCOME BACK · 14+ DAYS BREAK',
+                                        style: AppTypography.mono(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.coachingAmber,
+                                          letterSpacing: 0.6,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Tendons lag behind muscle — recommend starting at ~80% load today.',
+                                        style: AppTypography.body(
+                                          fontSize: 13,
+                                          color: const Color(0xFFE9DFC6),
+                                          height: 1.4,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                InkWell(
+                                  key: const Key('dismiss-break-banner-btn'),
+                                  onTap: () =>
+                                      viewModel.dismissTip('back_after_break'),
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(2.0),
+                                    child: Icon(
+                                      Icons.close,
+                                      size: 16,
+                                      color: AppColors.coachingAmber,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        // Turn 10d: Skipped deload warning banner (if lifter trains past week 6 without deload)
+                        if (viewModel.hasSkippedDeload) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            key: const Key('today-skipped-deload-banner'),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.coachingCardBg,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: AppColors.coachingCardBorder,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      'DELOAD RECOMMENDED',
+                                      style: AppTypography.mono(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.coachingAmber,
+                                        letterSpacing: 0.6,
+                                      ),
+                                    ),
+                                    InkWell(
+                                      key: const Key(
+                                        'dismiss-skipped-deload-btn',
+                                      ),
+                                      onTap: () => viewModel.dismissTip(
+                                        'skipped_deload',
+                                      ),
+                                      child: const Icon(
+                                        Icons.close,
+                                        size: 16,
+                                        color: AppColors.coachingAmber,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Consider a short deload or move deload to week 7.',
+                                  style: AppTypography.body(
+                                    fontSize: 13,
+                                    color: const Color(0xFFE9DFC6),
+                                    height: 1.4,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    InkWell(
+                                      key: const Key('move-deload-week7-btn'),
+                                      onTap: () => viewModel
+                                          .postponeDeloadToWeekSeven(),
+                                      child: Text(
+                                        'Move deload to week 7',
+                                        style: AppTypography.mono(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.coachingAmber,
+                                        ).copyWith(
+                                          decoration: TextDecoration.underline,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
                         // AI Change Card (Turn 5a: Claude changed this · 2 min ago w/ Undo)
                         if (viewModel.showAiChangeCard &&
                             workout.exercises.any((e) => e.changedByAi)) ...[
@@ -277,6 +420,70 @@ class TodayView extends StatelessWidget {
                             ),
                           ),
                         ],
+
+                        // Turn 10c: Rapid plan change alert / churn warning under AI card
+                        if (viewModel.hasRapidPlanChanges) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            key: const Key('today-rapid-changes-tip'),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.coachingCardBg,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppColors.coachingCardBorder,
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  '⚠️ ',
+                                  style: TextStyle(fontSize: 14),
+                                ),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'RAPID PLAN CHANGE ALERT',
+                                        style: AppTypography.mono(
+                                          fontSize: 9.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.coachingAmber,
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        'Aim to keep core exercises for 6-12 weeks to measure strength progress.',
+                                        style: AppTypography.body(
+                                          fontSize: 12.5,
+                                          color: const Color(0xFFE9DFC6),
+                                          height: 1.35,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                InkWell(
+                                  key: const Key('dismiss-rapid-changes-btn'),
+                                  onTap: () => viewModel.dismissTip(
+                                    'rapid_plan_changes',
+                                  ),
+                                  child: const Icon(
+                                    Icons.close,
+                                    size: 16,
+                                    color: AppColors.coachingAmber,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
 
                         const SizedBox(height: 18),
 

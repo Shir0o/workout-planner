@@ -154,6 +154,40 @@ class LocalStorageService {
     return _prefs.setStringList(keyConnectedAis, rawList);
   }
 
+  static const String keyNotificationPrefs = 'notification_preferences';
+  static const String keyDismissedTips = 'dismissed_tips';
+
+  // Turn 11: Notification Preferences
+  NotificationPreferences getNotificationPreferences() {
+    final raw = _prefs.getString(keyNotificationPrefs);
+    if (raw == null || raw.isEmpty) return const NotificationPreferences();
+    try {
+      final jsonMap = jsonDecode(raw) as Map<String, dynamic>;
+      return NotificationPreferences.fromJson(jsonMap);
+    } catch (_) {
+      return const NotificationPreferences();
+    }
+  }
+
+  Future<bool> setNotificationPreferences(NotificationPreferences prefs) async {
+    final raw = jsonEncode(prefs.toJson());
+    return _prefs.setString(keyNotificationPrefs, raw);
+  }
+
+  // Turn 10: Dismissed Tips (show once per situation)
+  List<String> getDismissedTips() {
+    return _prefs.getStringList(keyDismissedTips) ?? [];
+  }
+
+  Future<bool> setTipDismissed(String tipKey) async {
+    final list = getDismissedTips().toList();
+    if (!list.contains(tipKey)) {
+      list.add(tipKey);
+      return _prefs.setStringList(keyDismissedTips, list);
+    }
+    return true;
+  }
+
   Future<bool> clearAll() async {
     return _prefs.clear();
   }
@@ -162,3 +196,4 @@ class LocalStorageService {
     return _prefs.clear();
   }
 }
+

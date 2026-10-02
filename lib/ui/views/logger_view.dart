@@ -212,10 +212,76 @@ class LoggerView extends StatelessWidget {
                                 ),
                               ],
                             ),
+                            // Turn 10b: Early Strength Set Coaching Tip (Amber tip, dismissible, never blocking)
+                            if (viewModel.showEarlyRestTip &&
+                                viewModel.earlyRestTipMessage != null) ...[
+                              const SizedBox(height: 12),
+                              Container(
+                                key: const Key('early-rest-tip-card'),
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(
+                                  color: AppColors.coachingCardBg,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: AppColors.coachingCardBorder,
+                                  ),
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      '⚡ ',
+                                      style: TextStyle(fontSize: 14),
+                                    ),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'COACHING TIP',
+                                            style: AppTypography.mono(
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.coachingAmber,
+                                              letterSpacing: 0.6,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 3),
+                                          Text(
+                                            viewModel.earlyRestTipMessage!,
+                                            style: AppTypography.body(
+                                              fontSize: 12.5,
+                                              color: const Color(0xFFE9DFC6),
+                                              height: 1.35,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    InkWell(
+                                      key: const Key('dismiss-early-rest-tip-btn'),
+                                      onTap: () =>
+                                          viewModel.dismissEarlyRestTip(),
+                                      child: const Padding(
+                                        padding: EdgeInsets.all(2.0),
+                                        child: Icon(
+                                          Icons.close,
+                                          size: 16,
+                                          color: AppColors.coachingAmber,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
                       const SizedBox(height: 10),
+
 
                       // Switchable view body
                       Expanded(

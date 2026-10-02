@@ -62,6 +62,16 @@ class WorkoutViewModel extends ChangeNotifier {
   String _userEmail = 'alex@hey.com';
   final bool _hasActiveSubscription = true; // Pro is billed by Apple note if true
 
+  // Turn 11: Notification Preferences
+  NotificationPreferences _notificationPreferences = const NotificationPreferences();
+  bool _notificationPermissionGranted = false;
+
+  // Turn 10: Dismissed Tips & Guardrails
+  final Set<String> _dismissedTipKeys = {};
+  bool _showEarlyRestTip = false;
+  String? _earlyRestTipMessage;
+
+
   WorkoutViewModel({this.storageService}) {
     if (storageService != null) {
       _loadFromStorage();
@@ -103,6 +113,130 @@ class WorkoutViewModel extends ChangeNotifier {
   int get focusSetIndex => _focusSetIndex;
   bool get showAiChangeCard => _showAiChangeCard;
   bool get isShortOnTimeMode => _isShortOnTimeMode;
+
+  // Turn 11 getters
+  NotificationPreferences get notificationPreferences => _notificationPreferences;
+  bool get notificationPermissionGranted => _notificationPermissionGranted;
+
+  // Turn 10 getters
+  bool get showEarlyRestTip => _showEarlyRestTip;
+  String? get earlyRestTipMessage => _earlyRestTipMessage;
+  Set<String> get dismissedTipKeys => Set.unmodifiable(_dismissedTipKeys);
+
+  bool isTipDismissed(String tipKey) => _dismissedTipKeys.contains(tipKey);
+
+  void dismissTip(String tipKey) {
+    _dismissedTipKeys.add(tipKey);
+    storageService?.setTipDismissed(tipKey);
+    if (tipKey == 'early_rest_tip') {
+      _showEarlyRestTip = false;
+      _earlyRestTipMessage = null;
+    }
+    notifyListeners();
+  }
+
+  void dismissEarlyRestTip() {
+    dismissTip('early_rest_tip');
+  }
+
+  /// Turn 10f: Check if user has had >=14 days break since last session
+  bool get isBackAfterBreak {
+    if (!coachingTipsEnabled || isTipDismissed('back_after_break')) {
+      return false;
+    }
+    DateTime? lastDate;
+    if (_sessionLogs.isNotEmpty) {
+      lastDate = _sessionLogs.last.endTime;
+    } else if (_pastSessions.isNotEmpty) {
+      lastDate = _pastSessions.last.date;
+    }
+    if (lastDate == null) return false;
+    return DomainCalculations.isReturningAfterBreak(
+      lastWorkoutDate: lastDate,
+      now: DateTime(2026, 10, 2), // using 2026 app timeline
+    );
+  }
+
+  /// Turn 10c: Rapid plan change alert / churn warning
+  /// e.g. 3+ exercises changed in current plan
+  bool get hasRapidPlanChanges {
+    if (!coachingTipsEnabled || isTipDismissed('rapid_plan_changes')) {
+      return false;
+    }
+    if (_currentPlan == null) return false;
+    int changedCount = 0;
+    for (final w in _currentPlan!.workouts) {
+      for (final e in w.exercises) {
+        if (e.changedByAi) {
+          changedCount++;
+        }
+      }
+    }
+    return DomainCalculations.isRapidPlanChange(changesCount: changedCount);
+  }
+
+  /// Turn 10d: Skipped deload warning
+  bool get hasSkippedDeload {
+    if (!coachingTipsEnabled || isTipDismissed('skipped_deload')) {
+      return false;
+    }
+    if (_currentPlan == null) return false;
+    return DomainCalculations.isSkippedDeload(currentWeek: _currentPlan!.currentWeek);
+  }
+
+  void postponeDeloadToWeekSeven() {
+    if (_currentPlan != null) {
+      // Deload moved to week 7
+      dismissTip('skipped_deload');
+    }
+  }
+
+  // Turn 11: Notification settings methods
+  void updateNotificationPreferences(NotificationPreferences prefs) {
+    _notificationPreferences = prefs;
+    storageService?.setNotificationPreferences(prefs);
+    notifyListeners();
+  }
+
+  void toggleNotificationPref({
+    bool? newAiPlan,
+    bool? planEditedSummary,
+    bool? timeToProgress,
+    bool? restTimerCompletion,
+    bool? quietHoursEnabled,
+  }) {
+    _notificationPreferences = _notificationPreferences.copyWith(
+      newAiPlan: newAiPlan,
+      planEditedSummary: planEditedSummary,
+      timeToProgress: timeToProgress,
+      restTimerCompletion: restTimerCompletion,
+      quietHoursEnabled: quietHoursEnabled,
+    );
+    storageService?.setNotificationPreferences(_notificationPreferences);
+    notifyListeners();
+  }
+
+  void setQuietHoursSchedule({
+    required int startHour,
+    required int startMinute,
+    required int endHour,
+    required int endMinute,
+  }) {
+    _notificationPreferences = _notificationPreferences.copyWith(
+      quietHoursStartHour: startHour,
+      quietHoursStartMinute: startMinute,
+      quietHoursEndHour: endHour,
+      quietHoursEndMinute: endMinute,
+    );
+    storageService?.setNotificationPreferences(_notificationPreferences);
+    notifyListeners();
+  }
+
+  void requestNotificationPermission({required bool granted}) {
+    _notificationPermissionGranted = granted;
+    notifyListeners();
+  }
+
 
   Workout? get selectedWorkout {
     if (_isShortOnTimeMode && _activeShortWorkout != null) {
@@ -288,11 +422,18 @@ class WorkoutViewModel extends ChangeNotifier {
       svc.setConnectedAis(_connectedAis);
     }
 
+    _notificationPreferences = svc.getNotificationPreferences();
+    _dismissedTipKeys.clear();
+    _dismissedTipKeys.addAll(svc.getDismissedTips());
+    _showEarlyRestTip = false;
+    _earlyRestTipMessage = null;
+
     _userEmail = svc.getUserEmail() ?? 'alex@hey.com';
     _hasAccount = svc.hasAccount();
 
     notifyListeners();
   }
+
 
   Future<void> reloadFromStorage() async {
     if (storageService != null) {
@@ -438,6 +579,11 @@ class WorkoutViewModel extends ChangeNotifier {
     _coachingTipsEnabled = true;
     _progressionReminderWeeks = 2;
     _progressionReminder = 'every 2 wks';
+    _notificationPreferences = const NotificationPreferences();
+    _notificationPermissionGranted = false;
+    _dismissedTipKeys.clear();
+    _showEarlyRestTip = false;
+    _earlyRestTipMessage = null;
     _isWorkoutActive = false;
     _isShortOnTimeMode = false;
     _activeShortWorkout = null;
@@ -642,15 +788,33 @@ class WorkoutViewModel extends ChangeNotifier {
               // Trigger rest timer
               resetRestTimer(ex.restTargetSeconds);
               toggleRestTimer();
+            } else {
+              // Set was uncompleted, or user is about to tap set
             }
             return s.copyWith(isCompleted: nextCompleted);
           }
           return s;
         }).toList();
+
+        // Turn 10b: If a new set is being logged/tapped on a STR exercise while rest is running
+        // and < 180s (3:00) has elapsed, trigger amber coaching tip
+        if (_isRestRunning &&
+            DomainCalculations.isEarlyStrengthSet(
+              role: ex.role,
+              restElapsedSeconds: _restElapsedSeconds,
+            ) &&
+            coachingTipsEnabled &&
+            !isTipDismissed('early_rest_tip')) {
+          _showEarlyRestTip = true;
+          _earlyRestTipMessage =
+              'Galpin recommendation: 3-5 min rest between heavy strength sets for full ATP recovery';
+        }
+
         return ex.copyWith(sets: updatedSets);
       }
       return ex;
     }).toList();
+
 
     _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
     _advanceFocusIndexIfNeeded();

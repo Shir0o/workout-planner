@@ -131,7 +131,10 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
           );
         }
 
-        final showTip = !_dismissedTip && _hasStrAfterIsolation(workout.exercises);
+        final showTip = widget.viewModel.coachingTipsEnabled &&
+            !widget.viewModel.isTipDismissed('str_after_isolation') &&
+            !_dismissedTip &&
+            _hasStrAfterIsolation(workout.exercises);
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -369,6 +372,7 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
                                         setState(() {
                                           _dismissedTip = true;
                                         });
+                                        widget.viewModel.dismissTip('str_after_isolation');
                                       },
                                       child: Text(
                                         '✕',

@@ -663,4 +663,139 @@ class DomainCalculations {
     final raw = baseWeight * (1.0 + (percentIncrease / 100.0));
     return roundToNearestPlate(raw, unit: unit);
   }
+
+  /// Turn 10e: Light lift step warning.
+  /// If 2.5kg plate jump is >5% of working weight, recommend "+1 rep instead" or smaller plate.
+  static bool isPlateStepOverFivePercent({
+    required double workingWeight,
+    WeightUnit unit = WeightUnit.kg,
+  }) {
+    if (workingWeight <= 0) return false;
+    final step = unit == WeightUnit.kg ? 2.5 : 5.0;
+    return (step / workingWeight) > 0.05;
+  }
+
+  /// Turn 10f: Coming back after 14+ days break.
+  /// Returns true if last logged workout was >= 14 days ago relative to [now].
+  static bool isReturningAfterBreak({
+    required DateTime? lastWorkoutDate,
+    required DateTime now,
+    int thresholdDays = 14,
+  }) {
+    if (lastWorkoutDate == null) return false;
+    final diff = now.difference(lastWorkoutDate).inDays;
+    return diff >= thresholdDays;
+  }
+
+  /// Turn 10d: Check if lifter has skipped deload.
+  /// If lifter trains past week 6 without a deload (e.g. currentWeek > 6).
+  static bool isSkippedDeload({
+    required int currentWeek,
+    int deloadWeek = 6,
+  }) {
+    return currentWeek > deloadWeek;
+  }
+
+  /// Turn 10c: Rapid plan change alert / churn warning.
+  /// True if 3 or more exercises have changed recently (e.g. within 7 days).
+  static bool isRapidPlanChange({required int changesCount, int threshold = 3}) {
+    return changesCount >= threshold;
+  }
+
+  /// Turn 10b: Strength set started before 3:00 (180s) rest elapsed.
+  /// Only applies to STR exercise role.
+  static bool isEarlyStrengthSet({
+    required ExerciseRole role,
+    required int restElapsedSeconds,
+    int targetRestSeconds = 180,
+  }) {
+    if (role != ExerciseRole.str) return false;
+    return restElapsedSeconds < targetRestSeconds;
+  }
 }
+
+/// Turn 11: Notification Preferences & Quiet Hours model
+class NotificationPreferences {
+  final bool newAiPlan;
+  final bool planEditedSummary;
+  final bool timeToProgress;
+  final bool restTimerCompletion;
+  final bool quietHoursEnabled;
+  final int quietHoursStartHour; // e.g. 22 (22:00)
+  final int quietHoursStartMinute; // e.g. 0
+  final int quietHoursEndHour; // e.g. 7 (07:00)
+  final int quietHoursEndMinute; // e.g. 0
+
+  const NotificationPreferences({
+    this.newAiPlan = true,
+    this.planEditedSummary = true,
+    this.timeToProgress = true,
+    this.restTimerCompletion = true,
+    this.quietHoursEnabled = true,
+    this.quietHoursStartHour = 22,
+    this.quietHoursStartMinute = 0,
+    this.quietHoursEndHour = 7,
+    this.quietHoursEndMinute = 0,
+  });
+
+  NotificationPreferences copyWith({
+    bool? newAiPlan,
+    bool? planEditedSummary,
+    bool? timeToProgress,
+    bool? restTimerCompletion,
+    bool? quietHoursEnabled,
+    int? quietHoursStartHour,
+    int? quietHoursStartMinute,
+    int? quietHoursEndHour,
+    int? quietHoursEndMinute,
+  }) {
+    return NotificationPreferences(
+      newAiPlan: newAiPlan ?? this.newAiPlan,
+      planEditedSummary: planEditedSummary ?? this.planEditedSummary,
+      timeToProgress: timeToProgress ?? this.timeToProgress,
+      restTimerCompletion: restTimerCompletion ?? this.restTimerCompletion,
+      quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
+      quietHoursStartHour: quietHoursStartHour ?? this.quietHoursStartHour,
+      quietHoursStartMinute: quietHoursStartMinute ?? this.quietHoursStartMinute,
+      quietHoursEndHour: quietHoursEndHour ?? this.quietHoursEndHour,
+      quietHoursEndMinute: quietHoursEndMinute ?? this.quietHoursEndMinute,
+    );
+  }
+
+  String get quietHoursRangeDisplay {
+    final startH = quietHoursStartHour.toString().padLeft(2, '0');
+    final startM = quietHoursStartMinute.toString().padLeft(2, '0');
+    final endH = quietHoursEndHour.toString().padLeft(2, '0');
+    final endM = quietHoursEndMinute.toString().padLeft(2, '0');
+    return '$startH:$startM to $endH:$endM';
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'newAiPlan': newAiPlan,
+      'planEditedSummary': planEditedSummary,
+      'timeToProgress': timeToProgress,
+      'restTimerCompletion': restTimerCompletion,
+      'quietHoursEnabled': quietHoursEnabled,
+      'quietHoursStartHour': quietHoursStartHour,
+      'quietHoursStartMinute': quietHoursStartMinute,
+      'quietHoursEndHour': quietHoursEndHour,
+      'quietHoursEndMinute': quietHoursEndMinute,
+    };
+  }
+
+  factory NotificationPreferences.fromJson(Map<String, dynamic> json) {
+    return NotificationPreferences(
+      newAiPlan: json['newAiPlan'] as bool? ?? true,
+      planEditedSummary: json['planEditedSummary'] as bool? ?? true,
+      timeToProgress: json['timeToProgress'] as bool? ?? true,
+      restTimerCompletion: json['restTimerCompletion'] as bool? ?? true,
+      quietHoursEnabled: json['quietHoursEnabled'] as bool? ?? true,
+      quietHoursStartHour: json['quietHoursStartHour'] as int? ?? 22,
+      quietHoursStartMinute: json['quietHoursStartMinute'] as int? ?? 0,
+      quietHoursEndHour: json['quietHoursEndHour'] as int? ?? 7,
+      quietHoursEndMinute: json['quietHoursEndMinute'] as int? ?? 0,
+    );
+  }
+}
+
