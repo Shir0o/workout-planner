@@ -117,6 +117,41 @@ void main() {
       expect(logs.first.completedSets.length, 1);
       expect(logs.first.completedSets.first.exerciseName, 'Trap-bar deadlift');
     });
+
+    test('Turn 12: wipeData clears all stored keys', () async {
+      await storageService.setUnit(WeightUnit.lb);
+      await storageService.setOnboardingComplete(true);
+      await storageService.setUserEmail('test@example.com');
+      await storageService.setHasAccount(true);
+
+      expect(storageService.getUnit(), WeightUnit.lb);
+      expect(storageService.isOnboardingComplete(), isTrue);
+
+      await storageService.wipeData();
+
+      expect(storageService.getUnit(), WeightUnit.kg); // Reverts to default
+      expect(storageService.isOnboardingComplete(), isFalse);
+      expect(storageService.getUserEmail(), isNull);
+    });
+
+    test('Turn 12: Account email and connected AIs persistence', () async {
+      expect(storageService.getUserEmail(), isNull);
+      await storageService.setUserEmail('alex@hey.com');
+      expect(storageService.getUserEmail(), 'alex@hey.com');
+
+      expect(storageService.hasAccount(), isTrue);
+      await storageService.setHasAccount(false);
+      expect(storageService.hasAccount(), isFalse);
+
+      final ais = [
+        const ConnectedAi(id: 'claude', name: 'Claude', lastUsed: '2 h ago'),
+      ];
+      await storageService.setConnectedAis(ais);
+      final retrievedAis = storageService.getConnectedAis();
+      expect(retrievedAis, isNotNull);
+      expect(retrievedAis!.length, 1);
+      expect(retrievedAis.first.name, 'Claude');
+    });
   });
 
   group('WorkoutViewModel LocalStorageService Integration Tests', () {

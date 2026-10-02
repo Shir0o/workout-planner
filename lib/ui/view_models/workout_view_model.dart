@@ -57,19 +57,27 @@ class WorkoutViewModel extends ChangeNotifier {
   bool _isShortOnTimeMode = false;
   Workout? _activeShortWorkout;
 
+  // Account & Remote Access (Turn 12)
+  bool _hasAccount = true;
+  String _userEmail = 'alex@hey.com';
+  final bool _hasActiveSubscription = true; // Pro is billed by Apple note if true
+
   WorkoutViewModel({this.storageService}) {
     if (storageService != null) {
       _loadFromStorage();
     } else {
       _loadSeedPlan();
+      _connectedAis = SeedData.createSeedConnectedAis();
     }
-    _connectedAis = SeedData.createSeedConnectedAis();
     _pastSessions = SeedData.createSeedPastSessions();
     _otherPlans = SeedData.createSeedOtherPlans();
     _selectedCalendarDate = DateTime(2026, 9, 24);
   }
 
   bool get isOnboardingComplete => _isOnboardingComplete;
+  bool get hasAccount => _hasAccount;
+  String get userEmail => _userEmail;
+  bool get hasActiveSubscription => _hasActiveSubscription;
   List<Plan> get otherPlans => _otherPlans;
   Plan? get currentPlan => _currentPlan;
   int get selectedWorkoutIndex => _selectedWorkoutIndex;
@@ -271,6 +279,18 @@ class WorkoutViewModel extends ChangeNotifier {
     }
 
     _sessionLogs = svc.getWorkoutSessionLogs();
+
+    final savedAis = svc.getConnectedAis();
+    if (savedAis != null) {
+      _connectedAis = savedAis;
+    } else {
+      _connectedAis = SeedData.createSeedConnectedAis();
+      svc.setConnectedAis(_connectedAis);
+    }
+
+    _userEmail = svc.getUserEmail() ?? 'alex@hey.com';
+    _hasAccount = svc.hasAccount();
+
     notifyListeners();
   }
 
@@ -377,6 +397,62 @@ class WorkoutViewModel extends ChangeNotifier {
 
   void revokeAi(String aiId) {
     _connectedAis = _connectedAis.where((ai) => ai.id != aiId).toList();
+    storageService?.setConnectedAis(_connectedAis);
+    notifyListeners();
+  }
+
+  void revokeAllAis() {
+    _connectedAis = [];
+    storageService?.setConnectedAis(_connectedAis);
+    notifyListeners();
+  }
+
+  /// Turn 12c option 1 (default): "Keep data on phone"
+  /// Erases remote account, server records, and unlinks MCP tokens/connected AIs,
+  /// but keeps all local offline history, plans, and preferences intact.
+  Future<void> deleteRemoteAccountOnly() async {
+    _connectedAis = [];
+    _hasAccount = false;
+    _userEmail = '';
+    await storageService?.setConnectedAis([]);
+    await storageService?.setHasAccount(false);
+    await storageService?.setUserEmail(null);
+    notifyListeners();
+  }
+
+  /// Turn 12c option 2: "Erase everything"
+  /// Erases remote server data and wipes all local storage, resetting app to fresh state.
+  Future<void> wipeAllData() async {
+    await storageService?.wipeData();
+    _connectedAis = [];
+    _hasAccount = false;
+    _userEmail = '';
+    _sessionLogs = [];
+    _pastSessions = [];
+    _otherPlans = [];
+    _isOnboardingComplete = false;
+    _currentPlan = SeedData.createGalpinFullBodyPlan();
+    _selectedWorkoutIndex = 1;
+    _loggerViewMode = LoggerViewMode.list;
+    _preferredUnit = WeightUnit.kg;
+    _coachingTipsEnabled = true;
+    _progressionReminderWeeks = 2;
+    _progressionReminder = 'every 2 wks';
+    _isWorkoutActive = false;
+    _isShortOnTimeMode = false;
+    _activeShortWorkout = null;
+    notifyListeners();
+  }
+
+  void connectMockAccount(String email) {
+    _hasAccount = true;
+    _userEmail = email;
+    storageService?.setHasAccount(true);
+    storageService?.setUserEmail(email);
+    if (_connectedAis.isEmpty) {
+      _connectedAis = SeedData.createSeedConnectedAis();
+      storageService?.setConnectedAis(_connectedAis);
+    }
     notifyListeners();
   }
 

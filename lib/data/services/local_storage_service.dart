@@ -109,7 +109,56 @@ class LocalStorageService {
     return _prefs.setStringList(keySessionLogs, rawList);
   }
 
+  static const String keyConnectedAis = 'connected_ais';
+  static const String keyUserEmail = 'user_email';
+  static const String keyHasAccount = 'has_account';
+
+  // User Account Email & Status
+  String? getUserEmail() {
+    return _prefs.getString(keyUserEmail);
+  }
+
+  Future<bool> setUserEmail(String? email) async {
+    if (email == null) {
+      return _prefs.remove(keyUserEmail);
+    }
+    return _prefs.setString(keyUserEmail, email);
+  }
+
+  bool hasAccount() {
+    return _prefs.getBool(keyHasAccount) ?? true; // Default true (alex@hey.com) in prototype
+  }
+
+  Future<bool> setHasAccount(bool hasAccount) async {
+    return _prefs.setBool(keyHasAccount, hasAccount);
+  }
+
+  // Connected AIs
+  List<ConnectedAi>? getConnectedAis() {
+    final rawList = _prefs.getStringList(keyConnectedAis);
+    if (rawList == null) return null;
+    final ais = <ConnectedAi>[];
+    for (final raw in rawList) {
+      try {
+        final jsonMap = jsonDecode(raw) as Map<String, dynamic>;
+        ais.add(ConnectedAi.fromJson(jsonMap));
+      } catch (_) {
+        // Skip malformed
+      }
+    }
+    return ais;
+  }
+
+  Future<bool> setConnectedAis(List<ConnectedAi> ais) async {
+    final rawList = ais.map((a) => jsonEncode(a.toJson())).toList();
+    return _prefs.setStringList(keyConnectedAis, rawList);
+  }
+
   Future<bool> clearAll() async {
+    return _prefs.clear();
+  }
+
+  Future<bool> wipeData() async {
     return _prefs.clear();
   }
 }

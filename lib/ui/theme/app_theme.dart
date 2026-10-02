@@ -41,6 +41,9 @@ class AppColors {
   static const Color badgeHypText = Color(0xFFF2F2EC);
   static const Color badgeRotBg = Color(0xFFC8F25A);
   static const Color badgeRotText = Color(0xFF0D0E0B);
+  // Danger / Irreversible Actions (Turn 12)
+  static const Color dangerRed = Color(0xFFF2765A);
+  static const Color dangerBg = Color(0xFF2A1611);
 }
 
 class AppTypography {

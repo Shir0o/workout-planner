@@ -1,0 +1,309 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:workout_planner/data/services/data_export_service.dart';
+import 'package:workout_planner/data/services/local_storage_service.dart';
+import 'package:workout_planner/domain/data/seed_data.dart';
+import 'package:workout_planner/domain/models/models.dart';
+import 'package:workout_planner/ui/theme/app_theme.dart';
+import 'package:workout_planner/ui/view_models/workout_view_model.dart';
+import 'package:workout_planner/ui/views/delete_account_view.dart';
+import 'package:workout_planner/ui/views/delete_success_view.dart';
+import 'package:workout_planner/ui/views/export_data_sheet.dart';
+import 'package:workout_planner/ui/views/privacy_view.dart';
+import 'package:workout_planner/ui/widgets/hold_to_delete_button.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('Turn 12: DataExportService Unit Tests', () {
+    test('generateJson outputs valid pretty-printed JSON with all metadata and plans', () {
+      final activePlan = SeedData.createGalpinFullBodyPlan();
+      final otherPlans = SeedData.createSeedOtherPlans();
+      final pastSessions = SeedData.createSeedPastSessions();
+
+      final jsonStr = DataExportService.generateJson(
+        activePlan: activePlan,
+        otherPlans: otherPlans,
+        pastSessions: pastSessions,
+        sessionLogs: [],
+        preferredUnit: WeightUnit.kg,
+        loggerView: 'focus',
+        progressionReminderWeeks: 2,
+        coachingTipsEnabled: true,
+        userEmail: 'alex@hey.com',
+      );
+
+      expect(jsonStr, isNotEmpty);
+      final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
+
+      expect(decoded['app'], 'Workout Planner');
+      expect(decoded['version'], '1.0.0');
+      expect(decoded['account']['userEmail'], 'alex@hey.com');
+      expect(decoded['settings']['preferredUnit'], 'kg');
+      expect(decoded['settings']['loggerView'], 'focus');
+      expect(decoded['settings']['progressionReminderWeeks'], 2);
+      expect(decoded['settings']['coachingTipsEnabled'], isTrue);
+
+      final plans = decoded['plans'] as List<dynamic>;
+      expect(plans.length, 3); // 1 active + 2 other plans
+      expect(plans.first['name'], 'Full Body 3×');
+      expect(plans.first['status'], 'active');
+
+      final sessions = decoded['pastSessions'] as List<dynamic>;
+      expect(sessions.isNotEmpty, isTrue);
+      expect(sessions.first['workoutKey'], 'A');
+    });
+
+    test('generateCsv outputs expected headers and rows per set', () {
+      final pastSessions = SeedData.createSeedPastSessions();
+
+      final csvStr = DataExportService.generateCsv(
+        pastSessions: pastSessions,
+        sessionLogs: [],
+        unit: WeightUnit.kg,
+      );
+
+      final lines = csvStr.trim().split('\n');
+      expect(lines.first, 'date,workout,exercise,set,weight,reps,rir,e1rm');
+      expect(lines.length, greaterThan(10));
+
+      // Check first data row format (from earliest session sep-03)
+      final firstDataRow = lines[1].split(',');
+      expect(firstDataRow.length, 8);
+      expect(firstDataRow[1], 'Workout A'); // workout
+      expect(firstDataRow[2], 'Primary Lift'); // exercise
+      expect(firstDataRow[3], '1'); // set number
+      expect(double.parse(firstDataRow[4]), 100.0); // weight
+      expect(int.parse(firstDataRow[5]), 4); // reps
+      expect(firstDataRow[6], '2'); // rir
+      expect(double.parse(firstDataRow[7]), greaterThan(100.0)); // e1rm
+    });
+  });
+
+  group('Turn 12: PrivacyView & AI Access Widget Tests', () {
+    testWidgets('PrivacyView renders AI access list, scopes, and handles revoke all', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = LocalStorageService(prefs);
+      final viewModel = WorkoutViewModel(storageService: storage);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: PrivacyView(viewModel: viewModel),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Check title and description
+      expect(find.text('PRIVACY'), findsOneWidget);
+      expect(find.text('AI ACCESS'), findsOneWidget);
+      expect(find.text('Claude'), findsOneWidget);
+      expect(find.text('ChatGPT'), findsOneWidget);
+      expect(find.text('Revoke all AI access'), findsOneWidget);
+
+      // Tap Revoke all AI access
+      await tester.tap(find.byKey(const Key('revoke-all-ai-access-btn')));
+      await tester.pumpAndSettle();
+
+      // Action sheet / dialog asks to confirm
+      expect(find.text('REVOKE ALL AI ACCESS'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('revoke-all-confirm-btn')));
+      await tester.pumpAndSettle();
+
+      // Connected AIs should now be empty and section removed
+      expect(viewModel.connectedAis, isEmpty);
+      expect(find.text('Claude'), findsNothing);
+
+      viewModel.dispose();
+    });
+
+    testWidgets('PrivacyView shows offline notice when no remote account connected', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = LocalStorageService(prefs);
+      final viewModel = WorkoutViewModel(storageService: storage);
+
+      await viewModel.deleteRemoteAccountOnly();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: PrivacyView(viewModel: viewModel),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Notice should be present
+      expect(find.textContaining('Offline-only mode'), findsOneWidget);
+      // Delete account should NOT be visible
+      expect(find.text('Delete account'), findsNothing);
+      // Export all data remains visible
+      expect(find.text('Export all data'), findsOneWidget);
+
+      viewModel.dispose();
+    });
+  });
+
+  group('Turn 12: ExportDataSheet Widget Tests', () {
+    testWidgets('ExportDataSheet toggles format between JSON and CSV and copies export', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = LocalStorageService(prefs);
+      final viewModel = WorkoutViewModel(storageService: storage);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: Scaffold(
+            body: ExportDataSheet(viewModel: viewModel),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('EXPORT YOUR DATA'), findsOneWidget);
+      expect(find.text('Plans'), findsOneWidget);
+      expect(find.text('Workout logs'), findsOneWidget);
+      expect(find.text('JSON'), findsOneWidget);
+      expect(find.text('CSV'), findsOneWidget);
+
+      // Tap CSV format
+      await tester.tap(find.byKey(const Key('export-format-csv')));
+      await tester.pumpAndSettle();
+
+      // Tap Export button
+      await tester.tap(find.byKey(const Key('export-action-btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('COPIED · READY TO SHARE'), findsOneWidget);
+
+      viewModel.dispose();
+    });
+  });
+
+  group('Turn 12: Delete Account & 3-Second Hold-to-Confirm Tests', () {
+    testWidgets('DeleteAccountView toggles choice and shows Apple Pro billing note', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = LocalStorageService(prefs);
+      final viewModel = WorkoutViewModel(storageService: storage);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: DeleteAccountView(viewModel: viewModel),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('DELETE ACCOUNT'), findsOneWidget);
+      expect(find.text('Keep my data on this phone'), findsOneWidget);
+      expect(find.text('Erase everything'), findsOneWidget);
+      expect(find.text('Pro is billed by Apple'), findsOneWidget);
+
+      // Select Erase everything
+      await tester.tap(find.byKey(const Key('delete-choice-erase-all')));
+      await tester.pumpAndSettle();
+
+      // Tap continue
+      await tester.tap(find.byKey(const Key('delete-continue-btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('THIS CAN\'T BE UNDONE'), findsOneWidget);
+      expect(find.text('HOLD TO DELETE'), findsWidgets);
+
+      viewModel.dispose();
+    });
+
+    testWidgets('HoldToDeleteButton completes callback on 3 second hold', (tester) async {
+      bool confirmed = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: HoldToDeleteButton(
+                duration: const Duration(seconds: 3),
+                onConfirmed: () => confirmed = true,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('hold-to-delete-gesture'))),
+      );
+
+      // 1.5 seconds in -> not confirmed
+      for (int i = 0; i < 15; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(confirmed, isFalse);
+
+      // 2.0 more seconds -> reaches 3.5s -> confirmed
+      for (int i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(confirmed, isTrue);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('HoldToDeleteButton cancels progress if user releases early', (tester) async {
+      bool confirmed = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: HoldToDeleteButton(
+                duration: const Duration(seconds: 3),
+                onConfirmed: () => confirmed = true,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('hold-to-delete-gesture'))),
+      );
+
+      // Hold for 1 second only
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(confirmed, isFalse);
+    });
+
+    testWidgets('DeleteSuccessView renders feedback and Back to Today button', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = LocalStorageService(prefs);
+      final viewModel = WorkoutViewModel(storageService: storage);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: DeleteSuccessView(
+            viewModel: viewModel,
+            email: 'alex@hey.com',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('ACCOUNT DELETED'), findsOneWidget);
+      expect(find.textContaining('still on this phone'), findsOneWidget);
+      expect(find.text('BACK TO TODAY'), findsOneWidget);
+
+      viewModel.dispose();
+    });
+  });
+}
