@@ -233,6 +233,81 @@ class _ProgressSheetState extends State<ProgressSheet> {
           ),
           const SizedBox(height: 14),
 
+          // Turn 10e: Light lift step warning
+          if (widget.viewModel.coachingTipsEnabled &&
+              DomainCalculations.isPlateStepOverFivePercent(
+                workingWeight: _baseWeight,
+                unit: widget.viewModel.preferredUnit,
+              ) &&
+              _selectedType == ProgressType.weight) ...[
+            const SizedBox(height: 14),
+            Container(
+              key: const Key('light-lift-warning-card'),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.coachingCardBg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.coachingCardBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        'LIGHT LIFT STEP WARNING',
+                        style: AppTypography.mono(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.coachingAmber,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  RichText(
+                    text: TextSpan(
+                      style: AppTypography.body(
+                        fontSize: 13,
+                        color: const Color(0xFFE6DCC4),
+                        height: 1.45,
+                      ),
+                      children: [
+                        TextSpan(
+                          text:
+                              '${widget.viewModel.preferredUnit == WeightUnit.kg ? '2.5 kg' : '5 lb'} plate jump is >5% of working weight ($nowWeightStr $unitLabel). ',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const TextSpan(
+                          text:
+                              'Recommend +1 rep instead or using smaller fractional plates.',
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  InkWell(
+                    key: const Key('switch-to-plus-one-rep-btn'),
+                    onTap: () {
+                      setState(() {
+                        _selectedType = ProgressType.reps;
+                      });
+                    },
+                    child: Text(
+                      'Switch to +1 rep instead ›',
+                      style: AppTypography.mono(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.coachingAmber,
+                      ).copyWith(decoration: TextDecoration.underline),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
           // Explanatory text or warning banner
           if (!isWarning)
             Text(
@@ -267,13 +342,15 @@ class _ProgressSheetState extends State<ProgressSheet> {
                       ),
                     ),
                     TextSpan(
-                      text: 'Fine now and then, but big jumps usually stall sooner and raise injury risk.',
+                      text:
+                          'Fine now and then, but big jumps usually stall sooner and raise injury risk.',
                     ),
                   ],
                 ),
               ),
             ),
           const SizedBox(height: 20),
+
 
           // Primary button: Set new weight
           PillButton(
