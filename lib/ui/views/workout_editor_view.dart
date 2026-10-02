@@ -227,6 +227,7 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
                           physics: const NeverScrollableScrollPhysics(),
                           itemCount: workout.exercises.length,
                           buildDefaultDragHandles: false,
+                          // ignore: deprecated_member_use
                           onReorder: (oldIndex, newIndex) {
                             widget.viewModel.reorderExercises(
                               workout.id,

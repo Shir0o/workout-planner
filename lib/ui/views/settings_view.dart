@@ -8,6 +8,7 @@ import 'connect_ai_view.dart';
 import 'onboarding_view.dart';
 import 'plan_detail_view.dart';
 import 'plans_view.dart';
+import 'privacy_view.dart';
 import 'progress_view.dart';
 
 class SettingsView extends StatelessWidget {
@@ -135,6 +136,21 @@ class SettingsView extends StatelessWidget {
                             MaterialPageRoute(
                               builder: (context) =>
                                   PlanDetailView(viewModel: viewModel),
+                            ),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      _buildNavTile(
+                        title: 'Privacy',
+                        subtitle: 'AI access, export & delete',
+                        subtitleColor: AppColors.textMuted,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  PrivacyView(viewModel: viewModel),
                             ),
                           );
                         },

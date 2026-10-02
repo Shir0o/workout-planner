@@ -490,6 +490,26 @@ class ConnectedAi {
       canWrite: canWrite ?? this.canWrite,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'lastUsed': lastUsed,
+      'canRead': canRead,
+      'canWrite': canWrite,
+    };
+  }
+
+  factory ConnectedAi.fromJson(Map<String, dynamic> json) {
+    return ConnectedAi(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      lastUsed: json['lastUsed'] as String? ?? 'recently',
+      canRead: json['canRead'] as bool? ?? true,
+      canWrite: json['canWrite'] as bool? ?? true,
+    );
+  }
 }
 
 class LoggedSet {
