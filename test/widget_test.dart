@@ -141,33 +141,53 @@ void main() {
       expect(viewModel.currentPlan?.name, 'Full Body 3×');
     });
 
-    test('Turn 9g: Rename workout, reorder exercises, delete exercise and insert', () {
-      final workout = viewModel.currentPlan!.workouts[1]; // Workout B
-      expect(workout.title, 'Workout B');
+    test(
+      'Turn 9g: Rename workout, reorder exercises, delete exercise and insert',
+      () {
+        final workout = viewModel.currentPlan!.workouts[1]; // Workout B
+        expect(workout.title, 'Workout B');
 
-      // Rename
-      viewModel.renameWorkout(workout.id, 'Pull & Shoulders');
-      expect(viewModel.currentPlan!.workouts[1].title, 'Pull & Shoulders');
+        // Rename
+        viewModel.renameWorkout(workout.id, 'Pull & Shoulders');
+        expect(viewModel.currentPlan!.workouts[1].title, 'Pull & Shoulders');
 
-      // Reorder exercises
-      final origFirst = viewModel.currentPlan!.workouts[1].exercises[0].name;
-      final origSecond = viewModel.currentPlan!.workouts[1].exercises[1].name;
-      viewModel.reorderExercises(workout.id, 0, 2);
-      expect(viewModel.currentPlan!.workouts[1].exercises[0].name, origSecond);
-      expect(viewModel.currentPlan!.workouts[1].exercises[1].name, origFirst);
+        // Reorder exercises
+        final origFirst = viewModel.currentPlan!.workouts[1].exercises[0].name;
+        final origSecond = viewModel.currentPlan!.workouts[1].exercises[1].name;
+        viewModel.reorderExercises(workout.id, 0, 2);
+        expect(
+          viewModel.currentPlan!.workouts[1].exercises[0].name,
+          origSecond,
+        );
+        expect(viewModel.currentPlan!.workouts[1].exercises[1].name, origFirst);
 
-      // Delete exercise
-      final exToDelete = viewModel.currentPlan!.workouts[1].exercises.first;
-      final countBefore = viewModel.currentPlan!.workouts[1].exercises.length;
-      viewModel.deleteExercise(workout.id, exToDelete.id);
-      expect(viewModel.currentPlan!.workouts[1].exercises.length, countBefore - 1);
-      expect(viewModel.currentPlan!.workouts[1].exercises.any((e) => e.id == exToDelete.id), isFalse);
+        // Delete exercise
+        final exToDelete = viewModel.currentPlan!.workouts[1].exercises.first;
+        final countBefore = viewModel.currentPlan!.workouts[1].exercises.length;
+        viewModel.deleteExercise(workout.id, exToDelete.id);
+        expect(
+          viewModel.currentPlan!.workouts[1].exercises.length,
+          countBefore - 1,
+        );
+        expect(
+          viewModel.currentPlan!.workouts[1].exercises.any(
+            (e) => e.id == exToDelete.id,
+          ),
+          isFalse,
+        );
 
-      // Insert exercise (Undo delete)
-      viewModel.insertExercise(workout.id, 0, exToDelete);
-      expect(viewModel.currentPlan!.workouts[1].exercises.length, countBefore);
-      expect(viewModel.currentPlan!.workouts[1].exercises.first.id, exToDelete.id);
-    });
+        // Insert exercise (Undo delete)
+        viewModel.insertExercise(workout.id, 0, exToDelete);
+        expect(
+          viewModel.currentPlan!.workouts[1].exercises.length,
+          countBefore,
+        );
+        expect(
+          viewModel.currentPlan!.workouts[1].exercises.first.id,
+          exToDelete.id,
+        );
+      },
+    );
 
     test('Turn 9h: Add exercise to workout with role and defaults', () {
       final workout = viewModel.currentPlan!.workouts.first; // Workout A
@@ -314,7 +334,9 @@ void main() {
         expect(find.text('lb'), findsOneWidget);
 
         // Cycle logger view
-        await tester.ensureVisible(find.byKey(const Key('pref-logger-view-row')));
+        await tester.ensureVisible(
+          find.byKey(const Key('pref-logger-view-row')),
+        );
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('pref-logger-view-row')));
         await tester.pump();
@@ -452,195 +474,213 @@ void main() {
       viewModel.dispose();
     });
 
-    testWidgets('OnboardingView: renders title, units toggle, and handles start suggested plan', (
-      tester,
-    ) async {
-      final viewModel = WorkoutViewModel();
-      viewModel.resetOnboarding();
+    testWidgets(
+      'OnboardingView: renders title, units toggle, and handles start suggested plan',
+      (tester) async {
+        final viewModel = WorkoutViewModel();
+        viewModel.resetOnboarding();
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: OnboardingView(viewModel: viewModel),
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          MaterialApp(home: OnboardingView(viewModel: viewModel)),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('WORKOUT PLANNER'), findsOneWidget);
-      expect(find.textContaining('LOG LIFTS.'), findsOneWidget);
-      expect(find.text('START SUGGESTED PLAN'), findsOneWidget);
-      expect(find.text('CONNECT YOUR AI'), findsOneWidget);
-      expect(find.text('Start blank'), findsOneWidget);
+        expect(find.text('WORKOUT PLANNER'), findsOneWidget);
+        expect(find.textContaining('LOG LIFTS.'), findsOneWidget);
+        expect(find.text('START SUGGESTED PLAN'), findsOneWidget);
+        expect(find.text('CONNECT YOUR AI'), findsOneWidget);
+        expect(find.text('Start blank'), findsOneWidget);
 
-      // Toggle unit to lb
-      await tester.tap(find.byKey(const Key('onboarding-unit-lb')));
-      await tester.pump();
-      expect(viewModel.preferredUnit, WeightUnit.lb);
+        // Toggle unit to lb
+        await tester.tap(find.byKey(const Key('onboarding-unit-lb')));
+        await tester.pump();
+        expect(viewModel.preferredUnit, WeightUnit.lb);
 
-      // Tap Start suggested plan
-      await tester.tap(find.byKey(const Key('onboarding-start-suggested-btn')));
-      await tester.pump();
-      expect(viewModel.isOnboardingComplete, isTrue);
+        // Tap Start suggested plan
+        await tester.tap(
+          find.byKey(const Key('onboarding-start-suggested-btn')),
+        );
+        await tester.pump();
+        expect(viewModel.isOnboardingComplete, isTrue);
 
-      viewModel.dispose();
-    });
+        viewModel.dispose();
+      },
+    );
 
-    testWidgets('PlansView: displays active plan, other plans, and navigates to editor', (
-      tester,
-    ) async {
-      final viewModel = WorkoutViewModel();
+    testWidgets(
+      'PlansView: displays active plan, other plans, and navigates to editor',
+      (tester) async {
+        final viewModel = WorkoutViewModel();
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: PlansView(viewModel: viewModel),
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          MaterialApp(home: PlansView(viewModel: viewModel)),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('PLANS'), findsOneWidget);
-      expect(find.text('FULL BODY 3×'), findsOneWidget);
-      expect(find.text('+ Workout'), findsOneWidget);
-      expect(find.text('Share to AI'), findsOneWidget);
-      expect(find.text('Upper/Lower 4×'), findsOneWidget);
-      expect(find.text('Hotel gym'), findsOneWidget);
+        expect(find.text('PLANS'), findsOneWidget);
+        expect(find.text('FULL BODY 3×'), findsOneWidget);
+        expect(find.text('+ Workout'), findsOneWidget);
+        expect(find.text('Share to AI'), findsOneWidget);
+        expect(find.text('Upper/Lower 4×'), findsOneWidget);
+        expect(find.text('Hotel gym'), findsOneWidget);
 
-      // Add workout
-      final workoutsCount = viewModel.currentPlan!.workouts.length;
-      await tester.tap(find.byKey(const Key('plan-add-workout-btn')));
-      await tester.pump();
-      expect(viewModel.currentPlan!.workouts.length, workoutsCount + 1);
+        // Add workout
+        final workoutsCount = viewModel.currentPlan!.workouts.length;
+        await tester.tap(find.byKey(const Key('plan-add-workout-btn')));
+        await tester.pump();
+        expect(viewModel.currentPlan!.workouts.length, workoutsCount + 1);
 
-      viewModel.dispose();
-    });
+        viewModel.dispose();
+      },
+    );
 
-    testWidgets('WorkoutEditorView: displays exercises, allows rename dialog, and tip dismissal', (
-      tester,
-    ) async {
-      final viewModel = WorkoutViewModel();
-      final workout = viewModel.currentPlan!.workouts[1]; // Workout B
+    testWidgets(
+      'WorkoutEditorView: displays exercises, allows rename dialog, and tip dismissal',
+      (tester) async {
+        final viewModel = WorkoutViewModel();
+        final workout = viewModel.currentPlan!.workouts[1]; // Workout B
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: WorkoutEditorView(viewModel: viewModel, workoutId: workout.id),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('WORKOUT B'), findsOneWidget);
-      expect(find.text('Trap-bar deadlift'), findsOneWidget);
-      expect(find.text('+ ADD EXERCISE'), findsOneWidget);
-
-      // Rename dialog
-      await tester.tap(find.byKey(const Key('workout-editor-rename-row')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('RENAME WORKOUT'), findsOneWidget);
-      await tester.enterText(find.byKey(const Key('rename-workout-input')), 'Workout Beta');
-      await tester.tap(find.byKey(const Key('rename-workout-save-btn')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('WORKOUT BETA'), findsOneWidget);
-
-      viewModel.dispose();
-    });
-
-    testWidgets('AddExerciseBottomSheet: allows entering name, changing role, adjusting steppers, and adding', (
-      tester,
-    ) async {
-      final viewModel = WorkoutViewModel();
-      final workout = viewModel.currentPlan!.workouts.first; // Workout A
-      final initialCount = workout.exercises.length;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Builder(
-              builder: (context) {
-                return ElevatedButton(
-                  onPressed: () {
-                    AddExerciseBottomSheet.show(
-                      context,
-                      viewModel: viewModel,
-                      workoutId: workout.id,
-                      workoutTitle: workout.title,
-                    );
-                  },
-                  child: const Text('Open Sheet'),
-                );
-              },
+        await tester.pumpWidget(
+          MaterialApp(
+            home: WorkoutEditorView(
+              viewModel: viewModel,
+              workoutId: workout.id,
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Open Sheet'));
-      await tester.pumpAndSettle();
+        expect(find.text('WORKOUT B'), findsOneWidget);
+        expect(find.text('Trap-bar deadlift'), findsOneWidget);
+        expect(find.text('+ ADD EXERCISE'), findsOneWidget);
 
-      expect(find.text('NEW EXERCISE'), findsOneWidget);
-      expect(find.text('STR'), findsOneWidget);
-      expect(find.text('HYP'), findsOneWidget);
-      expect(find.text('ROT'), findsOneWidget);
-      expect(find.text('WU'), findsOneWidget);
+        // Rename dialog
+        await tester.tap(find.byKey(const Key('workout-editor-rename-row')));
+        await tester.pumpAndSettle();
 
-      // Tap STR role
-      await tester.tap(find.byKey(const Key('role-selector-STR')));
-      await tester.pump();
-      expect(find.text('3:00'), findsOneWidget);
+        expect(find.text('RENAME WORKOUT'), findsOneWidget);
+        await tester.enterText(
+          find.byKey(const Key('rename-workout-input')),
+          'Workout Beta',
+        );
+        await tester.tap(find.byKey(const Key('rename-workout-save-btn')));
+        await tester.pumpAndSettle();
 
-      // Enter name
-      await tester.enterText(find.byKey(const Key('add-exercise-name-input')), 'Barbell Shrug');
+        expect(find.text('WORKOUT BETA'), findsOneWidget);
 
-      // Tap submit
-      await tester.tap(find.byKey(const Key('add-exercise-submit-btn')));
-      await tester.pumpAndSettle();
+        viewModel.dispose();
+      },
+    );
 
-      expect(viewModel.currentPlan!.workouts.first.exercises.length, initialCount + 1);
-      expect(viewModel.currentPlan!.workouts.first.exercises.last.name, 'Barbell Shrug');
+    testWidgets(
+      'AddExerciseBottomSheet: allows entering name, changing role, adjusting steppers, and adding',
+      (tester) async {
+        final viewModel = WorkoutViewModel();
+        final workout = viewModel.currentPlan!.workouts.first; // Workout A
+        final initialCount = workout.exercises.length;
 
-      viewModel.dispose();
-    });
-
-    testWidgets('ShareToAiSheet: renders prompt, suggestions, and copy action', (
-      tester,
-    ) async {
-      final viewModel = WorkoutViewModel();
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Builder(
-              builder: (context) {
-                return ElevatedButton(
-                  onPressed: () {
-                    ShareToAiSheet.show(context, viewModel: viewModel);
-                  },
-                  child: const Text('Open Share'),
-                );
-              },
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) {
+                  return ElevatedButton(
+                    onPressed: () {
+                      AddExerciseBottomSheet.show(
+                        context,
+                        viewModel: viewModel,
+                        workoutId: workout.id,
+                        workoutTitle: workout.title,
+                      );
+                    },
+                    child: const Text('Open Sheet'),
+                  );
+                },
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Open Share'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Open Sheet'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('SHARE TO AI'), findsOneWidget);
-      expect(find.text('Review progress'), findsOneWidget);
-      expect(find.text('Make it 45 min'), findsOneWidget);
-      expect(find.text('Claude'), findsOneWidget);
-      expect(find.text('OPEN CLAUDE'), findsOneWidget);
+        expect(find.text('NEW EXERCISE'), findsOneWidget);
+        expect(find.text('STR'), findsOneWidget);
+        expect(find.text('HYP'), findsOneWidget);
+        expect(find.text('ROT'), findsOneWidget);
+        expect(find.text('WU'), findsOneWidget);
 
-      // Tap copy
-      await tester.tap(find.byKey(const Key('share-client-Copy')));
-      await tester.pump();
+        // Tap STR role
+        await tester.tap(find.byKey(const Key('role-selector-STR')));
+        await tester.pump();
+        expect(find.text('3:00'), findsOneWidget);
 
-      // Submit
-      await tester.tap(find.byKey(const Key('share-to-ai-action-btn')));
-      await tester.pumpAndSettle();
+        // Enter name
+        await tester.enterText(
+          find.byKey(const Key('add-exercise-name-input')),
+          'Barbell Shrug',
+        );
 
-      viewModel.dispose();
-    });
+        // Tap submit
+        await tester.tap(find.byKey(const Key('add-exercise-submit-btn')));
+        await tester.pumpAndSettle();
+
+        expect(
+          viewModel.currentPlan!.workouts.first.exercises.length,
+          initialCount + 1,
+        );
+        expect(
+          viewModel.currentPlan!.workouts.first.exercises.last.name,
+          'Barbell Shrug',
+        );
+
+        viewModel.dispose();
+      },
+    );
+
+    testWidgets(
+      'ShareToAiSheet: renders prompt, suggestions, and copy action',
+      (tester) async {
+        final viewModel = WorkoutViewModel();
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) {
+                  return ElevatedButton(
+                    onPressed: () {
+                      ShareToAiSheet.show(context, viewModel: viewModel);
+                    },
+                    child: const Text('Open Share'),
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Open Share'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('SHARE TO AI'), findsOneWidget);
+        expect(find.text('Review progress'), findsOneWidget);
+        expect(find.text('Make it 45 min'), findsOneWidget);
+        expect(find.text('Claude'), findsOneWidget);
+        expect(find.text('OPEN CLAUDE'), findsOneWidget);
+
+        // Tap copy
+        await tester.tap(find.byKey(const Key('share-client-Copy')));
+        await tester.pump();
+
+        // Submit
+        await tester.tap(find.byKey(const Key('share-to-ai-action-btn')));
+        await tester.pumpAndSettle();
+
+        viewModel.dispose();
+      },
+    );
   });
 }

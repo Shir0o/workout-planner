@@ -689,16 +689,16 @@ class DomainCalculations {
 
   /// Turn 10d: Check if lifter has skipped deload.
   /// If lifter trains past week 6 without a deload (e.g. currentWeek > 6).
-  static bool isSkippedDeload({
-    required int currentWeek,
-    int deloadWeek = 6,
-  }) {
+  static bool isSkippedDeload({required int currentWeek, int deloadWeek = 6}) {
     return currentWeek > deloadWeek;
   }
 
   /// Turn 10c: Rapid plan change alert / churn warning.
   /// True if 3 or more exercises have changed recently (e.g. within 7 days).
-  static bool isRapidPlanChange({required int changesCount, int threshold = 3}) {
+  static bool isRapidPlanChange({
+    required int changesCount,
+    int threshold = 3,
+  }) {
     return changesCount >= threshold;
   }
 
@@ -756,7 +756,8 @@ class NotificationPreferences {
       restTimerCompletion: restTimerCompletion ?? this.restTimerCompletion,
       quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
       quietHoursStartHour: quietHoursStartHour ?? this.quietHoursStartHour,
-      quietHoursStartMinute: quietHoursStartMinute ?? this.quietHoursStartMinute,
+      quietHoursStartMinute:
+          quietHoursStartMinute ?? this.quietHoursStartMinute,
       quietHoursEndHour: quietHoursEndHour ?? this.quietHoursEndHour,
       quietHoursEndMinute: quietHoursEndMinute ?? this.quietHoursEndMinute,
     );
@@ -816,7 +817,10 @@ extension SubscriptionTierExtension on SubscriptionTier {
     }
   }
 
-  bool get hasProAccess => this == SubscriptionTier.trial || this == SubscriptionTier.pro || this == SubscriptionTier.coach;
+  bool get hasProAccess =>
+      this == SubscriptionTier.trial ||
+      this == SubscriptionTier.pro ||
+      this == SubscriptionTier.coach;
   bool get isCoach => this == SubscriptionTier.coach;
   bool get isFree => this == SubscriptionTier.free;
 }
@@ -902,9 +906,13 @@ class SubscriptionInfo {
         (b) => b.name == json['billingCycle'],
         orElse: () => BillingCycle.yearly,
       ),
-      trialStartDate: json['trialStartDate'] != null ? DateTime.tryParse(json['trialStartDate'] as String) : null,
+      trialStartDate: json['trialStartDate'] != null
+          ? DateTime.tryParse(json['trialStartDate'] as String)
+          : null,
       trialDaysTotal: json['trialDaysTotal'] as int? ?? 7,
-      renewalDate: json['renewalDate'] != null ? DateTime.tryParse(json['renewalDate'] as String) : null,
+      renewalDate: json['renewalDate'] != null
+          ? DateTime.tryParse(json['renewalDate'] as String)
+          : null,
       monthlyPrice: (json['monthlyPrice'] as num?)?.toDouble() ?? 4.99,
       yearlyPrice: (json['yearlyPrice'] as num?)?.toDouble() ?? 29.99,
       coachSeatsTotal: json['coachSeatsTotal'] as int? ?? 20,
@@ -944,7 +952,9 @@ class HeldAiEdit {
       aiName: json['aiName'] as String,
       summary: json['summary'] as String,
       details: json['details'] as String,
-      timestamp: DateTime.tryParse(json['timestamp'] as String? ?? '') ?? DateTime.now(),
+      timestamp:
+          DateTime.tryParse(json['timestamp'] as String? ?? '') ??
+          DateTime.now(),
     );
   }
 }
@@ -962,7 +972,8 @@ class ClientChangeItem {
   final String exerciseName;
   final String beforeText; // "4×4 · 50 kg" or "Bulgarian split squat"
   final String afterText; // "4×4 · 52.5 kg (+5%)" or "Walking lunge 3×10/leg"
-  final String? guardrailTip; // Amber warning/guardrail explanation if applicable
+  final String?
+  guardrailTip; // Amber warning/guardrail explanation if applicable
   final ChangeReviewStatus reviewStatus;
   final String dayLabel; // e.g. "Mon"
 
@@ -1068,8 +1079,11 @@ class CoachClient {
     this.recentLogsSummary = const [],
   });
 
-  bool get hasChangesToReview => changesToReview.any((c) => c.reviewStatus == ChangeReviewStatus.pending);
-  int get pendingChangesCount => changesToReview.where((c) => c.reviewStatus == ChangeReviewStatus.pending).length;
+  bool get hasChangesToReview =>
+      changesToReview.any((c) => c.reviewStatus == ChangeReviewStatus.pending);
+  int get pendingChangesCount => changesToReview
+      .where((c) => c.reviewStatus == ChangeReviewStatus.pending)
+      .length;
 
   CoachClient copyWith({
     String? id,
@@ -1138,14 +1152,16 @@ class CoachClient {
         orElse: () => ClientStatus.active,
       ),
       amberFlag: json['amberFlag'] as String?,
-      changesToReview: (json['changesToReview'] as List<dynamic>?)
+      changesToReview:
+          (json['changesToReview'] as List<dynamic>?)
               ?.map((c) => ClientChangeItem.fromJson(c as Map<String, dynamic>))
               .toList() ??
           const [],
       blockSessionsDone: json['blockSessionsDone'] as int? ?? 10,
       blockSessionsTotal: json['blockSessionsTotal'] as int? ?? 11,
       prsThisWeek: json['prsThisWeek'] as int? ?? 0,
-      recentLogsSummary: (json['recentLogsSummary'] as List<dynamic>?)
+      recentLogsSummary:
+          (json['recentLogsSummary'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
           const [],
@@ -1160,7 +1176,8 @@ class ClientCoachRelationship {
   final String coachInitials;
   final String coachingSinceDate; // e.g. "Sep 2"
   final List<String> recentCoachActions; // e.g. ["Kept your bench +2.5 kg", "Reverted lunge → split squat"]
-  final List<String> appliedCoachChanges; // Changes applied by coach or pending review
+  final List<String>
+  appliedCoachChanges; // Changes applied by coach or pending review
 
   const ClientCoachRelationship({
     this.hasCoach = false,
@@ -1206,15 +1223,16 @@ class ClientCoachRelationship {
       coachName: json['coachName'] as String? ?? 'Alex Kim',
       coachInitials: json['coachInitials'] as String? ?? 'AK',
       coachingSinceDate: json['coachingSinceDate'] as String? ?? 'Sep 2',
-      recentCoachActions: (json['recentCoachActions'] as List<dynamic>?)
+      recentCoachActions:
+          (json['recentCoachActions'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
           const [],
-      appliedCoachChanges: (json['appliedCoachChanges'] as List<dynamic>?)
+      appliedCoachChanges:
+          (json['appliedCoachChanges'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
           const [],
     );
   }
 }
-

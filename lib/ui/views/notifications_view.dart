@@ -236,10 +236,7 @@ class NotificationsView extends StatelessWidget {
             ),
             items: List.generate(24, (i) => i).map((h) {
               final hStr = h.toString().padLeft(2, '0');
-              return DropdownMenuItem<int>(
-                value: h,
-                child: Text('$hStr:00'),
-              );
+              return DropdownMenuItem<int>(value: h, child: Text('$hStr:00'));
             }).toList(),
             onChanged: (val) {
               if (val != null) {
@@ -463,8 +460,7 @@ class NotificationsView extends StatelessWidget {
                         _buildSwitchRow(
                           key: 'switch-quiet-hours',
                           title: 'Quiet hours enabled',
-                          subtitle:
-                              'Hold AI & progress alerts until morning (rest timer exempt)',
+                          subtitle: 'Hold AI & progress alerts until morning (rest timer exempt)',
                           value: prefs.quietHoursEnabled,
                           onChanged: (v) => viewModel.toggleNotificationPref(
                             quietHoursEnabled: v,

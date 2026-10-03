@@ -15,8 +15,10 @@ class DeleteSuccessView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final planCount = (viewModel.currentPlan != null ? 1 : 0) + viewModel.otherPlans.length;
-    final sessionCount = viewModel.pastSessions.length + viewModel.sessionLogs.length;
+    final planCount =
+        (viewModel.currentPlan != null ? 1 : 0) + viewModel.otherPlans.length;
+    final sessionCount =
+        viewModel.pastSessions.length + viewModel.sessionLogs.length;
 
     return Scaffold(
       backgroundColor: AppColors.background,

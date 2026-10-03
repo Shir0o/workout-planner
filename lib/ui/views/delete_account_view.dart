@@ -22,8 +22,10 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
   @override
   Widget build(BuildContext context) {
     final viewModel = widget.viewModel;
-    final planCount = (viewModel.currentPlan != null ? 1 : 0) + viewModel.otherPlans.length;
-    final sessionCount = viewModel.pastSessions.length + viewModel.sessionLogs.length;
+    final planCount =
+        (viewModel.currentPlan != null ? 1 : 0) + viewModel.otherPlans.length;
+    final sessionCount =
+        viewModel.pastSessions.length + viewModel.sessionLogs.length;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -61,7 +63,10 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
                       // Title
                       Text(
                         'DELETE ACCOUNT',
-                        style: AppTypography.display(fontSize: 48, height: 0.95),
+                        style: AppTypography.display(
+                          fontSize: 48,
+                          height: 0.95,
+                        ),
                       ),
                       const SizedBox(height: 10),
 

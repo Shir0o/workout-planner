@@ -156,9 +156,7 @@ class PlanDetailView extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: const Color(0xFF1C2310),
                         borderRadius: BorderRadius.circular(22),
-                        border: Border.all(
-                          color: const Color(0xFF3A4A1C),
-                        ),
+                        border: Border.all(color: const Color(0xFF3A4A1C)),
                       ),
                       alignment: Alignment.center,
                       child: Text(

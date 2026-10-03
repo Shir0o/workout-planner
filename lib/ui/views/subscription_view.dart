@@ -84,20 +84,26 @@ class SubscriptionView extends StatelessWidget {
                       children: [
                         // Billing row
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
                                 'Billing',
-                                style: AppTypography.body(fontSize: 15, fontWeight: FontWeight.w600),
+                                style: AppTypography.body(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               Text(
                                 tier == SubscriptionTier.coach
                                     ? 'Monthly · \$29.99'
                                     : sub.billingCycle == BillingCycle.yearly
-                                        ? 'Yearly · \$29.99'
-                                        : 'Monthly · \$4.99',
+                                    ? 'Yearly · \$29.99'
+                                    : 'Monthly · \$4.99',
                                 style: AppTypography.mono(
                                   fontSize: 13,
                                   color: const Color(0xFFC9CAC1),
@@ -113,24 +119,34 @@ class SubscriptionView extends StatelessWidget {
                           InkWell(
                             key: const Key('subscription-switch-cycle-btn'),
                             onTap: () {
-                              final newCycle = sub.billingCycle == BillingCycle.yearly
+                              final newCycle =
+                                  sub.billingCycle == BillingCycle.yearly
                                   ? BillingCycle.monthly
                                   : BillingCycle.yearly;
                               viewModel.switchBillingCycle(newCycle);
                             },
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
                               child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text(
                                     sub.billingCycle == BillingCycle.yearly
                                         ? 'Switch to monthly'
                                         : 'Switch to yearly (−50%)',
-                                    style: AppTypography.body(fontSize: 15, fontWeight: FontWeight.w600),
+                                    style: AppTypography.body(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                   Text(
-                                    sub.billingCycle == BillingCycle.yearly ? '\$4.99 ›' : '\$29.99 ›',
+                                    sub.billingCycle == BillingCycle.yearly
+                                        ? '\$4.99 ›'
+                                        : '\$29.99 ›',
                                     style: AppTypography.mono(
                                       fontSize: 13,
                                       color: const Color(0xFFC9CAC1),
@@ -140,7 +156,10 @@ class SubscriptionView extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const Divider(color: AppColors.borderLight, height: 1),
+                          const Divider(
+                            color: AppColors.borderLight,
+                            height: 1,
+                          ),
                         ],
 
                         // Manage in App Store button
@@ -152,19 +171,28 @@ class SubscriptionView extends StatelessWidget {
                                 backgroundColor: AppColors.surface2,
                                 content: Text(
                                   'Opening App Store subscriptions…',
-                                  style: AppTypography.mono(fontSize: 12, color: AppColors.primaryLime),
+                                  style: AppTypography.mono(
+                                    fontSize: 12,
+                                    color: AppColors.primaryLime,
+                                  ),
                                 ),
                               ),
                             );
                           },
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
                                   'Manage in App Store',
-                                  style: AppTypography.body(fontSize: 15, fontWeight: FontWeight.w600),
+                                  style: AppTypography.body(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                                 const Text(
                                   '›',
@@ -190,19 +218,28 @@ class SubscriptionView extends StatelessWidget {
                                 backgroundColor: AppColors.surface2,
                                 content: Text(
                                   'Purchases restored',
-                                  style: AppTypography.mono(fontSize: 12, color: AppColors.primaryLime),
+                                  style: AppTypography.mono(
+                                    fontSize: 12,
+                                    color: AppColors.primaryLime,
+                                  ),
                                 ),
                               ),
                             );
                           },
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
                                   'Restore purchases',
-                                  style: AppTypography.body(fontSize: 15, fontWeight: FontWeight.w600),
+                                  style: AppTypography.body(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                                 const Text(
                                   '›',
@@ -242,9 +279,18 @@ class SubscriptionView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildCancelBullet('Keep all logs and plans', positive: true),
-                        _buildCancelBullet('Keep logging, free', positive: true),
-                        _buildCancelBullet('AI can read logs, not edit plans', positive: false),
+                        _buildCancelBullet(
+                          'Keep all logs and plans',
+                          positive: true,
+                        ),
+                        _buildCancelBullet(
+                          'Keep logging, free',
+                          positive: true,
+                        ),
+                        _buildCancelBullet(
+                          'AI can read logs, not edit plans',
+                          positive: false,
+                        ),
                       ],
                     ),
                   ),
@@ -263,7 +309,10 @@ class SubscriptionView extends StatelessWidget {
                               backgroundColor: AppColors.surface2,
                               content: Text(
                                 'Switched to Free tier',
-                                style: AppTypography.mono(fontSize: 12, color: AppColors.textMuted),
+                                style: AppTypography.mono(
+                                  fontSize: 12,
+                                  color: AppColors.textMuted,
+                                ),
                               ),
                             ),
                           );
@@ -274,7 +323,9 @@ class SubscriptionView extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(vertical: 8),
                         child: Text(
-                          tier == SubscriptionTier.free ? 'Upgrade to Pro' : 'Cancel subscription',
+                          tier == SubscriptionTier.free
+                              ? 'Upgrade to Pro'
+                              : 'Cancel subscription',
                           style: AppTypography.body(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -320,7 +371,10 @@ class SubscriptionView extends StatelessWidget {
               ),
               Text(
                 'day $curDay of 7',
-                style: AppTypography.mono(fontSize: 12, color: const Color(0xFFC9CAC1)),
+                style: AppTypography.mono(
+                  fontSize: 12,
+                  color: const Color(0xFFC9CAC1),
+                ),
               ),
             ],
           ),
@@ -335,7 +389,9 @@ class SubscriptionView extends StatelessWidget {
                   height: 6,
                   margin: EdgeInsets.only(right: i < 6 ? 4 : 0),
                   decoration: BoxDecoration(
-                    color: isFilled ? AppColors.primaryLime : AppColors.borderMedium,
+                    color: isFilled
+                        ? AppColors.primaryLime
+                        : AppColors.borderMedium,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
@@ -346,12 +402,21 @@ class SubscriptionView extends StatelessWidget {
 
           RichText(
             text: TextSpan(
-              style: AppTypography.body(fontSize: 13, color: AppColors.textMuted, height: 1.5),
+              style: AppTypography.body(
+                fontSize: 13,
+                color: AppColors.textMuted,
+                height: 1.5,
+              ),
               children: [
                 const TextSpan(text: 'First charge '),
                 TextSpan(
-                  text: sub.billingCycle == BillingCycle.yearly ? '\$29.99 on Oct 8' : '\$4.99 on Oct 8',
-                  style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
+                  text: sub.billingCycle == BillingCycle.yearly
+                      ? '\$29.99 on Oct 8'
+                      : '\$4.99 on Oct 8',
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const TextSpan(text: '. We\'ll remind you 2 days before.'),
               ],
@@ -364,8 +429,12 @@ class SubscriptionView extends StatelessWidget {
 
   // 7e: Subscription · Pro active
   Widget _buildProCard(BuildContext context, SubscriptionInfo sub) {
-    final cycleText = sub.billingCycle == BillingCycle.yearly ? 'Yearly' : 'Monthly';
-    final priceText = sub.billingCycle == BillingCycle.yearly ? '\$29.99' : '\$4.99';
+    final cycleText = sub.billingCycle == BillingCycle.yearly
+        ? 'Yearly'
+        : 'Monthly';
+    final priceText = sub.billingCycle == BillingCycle.yearly
+        ? '\$29.99'
+        : '\$4.99';
 
     return Container(
       key: const Key('subscription-pro-card'),
@@ -470,13 +539,13 @@ class SubscriptionView extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'FREE',
-                    style: AppTypography.display(fontSize: 28),
-                  ),
+                  Text('FREE', style: AppTypography.display(fontSize: 28)),
                   Text(
                     '1 of 1 plans used',
-                    style: AppTypography.mono(fontSize: 12, color: AppColors.textMuted),
+                    style: AppTypography.mono(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ],
               ),
@@ -500,7 +569,9 @@ class SubscriptionView extends StatelessWidget {
             backgroundColor: AppColors.primaryLime,
             foregroundColor: AppColors.textDark,
             minimumSize: const Size.fromHeight(56),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(28),
+            ),
             elevation: 0,
           ),
           onPressed: () {

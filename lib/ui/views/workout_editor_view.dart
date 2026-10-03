@@ -30,7 +30,9 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
       builder: (context) {
         return AlertDialog(
           backgroundColor: AppColors.surface1,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: Text(
             'RENAME WORKOUT',
             style: AppTypography.display(fontSize: 20, height: 1.0),
@@ -39,7 +41,10 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
             key: const Key('rename-workout-input'),
             controller: controller,
             autofocus: true,
-            style: AppTypography.body(fontSize: 16, fontWeight: FontWeight.w600),
+            style: AppTypography.body(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
             decoration: const InputDecoration(
               hintText: 'Workout Title',
               isDense: true,
@@ -50,7 +55,10 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
               onPressed: () => Navigator.pop(context),
               child: Text(
                 'Cancel',
-                style: AppTypography.mono(fontSize: 13, color: AppColors.textMuted),
+                style: AppTypography.mono(
+                  fontSize: 13,
+                  color: AppColors.textMuted,
+                ),
               ),
             ),
             TextButton(
@@ -77,7 +85,11 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
     );
   }
 
-  void _deleteExerciseWithUndo(Workout workout, Exercise exercise, int originalIndex) {
+  void _deleteExerciseWithUndo(
+    Workout workout,
+    Exercise exercise,
+    int originalIndex,
+  ) {
     widget.viewModel.deleteExercise(workout.id, exercise.id);
 
     ScaffoldMessenger.of(context).clearSnackBars();
@@ -93,7 +105,11 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
           label: 'UNDO',
           textColor: AppColors.primaryLime,
           onPressed: () {
-            widget.viewModel.insertExercise(workout.id, originalIndex, exercise);
+            widget.viewModel.insertExercise(
+              workout.id,
+              originalIndex,
+              exercise,
+            );
           },
         ),
         duration: const Duration(seconds: 4),
@@ -131,7 +147,8 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
           );
         }
 
-        final showTip = widget.viewModel.coachingTipsEnabled &&
+        final showTip =
+            widget.viewModel.coachingTipsEnabled &&
             !widget.viewModel.isTipDismissed('str_after_isolation') &&
             !_dismissedTip &&
             _hasStrAfterIsolation(workout.exercises);
@@ -156,7 +173,9 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
                               onTap: () => Navigator.of(context).pop(),
                               borderRadius: BorderRadius.circular(4),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 4,
+                                ),
                                 child: Text(
                                   '← ${plan.name}',
                                   style: AppTypography.mono(
@@ -171,7 +190,9 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
                               onTap: () => Navigator.of(context).pop(),
                               borderRadius: BorderRadius.circular(4),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 4,
+                                ),
                                 child: Text(
                                   'Done',
                                   style: AppTypography.mono(
@@ -261,7 +282,11 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
                                 ),
                               ),
                               onDismissed: (direction) {
-                                _deleteExerciseWithUndo(workout, exercise, index);
+                                _deleteExerciseWithUndo(
+                                  workout,
+                                  exercise,
+                                  index,
+                                );
                               },
                               child: Container(
                                 key: Key('exercise-row-${exercise.id}'),
@@ -271,14 +296,18 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
                                   color: AppColors.surface1,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
-                                padding: const EdgeInsets.symmetric(horizontal: 14),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                ),
                                 child: Row(
                                   children: [
                                     // Reorder handle
                                     ReorderableDragStartListener(
                                       index: index,
                                       child: Container(
-                                        padding: const EdgeInsets.only(right: 12),
+                                        padding: const EdgeInsets.only(
+                                          right: 12,
+                                        ),
                                         child: Text(
                                           '≡',
                                           style: AppTypography.mono(
@@ -302,12 +331,15 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
                                             showModalBottomSheet(
                                               context: context,
                                               isScrollControlled: true,
-                                              backgroundColor: Colors.transparent,
-                                              builder: (context) => EditSetBottomSheet(
-                                                viewModel: widget.viewModel,
-                                                exercise: exercise,
-                                                workoutSet: exercise.sets.first,
-                                              ),
+                                              backgroundColor:
+                                                  Colors.transparent,
+                                              builder: (context) =>
+                                                  EditSetBottomSheet(
+                                                    viewModel: widget.viewModel,
+                                                    exercise: exercise,
+                                                    workoutSet:
+                                                        exercise.sets.first,
+                                                  ),
                                             );
                                           }
                                         },
@@ -349,13 +381,16 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
                             decoration: BoxDecoration(
                               color: const Color(0xFF221D10),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFF4A3D1C)),
+                              border: Border.all(
+                                color: const Color(0xFF4A3D1C),
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(
                                       'TIP',
@@ -372,7 +407,9 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
                                         setState(() {
                                           _dismissedTip = true;
                                         });
-                                        widget.viewModel.dismissTip('str_after_isolation');
+                                        widget.viewModel.dismissTip(
+                                          'str_after_isolation',
+                                        );
                                       },
                                       child: Text(
                                         '✕',

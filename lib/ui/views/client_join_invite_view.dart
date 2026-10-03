@@ -30,7 +30,10 @@ class ClientJoinInviteView extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Text(
                     '✕',
-                    style: AppTypography.mono(fontSize: 16, color: AppColors.textMuted),
+                    style: AppTypography.mono(
+                      fontSize: 16,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ),
               ),
@@ -80,10 +83,27 @@ class ClientJoinInviteView extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    _buildFeatureItem('+ ', 'Pro, free while $coachName coaches you', isBold: true, iconColor: AppColors.primaryLime),
-                    _buildFeatureItem('+ ', 'Starts you on Full Body 3×', isBold: true, iconColor: AppColors.primaryLime),
-                    _buildFeatureItem('◉ ', '$coachName sees your plans and logs, and can edit plans'),
-                    _buildFeatureItem('◉ ', 'You can still change things; $coachName sees and may revert', isLast: true),
+                    _buildFeatureItem(
+                      '+ ',
+                      'Pro, free while $coachName coaches you',
+                      isBold: true,
+                      iconColor: AppColors.primaryLime,
+                    ),
+                    _buildFeatureItem(
+                      '+ ',
+                      'Starts you on Full Body 3×',
+                      isBold: true,
+                      iconColor: AppColors.primaryLime,
+                    ),
+                    _buildFeatureItem(
+                      '◉ ',
+                      '$coachName sees your plans and logs, and can edit plans',
+                    ),
+                    _buildFeatureItem(
+                      '◉ ',
+                      'You can still change things; $coachName sees and may revert',
+                      isLast: true,
+                    ),
                   ],
                 ),
               ),
@@ -101,12 +121,19 @@ class ClientJoinInviteView extends StatelessWidget {
                   children: [
                     Text(
                       'YOUR CURRENT PLAN',
-                      style: AppTypography.mono(fontSize: 10.5, color: AppColors.textMuted),
+                      style: AppTypography.mono(
+                        fontSize: 10.5,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Push/Pull/Legs moves to Plans and stays yours. Logs are kept.',
-                      style: AppTypography.body(fontSize: 14, color: const Color(0xFFC9CAC1), height: 1.4),
+                      style: AppTypography.body(
+                        fontSize: 14,
+                        color: const Color(0xFFC9CAC1),
+                        height: 1.4,
+                      ),
                     ),
                   ],
                 ),
@@ -115,7 +142,11 @@ class ClientJoinInviteView extends StatelessWidget {
 
               Text(
                 'Leave anytime in Settings → Your coach. You keep everything, plus 7 days of Pro.',
-                style: AppTypography.mono(fontSize: 11.5, color: AppColors.textMuted, height: 1.5),
+                style: AppTypography.mono(
+                  fontSize: 11.5,
+                  color: AppColors.textMuted,
+                  height: 1.5,
+                ),
               ),
               const SizedBox(height: 24),
 
@@ -126,7 +157,9 @@ class ClientJoinInviteView extends StatelessWidget {
                   backgroundColor: AppColors.primaryLime,
                   foregroundColor: AppColors.textDark,
                   minimumSize: const Size.fromHeight(60),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30),
+                  ),
                   elevation: 0,
                 ),
                 onPressed: () {
@@ -137,7 +170,10 @@ class ClientJoinInviteView extends StatelessWidget {
                       backgroundColor: AppColors.surface2,
                       content: Text(
                         'Joined $coachName coaching!',
-                        style: AppTypography.mono(fontSize: 12, color: AppColors.primaryLime),
+                        style: AppTypography.mono(
+                          fontSize: 12,
+                          color: AppColors.primaryLime,
+                        ),
                       ),
                     ),
                   );
@@ -161,7 +197,11 @@ class ClientJoinInviteView extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Text(
                       'Not now',
-                      style: AppTypography.body(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFFC9CAC1)),
+                      style: AppTypography.body(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFFC9CAC1),
+                      ),
                     ),
                   ),
                 ),
@@ -173,7 +213,13 @@ class ClientJoinInviteView extends StatelessWidget {
     );
   }
 
-  Widget _buildFeatureItem(String bullet, String text, {bool isBold = false, Color? iconColor, bool isLast = false}) {
+  Widget _buildFeatureItem(
+    String bullet,
+    String text, {
+    bool isBold = false,
+    Color? iconColor,
+    bool isLast = false,
+  }) {
     return Padding(
       padding: EdgeInsets.only(bottom: isLast ? 0 : 10),
       child: Row(

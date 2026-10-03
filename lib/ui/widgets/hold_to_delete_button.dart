@@ -81,10 +81,7 @@ class _HoldToDeleteButtonState extends State<HoldToDeleteButton>
             decoration: BoxDecoration(
               color: AppColors.dangerBg,
               borderRadius: BorderRadius.circular(36),
-              border: Border.all(
-                color: AppColors.dangerRed,
-                width: 1.5,
-              ),
+              border: Border.all(color: AppColors.dangerRed, width: 1.5),
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(34),

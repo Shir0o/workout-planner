@@ -15,7 +15,8 @@ class ClientReviewChangesView extends StatefulWidget {
   });
 
   @override
-  State<ClientReviewChangesView> createState() => _ClientReviewChangesViewState();
+  State<ClientReviewChangesView> createState() =>
+      _ClientReviewChangesViewState();
 }
 
 class _ClientReviewChangesViewState extends State<ClientReviewChangesView> {
@@ -62,14 +63,20 @@ class _ClientReviewChangesViewState extends State<ClientReviewChangesView> {
                         ),
                         Text(
                           'REVIEW CHANGES',
-                          style: AppTypography.mono(fontSize: 11, color: AppColors.textMuted),
+                          style: AppTypography.mono(
+                            fontSize: 11,
+                            color: AppColors.textMuted,
+                          ),
                         ),
                         const SizedBox(height: 4),
 
                         // Title: "2 CHANGES"
                         Text(
                           '${currentClient.pendingChangesCount} CHANGES',
-                          style: AppTypography.display(fontSize: 48, height: 0.95),
+                          style: AppTypography.display(
+                            fontSize: 48,
+                            height: 0.95,
+                          ),
                         ),
                         const SizedBox(height: 8),
 
@@ -93,11 +100,20 @@ class _ClientReviewChangesViewState extends State<ClientReviewChangesView> {
                             alignment: Alignment.center,
                             child: Column(
                               children: [
-                                const Text('✓', style: TextStyle(color: AppColors.primaryLime, fontSize: 28)),
+                                const Text(
+                                  '✓',
+                                  style: TextStyle(
+                                    color: AppColors.primaryLime,
+                                    fontSize: 28,
+                                  ),
+                                ),
                                 const SizedBox(height: 8),
                                 Text(
                                   'All changes reviewed',
-                                  style: AppTypography.body(fontSize: 16, fontWeight: FontWeight.w700),
+                                  style: AppTypography.body(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ],
                             ),
@@ -105,7 +121,11 @@ class _ClientReviewChangesViewState extends State<ClientReviewChangesView> {
                         ] else ...[
                           Column(
                             children: pendingChanges.map((change) {
-                              return _buildChangeCard(context, currentClient, change);
+                              return _buildChangeCard(
+                                context,
+                                currentClient,
+                                change,
+                              );
                             }).toList(),
                           ),
                         ],
@@ -125,13 +145,18 @@ class _ClientReviewChangesViewState extends State<ClientReviewChangesView> {
                         InkWell(
                           key: const Key('client-review-keep-all-btn'),
                           onTap: () {
-                            widget.viewModel.keepAllClientChanges(currentClient.id);
+                            widget.viewModel.keepAllClientChanges(
+                              currentClient.id,
+                            );
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 backgroundColor: AppColors.surface2,
                                 content: Text(
                                   'Kept all client changes',
-                                  style: AppTypography.mono(fontSize: 12, color: AppColors.primaryLime),
+                                  style: AppTypography.mono(
+                                    fontSize: 12,
+                                    color: AppColors.primaryLime,
+                                  ),
                                 ),
                               ),
                             );
@@ -143,7 +168,10 @@ class _ClientReviewChangesViewState extends State<ClientReviewChangesView> {
                             decoration: BoxDecoration(
                               color: AppColors.surface1,
                               borderRadius: BorderRadius.circular(29),
-                              border: Border.all(color: AppColors.borderMedium, width: 1.5),
+                              border: Border.all(
+                                color: AppColors.borderMedium,
+                                width: 1.5,
+                              ),
                             ),
                             alignment: Alignment.center,
                             child: Text(
@@ -159,7 +187,10 @@ class _ClientReviewChangesViewState extends State<ClientReviewChangesView> {
                         const SizedBox(height: 8),
                         Text(
                           'Changes you don\'t touch stay as they are',
-                          style: AppTypography.mono(fontSize: 11, color: AppColors.textMuted),
+                          style: AppTypography.mono(
+                            fontSize: 11,
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       ],
                     ),
@@ -193,11 +224,17 @@ class _ClientReviewChangesViewState extends State<ClientReviewChangesView> {
             children: [
               Text(
                 change.workoutKey.toUpperCase(),
-                style: AppTypography.mono(fontSize: 10.5, color: AppColors.textMuted),
+                style: AppTypography.mono(
+                  fontSize: 10.5,
+                  color: AppColors.textMuted,
+                ),
               ),
               Text(
                 change.dayLabel,
-                style: AppTypography.mono(fontSize: 11, color: AppColors.textMuted),
+                style: AppTypography.mono(
+                  fontSize: 11,
+                  color: AppColors.textMuted,
+                ),
               ),
             ],
           ),
@@ -205,7 +242,10 @@ class _ClientReviewChangesViewState extends State<ClientReviewChangesView> {
 
           Text(
             change.exerciseName,
-            style: AppTypography.body(fontSize: 18, fontWeight: FontWeight.w700),
+            style: AppTypography.body(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 8),
 
@@ -274,7 +314,10 @@ class _ClientReviewChangesViewState extends State<ClientReviewChangesView> {
                         backgroundColor: AppColors.surface2,
                         content: Text(
                           'Reverted ${change.exerciseName}',
-                          style: AppTypography.mono(fontSize: 12, color: AppColors.textPrimary),
+                          style: AppTypography.mono(
+                            fontSize: 12,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
                       ),
                     );
@@ -313,7 +356,10 @@ class _ClientReviewChangesViewState extends State<ClientReviewChangesView> {
                         backgroundColor: AppColors.surface2,
                         content: Text(
                           'Kept change for ${change.exerciseName}',
-                          style: AppTypography.mono(fontSize: 12, color: AppColors.primaryLime),
+                          style: AppTypography.mono(
+                            fontSize: 12,
+                            color: AppColors.primaryLime,
+                          ),
                         ),
                       ),
                     );

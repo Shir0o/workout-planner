@@ -68,21 +68,22 @@ class WorkoutViewModel extends ChangeNotifier {
 
   // Turn 8: Coach Clients & Client-Coach Relationship
   List<CoachClient> _coachClients = [];
-  ClientCoachRelationship _clientCoachRelationship = const ClientCoachRelationship();
+  ClientCoachRelationship _clientCoachRelationship =
+      const ClientCoachRelationship();
 
   // Account & Remote Access (Turn 12)
   bool _hasAccount = true;
   String _userEmail = 'alex@hey.com';
 
   // Turn 11: Notification Preferences
-  NotificationPreferences _notificationPreferences = const NotificationPreferences();
+  NotificationPreferences _notificationPreferences =
+      const NotificationPreferences();
   bool _notificationPermissionGranted = false;
 
   // Turn 10: Dismissed Tips & Guardrails
   final Set<String> _dismissedTipKeys = {};
   bool _showEarlyRestTip = false;
   String? _earlyRestTipMessage;
-
 
   WorkoutViewModel({this.storageService}) {
     if (storageService != null) {
@@ -93,7 +94,9 @@ class WorkoutViewModel extends ChangeNotifier {
       _subscriptionInfo = SubscriptionInfo(
         tier: SubscriptionTier.trial,
         billingCycle: BillingCycle.yearly,
-        trialStartDate: DateTime.now().subtract(const Duration(days: 2)), // Day 3 of 7
+        trialStartDate: DateTime.now().subtract(
+          const Duration(days: 2),
+        ), // Day 3 of 7
         renewalDate: DateTime(2026, 10, 8),
       );
       _coachClients = SeedData.createSeedCoachClients();
@@ -113,8 +116,10 @@ class WorkoutViewModel extends ChangeNotifier {
   HeldAiEdit? get heldAiEdit => _heldAiEdit;
   bool get dismissedTrialEndingTodayCard => _dismissedTrialEndingTodayCard;
   List<CoachClient> get coachClients => _coachClients;
-  int get activeClientSeatCount => _coachClients.where((c) => c.status != ClientStatus.left).length;
-  ClientCoachRelationship get clientCoachRelationship => _clientCoachRelationship;
+  int get activeClientSeatCount =>
+      _coachClients.where((c) => c.status != ClientStatus.left).length;
+  ClientCoachRelationship get clientCoachRelationship =>
+      _clientCoachRelationship;
   List<Plan> get otherPlans => _otherPlans;
   Plan? get currentPlan => _currentPlan;
   int get selectedWorkoutIndex => _selectedWorkoutIndex;
@@ -142,7 +147,8 @@ class WorkoutViewModel extends ChangeNotifier {
   bool get isShortOnTimeMode => _isShortOnTimeMode;
 
   // Turn 11 getters
-  NotificationPreferences get notificationPreferences => _notificationPreferences;
+  NotificationPreferences get notificationPreferences =>
+      _notificationPreferences;
   bool get notificationPermissionGranted => _notificationPermissionGranted;
 
   // Turn 10 getters
@@ -208,7 +214,9 @@ class WorkoutViewModel extends ChangeNotifier {
       return false;
     }
     if (_currentPlan == null) return false;
-    return DomainCalculations.isSkippedDeload(currentWeek: _currentPlan!.currentWeek);
+    return DomainCalculations.isSkippedDeload(
+      currentWeek: _currentPlan!.currentWeek,
+    );
   }
 
   void postponeDeloadToWeekSeven() {
@@ -263,7 +271,6 @@ class WorkoutViewModel extends ChangeNotifier {
     _notificationPermissionGranted = granted;
     notifyListeners();
   }
-
 
   Workout? get selectedWorkout {
     if (_isShortOnTimeMode && _activeShortWorkout != null) {
@@ -408,7 +415,8 @@ class WorkoutViewModel extends ChangeNotifier {
 
   void _loadSeedPlan() {
     _currentPlan = SeedData.createGalpinFullBodyPlan();
-    _isOnboardingComplete = true; // default true for tests/fallback without storage
+    _isOnboardingComplete =
+        true; // default true for tests/fallback without storage
     notifyListeners();
   }
 
@@ -473,7 +481,6 @@ class WorkoutViewModel extends ChangeNotifier {
 
     notifyListeners();
   }
-
 
   Future<void> reloadFromStorage() async {
     if (storageService != null) {
@@ -627,9 +634,7 @@ class WorkoutViewModel extends ChangeNotifier {
     _isWorkoutActive = false;
     _isShortOnTimeMode = false;
     _activeShortWorkout = null;
-    _subscriptionInfo = const SubscriptionInfo(
-      tier: SubscriptionTier.free,
-    );
+    _subscriptionInfo = const SubscriptionInfo(tier: SubscriptionTier.free);
     _heldAiEdit = null;
     _coachClients = [];
     _clientCoachRelationship = const ClientCoachRelationship();
@@ -641,7 +646,10 @@ class WorkoutViewModel extends ChangeNotifier {
   // Turn 7: Business & Subscription Tier Logic
   // ==========================================
 
-  void startFreeTrial({BillingCycle cycle = BillingCycle.yearly, DateTime? trialStartDate}) {
+  void startFreeTrial({
+    BillingCycle cycle = BillingCycle.yearly,
+    DateTime? trialStartDate,
+  }) {
     final start = trialStartDate ?? DateTime.now();
     _subscriptionInfo = _subscriptionInfo.copyWith(
       tier: SubscriptionTier.trial,
@@ -680,9 +688,7 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   void cancelSubscriptionToFree() {
-    _subscriptionInfo = _subscriptionInfo.copyWith(
-      tier: SubscriptionTier.free,
-    );
+    _subscriptionInfo = _subscriptionInfo.copyWith(tier: SubscriptionTier.free);
     // On free tier: held AI edit appears if AI tried to modify
     if (_heldAiEdit == null) {
       _heldAiEdit = SeedData.createSeedHeldAiEdit();
@@ -693,9 +699,7 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   void switchBillingCycle(BillingCycle cycle) {
-    _subscriptionInfo = _subscriptionInfo.copyWith(
-      billingCycle: cycle,
-    );
+    _subscriptionInfo = _subscriptionInfo.copyWith(billingCycle: cycle);
     storageService?.setSubscriptionInfo(_subscriptionInfo);
     notifyListeners();
   }
@@ -743,13 +747,17 @@ class WorkoutViewModel extends ChangeNotifier {
     final updatedChanges = client.changesToReview.map((c) {
       if (c.id == changeId) {
         return c.copyWith(
-          reviewStatus: keep ? ChangeReviewStatus.kept : ChangeReviewStatus.reverted,
+          reviewStatus: keep
+              ? ChangeReviewStatus.kept
+              : ChangeReviewStatus.reverted,
         );
       }
       return c;
     }).toList();
 
-    _coachClients[clientIndex] = client.copyWith(changesToReview: updatedChanges);
+    _coachClients[clientIndex] = client.copyWith(
+      changesToReview: updatedChanges,
+    );
     storageService?.setCoachClients(_coachClients);
     notifyListeners();
   }
@@ -763,7 +771,9 @@ class WorkoutViewModel extends ChangeNotifier {
       return c.copyWith(reviewStatus: ChangeReviewStatus.kept);
     }).toList();
 
-    _coachClients[clientIndex] = client.copyWith(changesToReview: updatedChanges);
+    _coachClients[clientIndex] = client.copyWith(
+      changesToReview: updatedChanges,
+    );
     storageService?.setCoachClients(_coachClients);
     notifyListeners();
   }
@@ -811,10 +821,7 @@ class WorkoutViewModel extends ChangeNotifier {
     _coachClients = _coachClients.map((client) {
       if (clientIds.contains(client.id)) {
         if (!startAfterCurrentBlock) {
-          return client.copyWith(
-            activePlanName: planName,
-            blockCurrentWeek: 1,
-          );
+          return client.copyWith(activePlanName: planName, blockCurrentWeek: 1);
         } else {
           // Queued for next block: keeps current plan until block completes
           return client;
@@ -848,9 +855,7 @@ class WorkoutViewModel extends ChangeNotifier {
       coachName: coachName,
       coachInitials: coachInitials,
       coachingSinceDate: 'today',
-      recentCoachActions: const [
-        'Started you on Full Body 3×',
-      ],
+      recentCoachActions: const ['Started you on Full Body 3×'],
       appliedCoachChanges: const [],
     );
     // Clients get Pro free while coached
@@ -1080,15 +1085,13 @@ class WorkoutViewModel extends ChangeNotifier {
             coachingTipsEnabled &&
             !isTipDismissed('early_rest_tip')) {
           _showEarlyRestTip = true;
-          _earlyRestTipMessage =
-              'Galpin recommendation: 3-5 min rest between heavy strength sets for full ATP recovery';
+          _earlyRestTipMessage = 'Galpin recommendation: 3-5 min rest between heavy strength sets for full ATP recovery';
         }
 
         return ex.copyWith(sets: updatedSets);
       }
       return ex;
     }).toList();
-
 
     _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
     _advanceFocusIndexIfNeeded();
@@ -1218,7 +1221,10 @@ class WorkoutViewModel extends ChangeNotifier {
 
   void reorderExercises(String workoutId, int oldIndex, int newIndex) {
     if (_currentPlan == null) return;
-    final workout = _currentPlan!.workouts.firstWhere((w) => w.id == workoutId, orElse: () => _currentPlan!.workouts.first);
+    final workout = _currentPlan!.workouts.firstWhere(
+      (w) => w.id == workoutId,
+      orElse: () => _currentPlan!.workouts.first,
+    );
     final exercises = List<Exercise>.from(workout.exercises);
     if (oldIndex < 0 || oldIndex >= exercises.length) return;
     if (newIndex > oldIndex) {
@@ -1233,15 +1239,23 @@ class WorkoutViewModel extends ChangeNotifier {
 
   void deleteExercise(String workoutId, String exerciseId) {
     if (_currentPlan == null) return;
-    final workout = _currentPlan!.workouts.firstWhere((w) => w.id == workoutId, orElse: () => _currentPlan!.workouts.first);
-    final updatedExercises = workout.exercises.where((e) => e.id != exerciseId).toList();
+    final workout = _currentPlan!.workouts.firstWhere(
+      (w) => w.id == workoutId,
+      orElse: () => _currentPlan!.workouts.first,
+    );
+    final updatedExercises = workout.exercises
+        .where((e) => e.id != exerciseId)
+        .toList();
     _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
     notifyListeners();
   }
 
   void insertExercise(String workoutId, int index, Exercise exercise) {
     if (_currentPlan == null) return;
-    final workout = _currentPlan!.workouts.firstWhere((w) => w.id == workoutId, orElse: () => _currentPlan!.workouts.first);
+    final workout = _currentPlan!.workouts.firstWhere(
+      (w) => w.id == workoutId,
+      orElse: () => _currentPlan!.workouts.first,
+    );
     final updatedExercises = List<Exercise>.from(workout.exercises);
     if (index >= 0 && index <= updatedExercises.length) {
       updatedExercises.insert(index, exercise);
@@ -1262,7 +1276,10 @@ class WorkoutViewModel extends ChangeNotifier {
     required int restSeconds,
   }) {
     if (_currentPlan == null) return;
-    final workout = _currentPlan!.workouts.firstWhere((w) => w.id == workoutId, orElse: () => _currentPlan!.workouts.first);
+    final workout = _currentPlan!.workouts.firstWhere(
+      (w) => w.id == workoutId,
+      orElse: () => _currentPlan!.workouts.first,
+    );
 
     final exerciseId = 'ex-${DateTime.now().millisecondsSinceEpoch}';
     final restFormatted = formatDuration(restSeconds);
@@ -1289,7 +1306,8 @@ class WorkoutViewModel extends ChangeNotifier {
       weeksInPlan: 1,
     );
 
-    final updatedExercises = List<Exercise>.from(workout.exercises)..add(newExercise);
+    final updatedExercises = List<Exercise>.from(workout.exercises)
+      ..add(newExercise);
     _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
     notifyListeners();
   }
@@ -1297,7 +1315,9 @@ class WorkoutViewModel extends ChangeNotifier {
   // Turn 9f: Add new workout to current plan
   void createNewWorkoutInCurrentPlan() {
     if (_currentPlan == null) return;
-    final nextLetter = String.fromCharCode('A'.codeUnitAt(0) + _currentPlan!.workouts.length);
+    final nextLetter = String.fromCharCode(
+      'A'.codeUnitAt(0) + _currentPlan!.workouts.length,
+    );
     final newWorkout = Workout(
       id: 'workout-${nextLetter.toLowerCase()}-${DateTime.now().millisecondsSinceEpoch}',
       key: nextLetter,
@@ -1306,7 +1326,8 @@ class WorkoutViewModel extends ChangeNotifier {
       estimatedMinutes: 60,
       exercises: [],
     );
-    final updatedWorkouts = List<Workout>.from(_currentPlan!.workouts)..add(newWorkout);
+    final updatedWorkouts = List<Workout>.from(_currentPlan!.workouts)
+      ..add(newWorkout);
     _currentPlan = _currentPlan!.copyWith(workouts: updatedWorkouts);
     storageService?.setActivePlan(_currentPlan!);
     notifyListeners();

@@ -280,8 +280,7 @@ class _ProgressSheetState extends State<ProgressSheet> {
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         const TextSpan(
-                          text:
-                              'Recommend +1 rep instead or using smaller fractional plates.',
+                          text: 'Recommend +1 rep instead or using smaller fractional plates.',
                         ),
                       ],
                     ),
@@ -342,15 +341,13 @@ class _ProgressSheetState extends State<ProgressSheet> {
                       ),
                     ),
                     TextSpan(
-                      text:
-                          'Fine now and then, but big jumps usually stall sooner and raise injury risk.',
+                      text: 'Fine now and then, but big jumps usually stall sooner and raise injury risk.',
                     ),
                   ],
                 ),
               ),
             ),
           const SizedBox(height: 20),
-
 
           // Primary button: Set new weight
           PillButton(

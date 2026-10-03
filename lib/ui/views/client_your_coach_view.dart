@@ -32,7 +32,10 @@ class ClientYourCoachView extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Text(
                         '← Settings',
-                        style: AppTypography.mono(fontSize: 12, color: AppColors.textMuted),
+                        style: AppTypography.mono(
+                          fontSize: 12,
+                          color: AppColors.textMuted,
+                        ),
                       ),
                     ),
                   ),
@@ -78,12 +81,18 @@ class ClientYourCoachView extends StatelessWidget {
                             children: [
                               Text(
                                 rel.coachName,
-                                style: AppTypography.body(fontSize: 18, fontWeight: FontWeight.w700),
+                                style: AppTypography.body(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 'Coaching you since ${rel.coachingSinceDate}',
-                                style: AppTypography.mono(fontSize: 11, color: AppColors.textMuted),
+                                style: AppTypography.mono(
+                                  fontSize: 11,
+                                  color: AppColors.textMuted,
+                                ),
                               ),
                             ],
                           ),
@@ -95,7 +104,10 @@ class ClientYourCoachView extends StatelessWidget {
 
                   // Pro via Coach Pill / Banner
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.primaryLime,
                       borderRadius: BorderRadius.circular(16),
@@ -145,10 +157,27 @@ class ClientYourCoachView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildPermRow('✓', 'See plans, logs, progress', isPermitted: true),
-                        _buildPermRow('✓', 'Edit and assign plans', isPermitted: true),
-                        _buildPermRow('✓', 'Use their AI on your plan', isPermitted: true),
-                        _buildPermRow('—', 'See your private notes or your own AI chats', isPermitted: false, isLast: true),
+                        _buildPermRow(
+                          '✓',
+                          'See plans, logs, progress',
+                          isPermitted: true,
+                        ),
+                        _buildPermRow(
+                          '✓',
+                          'Edit and assign plans',
+                          isPermitted: true,
+                        ),
+                        _buildPermRow(
+                          '✓',
+                          'Use their AI on your plan',
+                          isPermitted: true,
+                        ),
+                        _buildPermRow(
+                          '—',
+                          'See your private notes or your own AI chats',
+                          isPermitted: false,
+                          isLast: true,
+                        ),
                       ],
                     ),
                   ),
@@ -174,36 +203,56 @@ class ClientYourCoachView extends StatelessWidget {
                     child: Column(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 13,
+                          ),
                           decoration: const BoxDecoration(
-                            border: Border(bottom: BorderSide(color: AppColors.borderLight)),
+                            border: Border(
+                              bottom: BorderSide(color: AppColors.borderLight),
+                            ),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
                                 'Kept your bench +2.5 kg',
-                                style: AppTypography.body(fontSize: 14, fontWeight: FontWeight.w600),
+                                style: AppTypography.body(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               Text(
                                 'today',
-                                style: AppTypography.mono(fontSize: 11, color: AppColors.textMuted),
+                                style: AppTypography.mono(
+                                  fontSize: 11,
+                                  color: AppColors.textMuted,
+                                ),
                               ),
                             ],
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 13,
+                          ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
                                 'Reverted lunge → split squat',
-                                style: AppTypography.body(fontSize: 14, fontWeight: FontWeight.w600),
+                                style: AppTypography.body(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               Text(
                                 'today',
-                                style: AppTypography.mono(fontSize: 11, color: AppColors.textMuted),
+                                style: AppTypography.mono(
+                                  fontSize: 11,
+                                  color: AppColors.textMuted,
+                                ),
                               ),
                             ],
                           ),
@@ -242,7 +291,12 @@ class ClientYourCoachView extends StatelessWidget {
     );
   }
 
-  Widget _buildPermRow(String bullet, String text, {required bool isPermitted, bool isLast = false}) {
+  Widget _buildPermRow(
+    String bullet,
+    String text, {
+    required bool isPermitted,
+    bool isLast = false,
+  }) {
     return Padding(
       padding: EdgeInsets.only(bottom: isLast ? 0 : 8),
       child: Row(
@@ -281,12 +335,22 @@ class ClientYourCoachView extends StatelessWidget {
         ),
         content: Text(
           'You will keep all your plans and logs, plus 7 days of Pro. $coachName will lose access.',
-          style: AppTypography.body(fontSize: 14, color: const Color(0xFFC9CAC1), height: 1.45),
+          style: AppTypography.body(
+            fontSize: 14,
+            color: const Color(0xFFC9CAC1),
+            height: 1.45,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('Cancel', style: AppTypography.mono(fontSize: 13, color: AppColors.textMuted)),
+            child: Text(
+              'Cancel',
+              style: AppTypography.mono(
+                fontSize: 13,
+                color: AppColors.textMuted,
+              ),
+            ),
           ),
           TextButton(
             key: const Key('confirm-leave-coach-btn'),
@@ -299,7 +363,10 @@ class ClientYourCoachView extends StatelessWidget {
                   backgroundColor: AppColors.surface2,
                   content: Text(
                     'Left $coachName. Kept all data + 7 days Pro.',
-                    style: AppTypography.mono(fontSize: 12, color: AppColors.primaryLime),
+                    style: AppTypography.mono(
+                      fontSize: 12,
+                      color: AppColors.primaryLime,
+                    ),
                   ),
                 ),
               );

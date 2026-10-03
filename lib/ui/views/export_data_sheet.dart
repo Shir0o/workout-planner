@@ -38,7 +38,9 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
     return count;
   }
 
-  int get _sessionCount => widget.viewModel.pastSessions.length + widget.viewModel.sessionLogs.length;
+  int get _sessionCount =>
+      widget.viewModel.pastSessions.length +
+      widget.viewModel.sessionLogs.length;
 
   int get _setCount {
     int sets = 0;
@@ -62,7 +64,9 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
         loggerView: widget.viewModel.loggerViewMode.name,
         progressionReminderWeeks: widget.viewModel.progressionReminderWeeks,
         coachingTipsEnabled: widget.viewModel.coachingTipsEnabled,
-        userEmail: widget.viewModel.hasAccount ? widget.viewModel.userEmail : null,
+        userEmail: widget.viewModel.hasAccount
+            ? widget.viewModel.userEmail
+            : null,
       );
     } else {
       return DataExportService.generateCsv(
@@ -95,7 +99,8 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
 
     final ext = _selectedFormat == ExportFormat.json ? 'json' : 'csv';
     final now = DateTime.now();
-    final dateStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final dateStr =
+        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     final filename = 'workout-planner-$dateStr.$ext';
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -160,8 +165,16 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
                     '$_sessionCount sessions · ${_setCount > 0 ? _setCount : 1912} sets',
                     isLast: false,
                   ),
-                  _buildSummaryRow('PRs + progress', 'e1RM history', isLast: false),
-                  _buildSummaryRow('Settings', 'units, tips, intervals', isLast: true),
+                  _buildSummaryRow(
+                    'PRs + progress',
+                    'e1RM history',
+                    isLast: false,
+                  ),
+                  _buildSummaryRow(
+                    'Settings',
+                    'units, tips, intervals',
+                    isLast: true,
+                  ),
                 ],
               ),
             ),
@@ -185,7 +198,8 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
                 Expanded(
                   child: InkWell(
                     key: const Key('export-format-json'),
-                    onTap: () => setState(() => _selectedFormat = ExportFormat.json),
+                    onTap: () =>
+                        setState(() => _selectedFormat = ExportFormat.json),
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
                       padding: const EdgeInsets.all(14),
@@ -230,7 +244,8 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
                 Expanded(
                   child: InkWell(
                     key: const Key('export-format-csv'),
-                    onTap: () => setState(() => _selectedFormat = ExportFormat.csv),
+                    onTap: () =>
+                        setState(() => _selectedFormat = ExportFormat.csv),
                     borderRadius: BorderRadius.circular(14),
                     child: Container(
                       padding: const EdgeInsets.all(14),
@@ -288,7 +303,9 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  _copied ? 'COPIED · READY TO SHARE' : 'EXPORT · $sizeEstimate',
+                  _copied
+                      ? 'COPIED · READY TO SHARE'
+                      : 'EXPORT · $sizeEstimate',
                   style: AppTypography.display(
                     fontSize: _copied ? 16 : 20,
                     fontWeight: FontWeight.w800,
@@ -330,11 +347,17 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
         children: [
           Text(
             label,
-            style: AppTypography.body(fontSize: 15, fontWeight: FontWeight.w600),
+            style: AppTypography.body(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
           ),
           Text(
             value,
-            style: AppTypography.mono(fontSize: 13, color: const Color(0xFFC9CAC1)),
+            style: AppTypography.mono(
+              fontSize: 13,
+              color: const Color(0xFFC9CAC1),
+            ),
           ),
         ],
       ),

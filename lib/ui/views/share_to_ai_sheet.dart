@@ -8,11 +8,7 @@ class ShareToAiSheet extends StatefulWidget {
   final WorkoutViewModel viewModel;
   final String? customPrompt;
 
-  const ShareToAiSheet({
-    super.key,
-    required this.viewModel,
-    this.customPrompt,
-  });
+  const ShareToAiSheet({super.key, required this.viewModel, this.customPrompt});
 
   static Future<void> show(
     BuildContext context, {
@@ -23,10 +19,8 @@ class ShareToAiSheet extends StatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => ShareToAiSheet(
-        viewModel: viewModel,
-        customPrompt: customPrompt,
-      ),
+      builder: (context) =>
+          ShareToAiSheet(viewModel: viewModel, customPrompt: customPrompt),
     );
   }
 
@@ -48,7 +42,8 @@ class _ShareToAiSheetState extends State<ShareToAiSheet> {
   @override
   void initState() {
     super.initState();
-    final defaultAsk = widget.customPrompt ??
+    final defaultAsk =
+        widget.customPrompt ??
         'Look at my ${widget.viewModel.currentPlan?.name ?? "Full Body 3×"} plan and my last 6 sessions. What should change for week ${(widget.viewModel.currentPlan?.currentWeek ?? 2) + 1}?';
     _textController = TextEditingController(text: defaultAsk);
   }
@@ -252,7 +247,9 @@ class _ShareToAiSheetState extends State<ShareToAiSheet> {
                   index: 3,
                   name: 'Copy',
                   status: _copied ? 'copied!' : 'clipboard',
-                  statusColor: _copied ? AppColors.primaryLime : AppColors.textMuted,
+                  statusColor: _copied
+                      ? AppColors.primaryLime
+                      : AppColors.textMuted,
                   selectedBg: AppColors.surface2,
                   selectedBorder: AppColors.borderLight,
                 ),
@@ -293,10 +290,10 @@ class _ShareToAiSheetState extends State<ShareToAiSheet> {
                 _selectedOpenIn == 0
                     ? 'OPEN CLAUDE'
                     : _selectedOpenIn == 1
-                        ? 'OPEN CHATGPT'
-                        : _selectedOpenIn == 2
-                            ? 'CONNECT AI FIRST'
-                            : 'COPY QUESTION',
+                    ? 'OPEN CHATGPT'
+                    : _selectedOpenIn == 2
+                    ? 'CONNECT AI FIRST'
+                    : 'COPY QUESTION',
                 style: AppTypography.display(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -348,7 +345,9 @@ class _ShareToAiSheetState extends State<ShareToAiSheet> {
               style: AppTypography.body(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: name == 'Gemini' ? AppColors.textSubtle : AppColors.textPrimary,
+                color: name == 'Gemini'
+                    ? AppColors.textSubtle
+                    : AppColors.textPrimary,
               ),
             ),
             const SizedBox(height: 2),

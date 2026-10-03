@@ -17,7 +17,9 @@ class HoldToConfirmDeleteView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final email = viewModel.userEmail.isNotEmpty ? viewModel.userEmail : 'alex@hey.com';
+    final email = viewModel.userEmail.isNotEmpty
+        ? viewModel.userEmail
+        : 'alex@hey.com';
     final connectedAisList = viewModel.connectedAis.isNotEmpty
         ? viewModel.connectedAis.map((a) => a.name).join(', ')
         : 'Claude, ChatGPT';

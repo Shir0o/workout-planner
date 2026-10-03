@@ -23,10 +23,8 @@ class RemoveClientSheet extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => RemoveClientSheet(
-        viewModel: viewModel,
-        client: client,
-      ),
+      builder: (context) =>
+          RemoveClientSheet(viewModel: viewModel, client: client),
     );
   }
 
@@ -92,8 +90,14 @@ class RemoveClientSheet extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 _buildBullet('Keeps all plans and logs', isPositive: true),
-                _buildBullet('Keeps Pro for 7 more days, then Free', isPositive: true),
-                _buildBullet('Gets a notice. No message from you is sent', isPositive: true),
+                _buildBullet(
+                  'Keeps Pro for 7 more days, then Free',
+                  isPositive: true,
+                ),
+                _buildBullet(
+                  'Gets a notice. No message from you is sent',
+                  isPositive: true,
+                ),
               ],
             ),
           ),
@@ -120,9 +124,18 @@ class RemoveClientSheet extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildBullet('Lose access to their plans and logs', isPositive: false),
-                _buildBullet('Your AI loses access to them too', isPositive: false),
-                _buildBullet('Seat frees up · ${viewModel.coachClients.length - 1} of 20', isPositive: true),
+                _buildBullet(
+                  'Lose access to their plans and logs',
+                  isPositive: false,
+                ),
+                _buildBullet(
+                  'Your AI loses access to them too',
+                  isPositive: false,
+                ),
+                _buildBullet(
+                  'Seat frees up · ${viewModel.coachClients.length - 1} of 20',
+                  isPositive: true,
+                ),
               ],
             ),
           ),
@@ -135,7 +148,9 @@ class RemoveClientSheet extends StatelessWidget {
               backgroundColor: AppColors.textPrimary,
               foregroundColor: AppColors.textDark,
               minimumSize: const Size.fromHeight(58),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(29)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(29),
+              ),
               elevation: 0,
             ),
             onPressed: () {
@@ -147,7 +162,10 @@ class RemoveClientSheet extends StatelessWidget {
                   backgroundColor: AppColors.surface2,
                   content: Text(
                     'Removed $clientName from coaching',
-                    style: AppTypography.mono(fontSize: 12, color: AppColors.textPrimary),
+                    style: AppTypography.mono(
+                      fontSize: 12,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                 ),
               );
@@ -188,7 +206,11 @@ class RemoveClientSheet extends StatelessWidget {
             ),
             child: Text(
               'When a client taps Leave coach they see the same sheet from their side. The coach gets a notice in Clients for 7 days.',
-              style: AppTypography.mono(fontSize: 11, color: AppColors.textMuted, height: 1.5),
+              style: AppTypography.mono(
+                fontSize: 11,
+                color: AppColors.textMuted,
+                height: 1.5,
+              ),
             ),
           ),
         ],

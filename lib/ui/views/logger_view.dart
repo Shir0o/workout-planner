@@ -261,7 +261,9 @@ class LoggerView extends StatelessWidget {
                                     ),
                                     const SizedBox(width: 8),
                                     InkWell(
-                                      key: const Key('dismiss-early-rest-tip-btn'),
+                                      key: const Key(
+                                        'dismiss-early-rest-tip-btn',
+                                      ),
                                       onTap: () =>
                                           viewModel.dismissEarlyRestTip(),
                                       child: const Padding(
@@ -281,7 +283,6 @@ class LoggerView extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 10),
-
 
                       // Switchable view body
                       Expanded(

@@ -512,111 +512,123 @@ void main() {
   });
 
   group('Turn 11: Notification Preferences & UI Tests', () {
-    test('Notification preferences toggles and quiet hours persistence', () async {
-      final initialPrefs = viewModel.notificationPreferences;
-      expect(initialPrefs.newAiPlan, isTrue);
-      expect(initialPrefs.planEditedSummary, isTrue);
-      expect(initialPrefs.timeToProgress, isTrue);
-      expect(initialPrefs.restTimerCompletion, isTrue);
-      expect(initialPrefs.quietHoursEnabled, isTrue);
-      expect(initialPrefs.quietHoursStartHour, 22);
-      expect(initialPrefs.quietHoursEndHour, 7);
-      expect(initialPrefs.quietHoursRangeDisplay, '22:00 to 07:00');
+    test(
+      'Notification preferences toggles and quiet hours persistence',
+      () async {
+        final initialPrefs = viewModel.notificationPreferences;
+        expect(initialPrefs.newAiPlan, isTrue);
+        expect(initialPrefs.planEditedSummary, isTrue);
+        expect(initialPrefs.timeToProgress, isTrue);
+        expect(initialPrefs.restTimerCompletion, isTrue);
+        expect(initialPrefs.quietHoursEnabled, isTrue);
+        expect(initialPrefs.quietHoursStartHour, 22);
+        expect(initialPrefs.quietHoursEndHour, 7);
+        expect(initialPrefs.quietHoursRangeDisplay, '22:00 to 07:00');
 
-      // Toggle newAiPlan off
-      viewModel.toggleNotificationPref(newAiPlan: false);
-      expect(viewModel.notificationPreferences.newAiPlan, isFalse);
-      expect(storageService.getNotificationPreferences().newAiPlan, isFalse);
+        // Toggle newAiPlan off
+        viewModel.toggleNotificationPref(newAiPlan: false);
+        expect(viewModel.notificationPreferences.newAiPlan, isFalse);
+        expect(storageService.getNotificationPreferences().newAiPlan, isFalse);
 
-      // Set quiet hours schedule to 23:00 to 06:00
-      viewModel.setQuietHoursSchedule(
-        startHour: 23,
-        startMinute: 0,
-        endHour: 6,
-        endMinute: 0,
-      );
-      expect(viewModel.notificationPreferences.quietHoursStartHour, 23);
-      expect(viewModel.notificationPreferences.quietHoursEndHour, 6);
-      expect(
-        viewModel.notificationPreferences.quietHoursRangeDisplay,
-        '23:00 to 06:00',
-      );
-      expect(
-        storageService.getNotificationPreferences().quietHoursStartHour,
-        23,
-      );
+        // Set quiet hours schedule to 23:00 to 06:00
+        viewModel.setQuietHoursSchedule(
+          startHour: 23,
+          startMinute: 0,
+          endHour: 6,
+          endMinute: 0,
+        );
+        expect(viewModel.notificationPreferences.quietHoursStartHour, 23);
+        expect(viewModel.notificationPreferences.quietHoursEndHour, 6);
+        expect(
+          viewModel.notificationPreferences.quietHoursRangeDisplay,
+          '23:00 to 06:00',
+        );
+        expect(
+          storageService.getNotificationPreferences().quietHoursStartHour,
+          23,
+        );
 
-      // Test permission simulation
-      expect(viewModel.notificationPermissionGranted, isFalse);
-      viewModel.requestNotificationPermission(granted: true);
-      expect(viewModel.notificationPermissionGranted, isTrue);
-    });
+        // Test permission simulation
+        expect(viewModel.notificationPermissionGranted, isFalse);
+        viewModel.requestNotificationPermission(granted: true);
+        expect(viewModel.notificationPermissionGranted, isTrue);
+      },
+    );
 
-    testWidgets('NotificationsView renders switches, schedule and handles permission simulation', (tester) async {
-      tester.view.physicalSize = const Size(800, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'NotificationsView renders switches, schedule and handles permission simulation',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: NotificationsView(viewModel: viewModel),
-        ),
-      );
+        await tester.pumpWidget(
+          MaterialApp(home: NotificationsView(viewModel: viewModel)),
+        );
 
-      expect(find.text('NOTIFICATIONS'), findsOneWidget);
-      expect(find.text('New AI plan received'), findsOneWidget);
-      expect(find.text('Plan edited summary'), findsOneWidget);
-      expect(find.text('Time to progress alerts'), findsOneWidget);
-      expect(find.text('Rest timer completion'), findsOneWidget);
-      expect(find.text('Quiet hours enabled'), findsOneWidget);
-      expect(find.text('Lock Screen Preview'), findsOneWidget);
+        expect(find.text('NOTIFICATIONS'), findsOneWidget);
+        expect(find.text('New AI plan received'), findsOneWidget);
+        expect(find.text('Plan edited summary'), findsOneWidget);
+        expect(find.text('Time to progress alerts'), findsOneWidget);
+        expect(find.text('Rest timer completion'), findsOneWidget);
+        expect(find.text('Quiet hours enabled'), findsOneWidget);
+        expect(find.text('Lock Screen Preview'), findsOneWidget);
 
-      // Tap simulate permission button
-      await tester.tap(find.byKey(const Key('simulate-permission-btn')));
-      await tester.pumpAndSettle();
+        // Tap simulate permission button
+        await tester.tap(find.byKey(const Key('simulate-permission-btn')));
+        await tester.pumpAndSettle();
 
-      expect(
-        find.text('"Workout Planner" Would Like to Send You Notifications'),
-        findsOneWidget,
-      );
-      expect(find.byKey(const Key('notif-perm-allow-btn')), findsOneWidget);
+        expect(
+          find.text('"Workout Planner" Would Like to Send You Notifications'),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('notif-perm-allow-btn')), findsOneWidget);
 
-      await tester.tap(find.byKey(const Key('notif-perm-allow-btn')));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('notif-perm-allow-btn')));
+        await tester.pumpAndSettle();
 
-      expect(viewModel.notificationPermissionGranted, isTrue);
-      expect(find.text('Allowed · Active'), findsOneWidget);
+        expect(viewModel.notificationPermissionGranted, isTrue);
+        expect(find.text('Allowed · Active'), findsOneWidget);
 
-      // Toggle rest timer switch
-      await tester.tap(find.byKey(const Key('switch-rest-timer')));
-      await tester.pumpAndSettle();
-      expect(viewModel.notificationPreferences.restTimerCompletion, isFalse);
-    });
+        // Toggle rest timer switch
+        await tester.tap(find.byKey(const Key('switch-rest-timer')));
+        await tester.pumpAndSettle();
+        expect(viewModel.notificationPreferences.restTimerCompletion, isFalse);
+      },
+    );
 
-    testWidgets('LockScreenPreviewSheet renders Dynamic Island, Live Activity and GO Alert', (tester) async {
-      tester.view.physicalSize = const Size(800, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() => tester.view.resetPhysicalSize());
+    testWidgets(
+      'LockScreenPreviewSheet renders Dynamic Island, Live Activity and GO Alert',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() => tester.view.resetPhysicalSize());
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: SingleChildScrollView(
-              child: LockScreenPreviewSheet(viewModel: viewModel),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: LockScreenPreviewSheet(viewModel: viewModel),
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('LOCK SCREEN & LIVE ACTIVITY'), findsOneWidget);
-      expect(find.text('Rest 02:45'), findsOneWidget);
-      expect(find.byKey(const Key('lock-screen-live-activity-card')), findsOneWidget);
-      expect(find.text('Back Squat'), findsOneWidget);
-      expect(find.text('Set 3: 100 kg × 4'), findsOneWidget);
-      expect(find.byKey(const Key('rest-timer-go-alert-banner')), findsOneWidget);
-      expect(find.text('REST COMPLETE · READY TO GO'), findsOneWidget);
-      expect(find.text('DONE'), findsOneWidget);
-    });
+        expect(find.text('LOCK SCREEN & LIVE ACTIVITY'), findsOneWidget);
+        expect(find.text('Rest 02:45'), findsOneWidget);
+        expect(
+          find.byKey(const Key('lock-screen-live-activity-card')),
+          findsOneWidget,
+        );
+        expect(find.text('Back Squat'), findsOneWidget);
+        expect(find.text('Set 3: 100 kg × 4'), findsOneWidget);
+        expect(
+          find.byKey(const Key('rest-timer-go-alert-banner')),
+          findsOneWidget,
+        );
+        expect(find.text('REST COMPLETE · READY TO GO'), findsOneWidget);
+        expect(find.text('DONE'), findsOneWidget);
+      },
+    );
   });
 }
-

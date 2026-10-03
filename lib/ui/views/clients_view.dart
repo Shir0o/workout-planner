@@ -10,10 +10,7 @@ import 'invite_client_sheet.dart';
 class ClientsView extends StatefulWidget {
   final WorkoutViewModel viewModel;
 
-  const ClientsView({
-    super.key,
-    required this.viewModel,
-  });
+  const ClientsView({super.key, required this.viewModel});
 
   @override
   State<ClientsView> createState() => _ClientsViewState();
@@ -32,7 +29,9 @@ class _ClientsViewState extends State<ClientsView> {
         const totalSeats = 20;
 
         final reviewCount = clients.where((c) => c.hasChangesToReview).length;
-        final flagsCount = clients.where((c) => c.amberFlag != null && c.amberFlag!.isNotEmpty).length;
+        final flagsCount = clients
+            .where((c) => c.amberFlag != null && c.amberFlag!.isNotEmpty)
+            .length;
 
         List<CoachClient> filteredClients = [];
         if (_activeTab == 'All') {
@@ -50,7 +49,9 @@ class _ClientsViewState extends State<ClientsView> {
         } else if (_activeTab == 'To review') {
           filteredClients = clients.where((c) => c.hasChangesToReview).toList();
         } else if (_activeTab == 'Flags') {
-          filteredClients = clients.where((c) => c.amberFlag != null && c.amberFlag!.isNotEmpty).toList();
+          filteredClients = clients
+              .where((c) => c.amberFlag != null && c.amberFlag!.isNotEmpty)
+              .toList();
         }
 
         return Scaffold(
@@ -84,7 +85,10 @@ class _ClientsViewState extends State<ClientsView> {
                             ),
                           ),
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.surface1,
                               borderRadius: BorderRadius.circular(12),
@@ -121,14 +125,25 @@ class _ClientsViewState extends State<ClientsView> {
 
                 // Filter tabs
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 6.0),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20.0,
+                    vertical: 6.0,
+                  ),
                   child: Row(
                     children: [
                       _buildFilterChip('All', clients.length),
                       const SizedBox(width: 8),
-                      _buildFilterChip('To review', reviewCount, isAlert: reviewCount > 0),
+                      _buildFilterChip(
+                        'To review',
+                        reviewCount,
+                        isAlert: reviewCount > 0,
+                      ),
                       const SizedBox(width: 8),
-                      _buildFilterChip('Flags', flagsCount, isWarning: flagsCount > 0),
+                      _buildFilterChip(
+                        'Flags',
+                        flagsCount,
+                        isWarning: flagsCount > 0,
+                      ),
                     ],
                   ),
                 ),
@@ -180,12 +195,17 @@ class _ClientsViewState extends State<ClientsView> {
                           child: OutlinedButton(
                             key: const Key('clients-assign-plan-btn'),
                             onPressed: () {
-                              AssignPlanMultiClientSheet.show(context, viewModel: widget.viewModel);
+                              AssignPlanMultiClientSheet.show(
+                                context,
+                                viewModel: widget.viewModel,
+                              );
                             },
                             style: OutlinedButton.styleFrom(
                               side: const BorderSide(color: AppColors.surface2),
                               padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                             child: Text(
                               'Assign plan',
@@ -202,13 +222,18 @@ class _ClientsViewState extends State<ClientsView> {
                           child: ElevatedButton(
                             key: const Key('clients-invite-client-btn'),
                             onPressed: () {
-                              InviteClientSheet.show(context, viewModel: widget.viewModel);
+                              InviteClientSheet.show(
+                                context,
+                                viewModel: widget.viewModel,
+                              );
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primaryLime,
                               foregroundColor: AppColors.textDark,
                               padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
                             ),
                             child: Text(
                               'Invite client',
@@ -232,7 +257,12 @@ class _ClientsViewState extends State<ClientsView> {
     );
   }
 
-  Widget _buildFilterChip(String label, int count, {bool isAlert = false, bool isWarning = false}) {
+  Widget _buildFilterChip(
+    String label,
+    int count, {
+    bool isAlert = false,
+    bool isWarning = false,
+  }) {
     final isSelected = _activeTab == label;
 
     Color badgeBg;
@@ -308,10 +338,8 @@ class _ClientsViewState extends State<ClientsView> {
       onTap: () {
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => ClientDetailView(
-              viewModel: widget.viewModel,
-              client: client,
-            ),
+            builder: (_) =>
+                ClientDetailView(viewModel: widget.viewModel, client: client),
           ),
         );
       },
@@ -398,7 +426,9 @@ class _ClientsViewState extends State<ClientsView> {
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
           color: AppColors.coachingAmber.withValues(alpha: 0.2),
-          border: Border.all(color: AppColors.coachingAmber.withValues(alpha: 0.6)),
+          border: Border.all(
+            color: AppColors.coachingAmber.withValues(alpha: 0.6),
+          ),
           borderRadius: BorderRadius.circular(4),
         ),
         child: Text(
@@ -419,10 +449,7 @@ class _ClientsViewState extends State<ClientsView> {
         ),
         child: const Text(
           'Pending',
-          style: TextStyle(
-            color: AppColors.textMuted,
-            fontSize: 10,
-          ),
+          style: TextStyle(color: AppColors.textMuted, fontSize: 10),
         ),
       );
     }
