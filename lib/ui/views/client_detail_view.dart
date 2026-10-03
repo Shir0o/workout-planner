@@ -55,7 +55,13 @@ class ClientDetailView extends StatelessWidget {
                       ),
                       IconButton(
                         key: const Key('client-detail-more-btn'),
-                        icon: const Text('•••', style: TextStyle(color: AppColors.textMuted, fontSize: 18)),
+                        icon: const Text(
+                          '•••',
+                          style: TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 18,
+                          ),
+                        ),
                         onPressed: () {
                           _showMoreOptions(context, currentClient);
                         },
@@ -73,7 +79,10 @@ class ClientDetailView extends StatelessWidget {
 
                   Text(
                     '${currentClient.activePlanName} · week ${currentClient.blockCurrentWeek} of ${currentClient.blockTotalWeeks} · deload in 2 wks',
-                    style: AppTypography.mono(fontSize: 12, color: AppColors.textMuted),
+                    style: AppTypography.mono(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                   const SizedBox(height: 16),
 
@@ -83,7 +92,8 @@ class ClientDetailView extends StatelessWidget {
                       Expanded(
                         child: _buildMetricCard(
                           title: 'THIS BLOCK',
-                          value: '${currentClient.blockSessionsDone}/${currentClient.blockSessionsTotal}',
+                          value:
+                              '${currentClient.blockSessionsDone}/${currentClient.blockSessionsTotal}',
                           subtitle: 'sessions',
                         ),
                       ),
@@ -91,7 +101,9 @@ class ClientDetailView extends StatelessWidget {
                       Expanded(
                         child: _buildMetricCard(
                           title: 'LAST',
-                          value: currentClient.lastTrainedDate.contains('today') ? 'Today' : 'Past',
+                          value: currentClient.lastTrainedDate.contains('today')
+                              ? 'Today'
+                              : 'Past',
                           subtitle: 'Workout B',
                         ),
                       ),
@@ -125,7 +137,10 @@ class ClientDetailView extends StatelessWidget {
                       },
                       borderRadius: BorderRadius.circular(16),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.textPrimary,
                           borderRadius: BorderRadius.circular(16),
@@ -146,7 +161,10 @@ class ClientDetailView extends StatelessWidget {
                                   const SizedBox(height: 2),
                                   Text(
                                     'Already applied · keep or revert',
-                                    style: AppTypography.mono(fontSize: 11, color: AppColors.textDark),
+                                    style: AppTypography.mono(
+                                      fontSize: 11,
+                                      color: AppColors.textDark,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -185,18 +203,31 @@ class ClientDetailView extends StatelessWidget {
                     child: Column(
                       children: currentClient.recentLogsSummary.isNotEmpty
                           ? currentClient.recentLogsSummary.map((log) {
-                              final isLast = log == currentClient.recentLogsSummary.last;
+                              final isLast =
+                                  log == currentClient.recentLogsSummary.last;
                               return Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 13,
+                                ),
                                 decoration: BoxDecoration(
-                                  border: isLast ? null : const Border(bottom: BorderSide(color: AppColors.borderLight)),
+                                  border: isLast
+                                      ? null
+                                      : const Border(
+                                          bottom: BorderSide(
+                                            color: AppColors.borderLight,
+                                          ),
+                                        ),
                                 ),
                                 child: Row(
                                   children: [
                                     Expanded(
                                       child: Text(
                                         log,
-                                        style: AppTypography.body(fontSize: 13, fontWeight: FontWeight.w600),
+                                        style: AppTypography.body(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -208,7 +239,10 @@ class ClientDetailView extends StatelessWidget {
                                 padding: const EdgeInsets.all(16.0),
                                 child: Text(
                                   'No recent logs available',
-                                  style: AppTypography.mono(fontSize: 12, color: AppColors.textMuted),
+                                  style: AppTypography.mono(
+                                    fontSize: 12,
+                                    color: AppColors.textMuted,
+                                  ),
                                 ),
                               ),
                             ],
@@ -225,32 +259,53 @@ class ClientDetailView extends StatelessWidget {
                     child: Column(
                       children: [
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 15,
+                          ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
                                 'Plan · ${currentClient.activePlanName}',
-                                style: AppTypography.body(fontSize: 15, fontWeight: FontWeight.w600),
+                                style: AppTypography.body(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               Text(
                                 'Edit ›',
-                                style: AppTypography.mono(fontSize: 13, color: const Color(0xFFC9CAC1)),
+                                style: AppTypography.mono(
+                                  fontSize: 13,
+                                  color: const Color(0xFFC9CAC1),
+                                ),
                               ),
                             ],
                           ),
                         ),
                         const Divider(color: AppColors.borderLight, height: 1),
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 15,
+                          ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
                                 'Progress & calendar',
-                                style: AppTypography.body(fontSize: 15, fontWeight: FontWeight.w600),
+                                style: AppTypography.body(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                              const Text('›', style: TextStyle(color: AppColors.textSubtle, fontSize: 18)),
+                              const Text(
+                                '›',
+                                style: TextStyle(
+                                  color: AppColors.textSubtle,
+                                  fontSize: 18,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -281,7 +336,10 @@ class ClientDetailView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: AppTypography.mono(fontSize: 10, color: AppColors.textMuted)),
+          Text(
+            title,
+            style: AppTypography.mono(fontSize: 10, color: AppColors.textMuted),
+          ),
           const SizedBox(height: 4),
           Text(
             value,
@@ -291,7 +349,13 @@ class ClientDetailView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Text(subtitle, style: AppTypography.mono(fontSize: 10.5, color: AppColors.textMuted)),
+          Text(
+            subtitle,
+            style: AppTypography.mono(
+              fontSize: 10.5,
+              color: AppColors.textMuted,
+            ),
+          ),
         ],
       ),
     );
@@ -315,11 +379,18 @@ class ClientDetailView extends StatelessWidget {
                 key: const Key('more-option-remove-client'),
                 title: Text(
                   'Remove client',
-                  style: AppTypography.body(fontSize: 16, color: AppColors.textPrimary),
+                  style: AppTypography.body(
+                    fontSize: 16,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
                 onTap: () {
                   Navigator.pop(context);
-                  RemoveClientSheet.show(context, viewModel: viewModel, client: client);
+                  RemoveClientSheet.show(
+                    context,
+                    viewModel: viewModel,
+                    client: client,
+                  );
                 },
               ),
             ],

@@ -93,7 +93,8 @@ class ConnectAiView extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  viewModel.subscriptionTier == SubscriptionTier.coach
+                                  viewModel.subscriptionTier ==
+                                          SubscriptionTier.coach
                                       ? 'mcp.wkp.app/c/alex'
                                       : viewModel.mcpServerUrl,
                                   style: AppTypography.mono(
@@ -106,7 +107,9 @@ class ConnectAiView extends StatelessWidget {
                               InkWell(
                                 key: const Key('copy-server-url-btn'),
                                 onTap: () {
-                                  final urlToCopy = viewModel.subscriptionTier == SubscriptionTier.coach
+                                  final urlToCopy =
+                                      viewModel.subscriptionTier ==
+                                          SubscriptionTier.coach
                                       ? 'https://mcp.wkp.app/c/alex'
                                       : viewModel.mcpServerUrl;
                                   Clipboard.setData(

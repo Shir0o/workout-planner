@@ -169,8 +169,9 @@ class PlansView extends StatelessWidget {
                                     );
                                   },
                                   child: Container(
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 12),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
                                     decoration: BoxDecoration(
                                       border: isLast
                                           ? null

@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:intl/intl.dart';
 
 import '../../domain/models/models.dart';
@@ -20,41 +21,47 @@ class DataExportService {
   }) {
     final allPlans = <Map<String, dynamic>>[];
     if (activePlan != null) {
-      allPlans.add({
-        'status': 'active',
-        ...activePlan.toJson(),
-      });
+      allPlans.add({'status': 'active', ...activePlan.toJson()});
     }
     for (final plan in otherPlans) {
-      allPlans.add({
-        'status': 'saved',
-        ...plan.toJson(),
-      });
+      allPlans.add({'status': 'saved', ...plan.toJson()});
     }
 
-    final allSessions = pastSessions.map((s) => {
-      'id': s.id,
-      'date': s.date.toIso8601String(),
-      'workoutKey': s.workoutKey,
-      'workoutTitle': s.workoutTitle,
-      'durationMinutes': s.durationMinutes,
-      'timeRange': s.timeRange,
-      'totalSets': s.totalSets,
-      'totalVolumeKg': s.totalVolumeKg,
-      'prCount': s.prCount,
-      'exercises': s.exercises.map((e) => {
-        'id': e.id,
-        'name': e.name,
-        'prBadge': e.prBadge,
-        'sets': e.sets.map((set) => {
-          'id': set.id,
-          'weight': set.weight,
-          'reps': set.reps,
-          'customRepsLabel': set.customRepsLabel,
-          'display': set.displayString,
-        }).toList(),
-      }).toList(),
-    }).toList();
+    final allSessions = pastSessions
+        .map(
+          (s) => {
+            'id': s.id,
+            'date': s.date.toIso8601String(),
+            'workoutKey': s.workoutKey,
+            'workoutTitle': s.workoutTitle,
+            'durationMinutes': s.durationMinutes,
+            'timeRange': s.timeRange,
+            'totalSets': s.totalSets,
+            'totalVolumeKg': s.totalVolumeKg,
+            'prCount': s.prCount,
+            'exercises': s.exercises
+                .map(
+                  (e) => {
+                    'id': e.id,
+                    'name': e.name,
+                    'prBadge': e.prBadge,
+                    'sets': e.sets
+                        .map(
+                          (set) => {
+                            'id': set.id,
+                            'weight': set.weight,
+                            'reps': set.reps,
+                            'customRepsLabel': set.customRepsLabel,
+                            'display': set.displayString,
+                          },
+                        )
+                        .toList(),
+                  },
+                )
+                .toList(),
+          },
+        )
+        .toList();
 
     final logs = sessionLogs.map((l) => l.toJson()).toList();
 
@@ -62,9 +69,7 @@ class DataExportService {
       'app': 'Workout Planner',
       'version': '1.0.0',
       'exportedAt': DateTime.now().toIso8601String(),
-      'account': {
-        'userEmail': userEmail ?? 'alex@hey.com',
-      },
+      'account': {'userEmail': userEmail ?? 'alex@hey.com'},
       'settings': {
         'preferredUnit': preferredUnit.label,
         'loggerView': loggerView,
@@ -112,7 +117,9 @@ class DataExportService {
             reps: reps,
           ).toStringAsFixed(1);
 
-          buffer.writeln('$dateStr,$workoutTitle,$exName,$setNum,$weight,$reps,$rir,$e1rm');
+          buffer.writeln(
+            '$dateStr,$workoutTitle,$exName,$setNum,$weight,$reps,$rir,$e1rm',
+          );
         }
       }
     }
@@ -133,7 +140,9 @@ class DataExportService {
           reps: reps,
         ).toStringAsFixed(1);
 
-        buffer.writeln('$dateStr,$workoutTitle,$exName,$setNum,$weight,$reps,$rir,$e1rm');
+        buffer.writeln(
+          '$dateStr,$workoutTitle,$exName,$setNum,$weight,$reps,$rir,$e1rm',
+        );
       }
     }
 

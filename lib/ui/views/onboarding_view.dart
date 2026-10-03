@@ -92,7 +92,9 @@ class OnboardingView extends StatelessWidget {
                                   children: [
                                     GestureDetector(
                                       key: const Key('onboarding-unit-kg'),
-                                      onTap: () => viewModel.setWeightUnit(WeightUnit.kg),
+                                      onTap: () => viewModel.setWeightUnit(
+                                        WeightUnit.kg,
+                                      ),
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 16,
@@ -102,7 +104,9 @@ class OnboardingView extends StatelessWidget {
                                           color: currentUnit == WeightUnit.kg
                                               ? AppColors.textPrimary
                                               : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(9),
+                                          borderRadius: BorderRadius.circular(
+                                            9,
+                                          ),
                                         ),
                                         child: Text(
                                           'kg',
@@ -118,7 +122,9 @@ class OnboardingView extends StatelessWidget {
                                     ),
                                     GestureDetector(
                                       key: const Key('onboarding-unit-lb'),
-                                      onTap: () => viewModel.setWeightUnit(WeightUnit.lb),
+                                      onTap: () => viewModel.setWeightUnit(
+                                        WeightUnit.lb,
+                                      ),
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 16,
@@ -128,7 +134,9 @@ class OnboardingView extends StatelessWidget {
                                           color: currentUnit == WeightUnit.lb
                                               ? AppColors.textPrimary
                                               : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(9),
+                                          borderRadius: BorderRadius.circular(
+                                            9,
+                                          ),
                                         ),
                                         child: Text(
                                           'lb',
@@ -209,7 +217,8 @@ class OnboardingView extends StatelessWidget {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => ConnectAiView(viewModel: viewModel),
+                              builder: (context) =>
+                                  ConnectAiView(viewModel: viewModel),
                             ),
                           );
                         },

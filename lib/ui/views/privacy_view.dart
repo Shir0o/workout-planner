@@ -17,7 +17,9 @@ class PrivacyView extends StatelessWidget {
       builder: (dialogContext) {
         return AlertDialog(
           backgroundColor: AppColors.surface1,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           title: Text(
             'REVOKE ALL AI ACCESS',
             style: AppTypography.display(fontSize: 20, height: 1.0),
@@ -35,7 +37,10 @@ class PrivacyView extends StatelessWidget {
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: Text(
                 'Cancel',
-                style: AppTypography.mono(fontSize: 13, color: AppColors.textMuted),
+                style: AppTypography.mono(
+                  fontSize: 13,
+                  color: AppColors.textMuted,
+                ),
               ),
             ),
             TextButton(

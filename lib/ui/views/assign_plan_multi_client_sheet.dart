@@ -21,10 +21,12 @@ class AssignPlanMultiClientSheet extends StatefulWidget {
   }
 
   @override
-  State<AssignPlanMultiClientSheet> createState() => _AssignPlanMultiClientSheetState();
+  State<AssignPlanMultiClientSheet> createState() =>
+      _AssignPlanMultiClientSheetState();
 }
 
-class _AssignPlanMultiClientSheetState extends State<AssignPlanMultiClientSheet> {
+class _AssignPlanMultiClientSheetState
+    extends State<AssignPlanMultiClientSheet> {
   String _selectedPlan = 'Strength 4×4 · 8 wks';
   final Set<String> _selectedClientIds = {};
   bool _startAfterCurrentBlock = true; // Default true per Turn 8h spec
@@ -80,7 +82,10 @@ class _AssignPlanMultiClientSheetState extends State<AssignPlanMultiClientSheet>
                   padding: const EdgeInsets.all(4.0),
                   child: Text(
                     '✕ Close',
-                    style: AppTypography.mono(fontSize: 12, color: AppColors.textMuted),
+                    style: AppTypography.mono(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ),
               ),
@@ -121,17 +126,29 @@ class _AssignPlanMultiClientSheetState extends State<AssignPlanMultiClientSheet>
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('PLAN', style: AppTypography.mono(fontSize: 10.5, color: AppColors.textMuted)),
+                      Text(
+                        'PLAN',
+                        style: AppTypography.mono(
+                          fontSize: 10.5,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         _selectedPlan,
-                        style: AppTypography.body(fontSize: 16, fontWeight: FontWeight.w700),
+                        style: AppTypography.body(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ],
                   ),
                   Text(
                     'Change ›',
-                    style: AppTypography.mono(fontSize: 13, color: const Color(0xFFC9CAC1)),
+                    style: AppTypography.mono(
+                      fontSize: 13,
+                      color: const Color(0xFFC9CAC1),
+                    ),
                   ),
                 ],
               ),
@@ -164,8 +181,13 @@ class _AssignPlanMultiClientSheetState extends State<AssignPlanMultiClientSheet>
                   });
                 },
                 child: Text(
-                  _selectedClientIds.length == clients.length ? 'Deselect all' : 'Select all',
-                  style: AppTypography.mono(fontSize: 12, color: const Color(0xFFC9CAC1)),
+                  _selectedClientIds.length == clients.length
+                      ? 'Deselect all'
+                      : 'Select all',
+                  style: AppTypography.mono(
+                    fontSize: 12,
+                    color: const Color(0xFFC9CAC1),
+                  ),
                 ),
               ),
             ],
@@ -194,9 +216,16 @@ class _AssignPlanMultiClientSheetState extends State<AssignPlanMultiClientSheet>
                     });
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
-                      border: isLast ? null : const Border(bottom: BorderSide(color: AppColors.borderLight)),
+                      border: isLast
+                          ? null
+                          : const Border(
+                              bottom: BorderSide(color: AppColors.borderLight),
+                            ),
                     ),
                     child: Row(
                       children: [
@@ -204,25 +233,45 @@ class _AssignPlanMultiClientSheetState extends State<AssignPlanMultiClientSheet>
                           width: 22,
                           height: 22,
                           decoration: BoxDecoration(
-                            color: isSelected ? AppColors.primaryLime : Colors.transparent,
+                            color: isSelected
+                                ? AppColors.primaryLime
+                                : Colors.transparent,
                             borderRadius: BorderRadius.circular(7),
-                            border: isSelected ? null : Border.all(color: AppColors.borderMedium, width: 1.5),
+                            border: isSelected
+                                ? null
+                                : Border.all(
+                                    color: AppColors.borderMedium,
+                                    width: 1.5,
+                                  ),
                           ),
                           alignment: Alignment.center,
                           child: isSelected
-                              ? const Text('✓', style: TextStyle(color: AppColors.textDark, fontWeight: FontWeight.w800, fontSize: 13))
+                              ? const Text(
+                                  '✓',
+                                  style: TextStyle(
+                                    color: AppColors.textDark,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 13,
+                                  ),
+                                )
                               : null,
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             c.name,
-                            style: AppTypography.body(fontSize: 15, fontWeight: FontWeight.w600),
+                            style: AppTypography.body(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         Text(
                           'wk ${c.blockCurrentWeek}/${c.blockTotalWeeks}',
-                          style: AppTypography.mono(fontSize: 11, color: AppColors.textMuted),
+                          style: AppTypography.mono(
+                            fontSize: 11,
+                            color: AppColors.textMuted,
+                          ),
                         ),
                       ],
                     ),
@@ -245,12 +294,15 @@ class _AssignPlanMultiClientSheetState extends State<AssignPlanMultiClientSheet>
                 Expanded(
                   child: InkWell(
                     key: const Key('assign-schedule-now-btn'),
-                    onTap: () => setState(() => _startAfterCurrentBlock = false),
+                    onTap: () =>
+                        setState(() => _startAfterCurrentBlock = false),
                     borderRadius: BorderRadius.circular(10),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
-                        color: !_startAfterCurrentBlock ? AppColors.textPrimary : Colors.transparent,
+                        color: !_startAfterCurrentBlock
+                            ? AppColors.textPrimary
+                            : Colors.transparent,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       alignment: Alignment.center,
@@ -259,7 +311,9 @@ class _AssignPlanMultiClientSheetState extends State<AssignPlanMultiClientSheet>
                         style: AppTypography.mono(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: !_startAfterCurrentBlock ? AppColors.textDark : AppColors.textMuted,
+                          color: !_startAfterCurrentBlock
+                              ? AppColors.textDark
+                              : AppColors.textMuted,
                         ),
                       ),
                     ),
@@ -273,7 +327,9 @@ class _AssignPlanMultiClientSheetState extends State<AssignPlanMultiClientSheet>
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
-                        color: _startAfterCurrentBlock ? AppColors.textPrimary : Colors.transparent,
+                        color: _startAfterCurrentBlock
+                            ? AppColors.textPrimary
+                            : Colors.transparent,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       alignment: Alignment.center,
@@ -282,7 +338,9 @@ class _AssignPlanMultiClientSheetState extends State<AssignPlanMultiClientSheet>
                         style: AppTypography.mono(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: _startAfterCurrentBlock ? AppColors.textDark : AppColors.textMuted,
+                          color: _startAfterCurrentBlock
+                              ? AppColors.textDark
+                              : AppColors.textMuted,
                         ),
                       ),
                     ),
@@ -304,7 +362,11 @@ class _AssignPlanMultiClientSheetState extends State<AssignPlanMultiClientSheet>
               ),
               child: Text(
                 'Some clients are mid-block. Switching now cuts their training blocks short; "after current block" queues it.',
-                style: AppTypography.body(fontSize: 12.5, color: AppColors.coachingAmber, height: 1.45),
+                style: AppTypography.body(
+                  fontSize: 12.5,
+                  color: AppColors.coachingAmber,
+                  height: 1.45,
+                ),
               ),
             ),
           const SizedBox(height: 10),
@@ -322,7 +384,9 @@ class _AssignPlanMultiClientSheetState extends State<AssignPlanMultiClientSheet>
               backgroundColor: AppColors.primaryLime,
               foregroundColor: AppColors.textDark,
               minimumSize: const Size.fromHeight(58),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(29)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(29),
+              ),
               elevation: 0,
             ),
             onPressed: () {
@@ -337,7 +401,10 @@ class _AssignPlanMultiClientSheetState extends State<AssignPlanMultiClientSheet>
                   backgroundColor: AppColors.surface2,
                   content: Text(
                     'Assigned $_selectedPlan to ${_selectedClientIds.length} clients',
-                    style: AppTypography.mono(fontSize: 12, color: AppColors.primaryLime),
+                    style: AppTypography.mono(
+                      fontSize: 12,
+                      color: AppColors.primaryLime,
+                    ),
                   ),
                 ),
               );

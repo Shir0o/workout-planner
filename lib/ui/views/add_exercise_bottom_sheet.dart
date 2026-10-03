@@ -262,7 +262,9 @@ class _AddExerciseBottomSheetState extends State<AddExerciseBottomSheet> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 9),
                       decoration: BoxDecoration(
-                        color: isSelected ? AppColors.textPrimary : Colors.transparent,
+                        color: isSelected
+                            ? AppColors.textPrimary
+                            : Colors.transparent,
                         borderRadius: BorderRadius.circular(9),
                       ),
                       alignment: Alignment.center,
@@ -271,7 +273,9 @@ class _AddExerciseBottomSheetState extends State<AddExerciseBottomSheet> {
                         style: AppTypography.mono(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: isSelected ? AppColors.background : AppColors.textMuted,
+                          color: isSelected
+                              ? AppColors.background
+                              : AppColors.textMuted,
                         ),
                       ),
                     ),
@@ -425,7 +429,10 @@ class _AddExerciseBottomSheetState extends State<AddExerciseBottomSheet> {
                 key: minusKey,
                 onTap: onMinus,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   child: Text(
                     '−',
                     style: AppTypography.mono(
@@ -440,7 +447,10 @@ class _AddExerciseBottomSheetState extends State<AddExerciseBottomSheet> {
                 key: plusKey,
                 onTap: onPlus,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   child: Text(
                     '+',
                     style: AppTypography.mono(

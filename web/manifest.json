@@ -1,6 +1,6 @@
 {
-    "name": "workout_planner",
-    "short_name": "workout_planner",
+    "name": "PeakLifting",
+    "short_name": "PeakLifting",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

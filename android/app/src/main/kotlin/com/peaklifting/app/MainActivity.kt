@@ -1,4 +1,4 @@
-package com.workoutplanner.workout_planner
+package com.peaklifting.app
 
 import io.flutter.embedding.android.FlutterActivity
 

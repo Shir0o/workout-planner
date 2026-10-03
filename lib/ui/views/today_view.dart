@@ -209,8 +209,10 @@ class TodayView extends StatelessWidget {
                         ),
 
                         // Turn 7g: Pro trial ending card (2 days left, dismissible)
-                        if (viewModel.subscriptionTier == SubscriptionTier.trial &&
-                            viewModel.subscriptionInfo.trialDaysRemaining <= 2 &&
+                        if (viewModel.subscriptionTier ==
+                                SubscriptionTier.trial &&
+                            viewModel.subscriptionInfo.trialDaysRemaining <=
+                                2 &&
                             !viewModel.dismissedTrialEndingTodayCard) ...[
                           const SizedBox(height: 12),
                           Container(
@@ -219,13 +221,18 @@ class TodayView extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: AppColors.surface1,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppColors.primaryLime.withValues(alpha: 0.5)),
+                              border: Border.all(
+                                color: AppColors.primaryLime.withValues(
+                                  alpha: 0.5,
+                                ),
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Row(
                                       children: [
@@ -250,8 +257,11 @@ class TodayView extends StatelessWidget {
                                       ],
                                     ),
                                     InkWell(
-                                      key: const Key('dismiss-trial-ending-btn'),
-                                      onTap: () => viewModel.dismissTrialEndingTodayCard(),
+                                      key: const Key(
+                                        'dismiss-trial-ending-btn',
+                                      ),
+                                      onTap: () => viewModel
+                                          .dismissTrialEndingTodayCard(),
                                       child: const Icon(
                                         Icons.close,
                                         size: 16,
@@ -275,13 +285,24 @@ class TodayView extends StatelessWidget {
                                     ElevatedButton(
                                       key: const Key('today-keep-pro-btn'),
                                       onPressed: () {
-                                        viewModel.activateProSubscription(cycle: viewModel.subscriptionInfo.billingCycle);
+                                        viewModel.activateProSubscription(
+                                          cycle: viewModel
+                                              .subscriptionInfo
+                                              .billingCycle,
+                                        );
                                       },
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: AppColors.primaryLime,
                                         foregroundColor: AppColors.textDark,
-                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 8,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
                                       ),
                                       child: Text(
                                         'Keep Pro (\$29.99/yr)',
@@ -296,7 +317,10 @@ class TodayView extends StatelessWidget {
                                     TextButton(
                                       key: const Key('today-manage-sub-btn'),
                                       onPressed: () {
-                                        TrialEndingFlowSheet.show(context, viewModel: viewModel);
+                                        TrialEndingFlowSheet.show(
+                                          context,
+                                          viewModel: viewModel,
+                                        );
                                       },
                                       child: Text(
                                         'Manage ›',
@@ -315,7 +339,10 @@ class TodayView extends StatelessWidget {
 
                         // Turn 8g: Coach changes banner on client's Today view (neutral grey card)
                         if (viewModel.clientCoachRelationship.hasCoach &&
-                            viewModel.clientCoachRelationship.recentCoachActions.isNotEmpty) ...[
+                            viewModel
+                                .clientCoachRelationship
+                                .recentCoachActions
+                                .isNotEmpty) ...[
                           const SizedBox(height: 12),
                           Container(
                             key: const Key('today-coach-change-banner'),
@@ -323,7 +350,9 @@ class TodayView extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: AppColors.coachCardBg,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppColors.coachCardBorder),
+                              border: Border.all(
+                                color: AppColors.coachCardBorder,
+                              ),
                             ),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -332,7 +361,9 @@ class TodayView extends StatelessWidget {
                                   radius: 12,
                                   backgroundColor: AppColors.surface3,
                                   child: Text(
-                                    viewModel.clientCoachRelationship.coachInitials,
+                                    viewModel
+                                        .clientCoachRelationship
+                                        .coachInitials,
                                     style: const TextStyle(
                                       color: AppColors.textPrimary,
                                       fontSize: 10,
@@ -343,7 +374,8 @@ class TodayView extends StatelessWidget {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'COACH · ${viewModel.clientCoachRelationship.coachName.toUpperCase()}',
@@ -356,7 +388,10 @@ class TodayView extends StatelessWidget {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        viewModel.clientCoachRelationship.recentCoachActions.first,
+                                        viewModel
+                                            .clientCoachRelationship
+                                            .recentCoachActions
+                                            .first,
                                         style: AppTypography.body(
                                           fontSize: 13,
                                           color: const Color(0xFFE4E5DC),
@@ -372,7 +407,8 @@ class TodayView extends StatelessWidget {
                         ],
 
                         // Turn 7i: Inactive dashed AI card on Today when on Free tier
-                        if (viewModel.subscriptionTier == SubscriptionTier.free &&
+                        if (viewModel.subscriptionTier ==
+                                SubscriptionTier.free &&
                             viewModel.heldAiEdit != null) ...[
                           const SizedBox(height: 12),
                           Container(
@@ -382,7 +418,9 @@ class TodayView extends StatelessWidget {
                               color: AppColors.surface1.withValues(alpha: 0.6),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: AppColors.textSubtle.withValues(alpha: 0.4),
+                                color: AppColors.textSubtle.withValues(
+                                  alpha: 0.4,
+                                ),
                                 style: BorderStyle.solid,
                               ),
                             ),
@@ -390,7 +428,8 @@ class TodayView extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Row(
                                       children: [
@@ -413,7 +452,8 @@ class TodayView extends StatelessWidget {
                                     ),
                                     InkWell(
                                       key: const Key('dismiss-held-ai-btn'),
-                                      onTap: () => viewModel.dismissHeldAiEdit(),
+                                      onTap: () =>
+                                          viewModel.dismissHeldAiEdit(),
                                       child: const Icon(
                                         Icons.close,
                                         size: 16,
@@ -437,13 +477,23 @@ class TodayView extends StatelessWidget {
                                     ElevatedButton(
                                       key: const Key('apply-held-ai-pro-btn'),
                                       onPressed: () {
-                                        PaywallSheet.show(context, viewModel: viewModel);
+                                        PaywallSheet.show(
+                                          context,
+                                          viewModel: viewModel,
+                                        );
                                       },
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: AppColors.surface2,
                                         foregroundColor: AppColors.primaryLime,
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
                                       ),
                                       child: Text(
                                         'Apply with Pro ›',
@@ -592,17 +642,19 @@ class TodayView extends StatelessWidget {
                                   children: [
                                     InkWell(
                                       key: const Key('move-deload-week7-btn'),
-                                      onTap: () => viewModel
-                                          .postponeDeloadToWeekSeven(),
+                                      onTap: () =>
+                                          viewModel.postponeDeloadToWeekSeven(),
                                       child: Text(
                                         'Move deload to week 7',
-                                        style: AppTypography.mono(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.coachingAmber,
-                                        ).copyWith(
-                                          decoration: TextDecoration.underline,
-                                        ),
+                                        style:
+                                            AppTypography.mono(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.coachingAmber,
+                                            ).copyWith(
+                                              decoration:
+                                                  TextDecoration.underline,
+                                            ),
                                       ),
                                     ),
                                   ],
@@ -747,7 +799,6 @@ class TodayView extends StatelessWidget {
                             ),
                           ),
                         ],
-
 
                         const SizedBox(height: 18),
 

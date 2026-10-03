@@ -645,8 +645,7 @@ class SeedData {
             exerciseName: 'Bulgarian split squat',
             beforeText: 'Bulgarian split squat',
             afterText: 'Walking lunge 3×10/leg',
-            guardrailTip:
-                'Swapped in week 4. Galpin suggests keeping lifts 6–12 weeks; a micro-variation (DB, rear foot lower) may be enough.',
+            guardrailTip: 'Swapped in week 4. Galpin suggests keeping lifts 6–12 weeks; a micro-variation (DB, rear foot lower) may be enough.',
             dayLabel: 'Mon',
           ),
         ],
@@ -737,8 +736,7 @@ class SeedData {
     return HeldAiEdit(
       id: 'held-ai-edit-1',
       aiName: 'Claude',
-      summary:
-          'Wants to swap leg curl → Nordic curl and add 1 set of overhead press.',
+      summary: 'Wants to swap leg curl → Nordic curl and add 1 set of overhead press.',
       details: 'AI edits need Pro. You can make this change by hand.',
       timestamp: DateTime.now().subtract(const Duration(minutes: 15)),
     );

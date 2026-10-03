@@ -38,161 +38,176 @@ class TrialEndingFlowSheet extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Drag handle
-          Center(
-            child: Container(
-              width: 40,
-              height: 5,
-              decoration: BoxDecoration(
-                color: AppColors.borderMedium,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              InkWell(
-                key: const Key('trial-expired-close-btn'),
-                onTap: () => Navigator.pop(context),
-                child: Padding(
-                  padding: const EdgeInsets.all(4.0),
-                  child: Text(
-                    '✕ Close',
-                    style: AppTypography.mono(fontSize: 12, color: AppColors.textMuted),
-                  ),
+          children: [
+            // Drag handle
+            Center(
+              child: Container(
+                width: 40,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: AppColors.borderMedium,
+                  borderRadius: BorderRadius.circular(3),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-
-          Text(
-            'YOUR TRIAL\nHAS ENDED',
-            style: AppTypography.display(fontSize: 44, height: 0.95),
-          ),
-          const SizedBox(height: 8),
-
-          Text(
-            'Nothing is deleted. Here\'s what changes on Free.',
-            style: AppTypography.body(
-              fontSize: 14,
-              color: AppColors.textMuted,
-              height: 1.45,
             ),
-          ),
-          const SizedBox(height: 18),
+            const SizedBox(height: 12),
 
-          // Before vs Now Table (7h)
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surface2,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                _buildRow(title: '', before: 'Before', now: 'Now', isHeader: true),
-                _buildRow(title: 'Logs & history', before: '✓', now: '✓'),
-                _buildRow(
-                  title: viewModel.currentPlan?.name ?? 'Full Body 3×',
-                  before: '✓',
-                  now: '✓',
-                ),
-                _buildRow(
-                  title: 'Other plans (${viewModel.otherPlans.length})',
-                  before: '✓',
-                  now: 'read-only',
-                ),
-                _buildRow(
-                  title: 'Claude, Gemini',
-                  before: '✓',
-                  now: 'read-only',
-                  isLast: true,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-
-          // Active plan selector indicator
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: AppColors.surface2,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Active plan on Free',
-                  style: AppTypography.body(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-                Text(
-                  '${viewModel.currentPlan?.name ?? "Full Body 3×"} ›',
-                  style: AppTypography.mono(
-                    fontSize: 13,
-                    color: const Color(0xFFC9CAC1),
+                InkWell(
+                  key: const Key('trial-expired-close-btn'),
+                  onTap: () => Navigator.pop(context),
+                  child: Padding(
+                    padding: const EdgeInsets.all(4.0),
+                    child: Text(
+                      '✕ Close',
+                      style: AppTypography.mono(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 20),
+            const SizedBox(height: 8),
 
-          // Action 1: Get Pro
-          ElevatedButton(
-            key: const Key('trial-expired-get-pro-btn'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryLime,
-              foregroundColor: AppColors.textDark,
-              minimumSize: const Size.fromHeight(58),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(29)),
-              elevation: 0,
+            Text(
+              'YOUR TRIAL\nHAS ENDED',
+              style: AppTypography.display(fontSize: 44, height: 0.95),
             ),
-            onPressed: () {
-              Navigator.pop(context);
-              PaywallSheet.show(context, viewModel: viewModel);
-            },
-            child: Text(
-              'GET PRO · \$29.99/YR',
-              style: AppTypography.display(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: AppColors.textDark,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
+            const SizedBox(height: 8),
 
-          // Action 2: Continue on Free
-          ElevatedButton(
-            key: const Key('trial-expired-continue-free-btn'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.surface2,
-              foregroundColor: const Color(0xFFC9CAC1),
-              minimumSize: const Size.fromHeight(52),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-              elevation: 0,
-            ),
-            onPressed: () {
-              viewModel.cancelSubscriptionToFree();
-              Navigator.pop(context);
-            },
-            child: Text(
-              'Continue on Free',
+            Text(
+              'Nothing is deleted. Here\'s what changes on Free.',
               style: AppTypography.body(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFFC9CAC1),
+                fontSize: 14,
+                color: AppColors.textMuted,
+                height: 1.45,
               ),
             ),
-          ),
-        ],
-      ),
+            const SizedBox(height: 18),
+
+            // Before vs Now Table (7h)
+            Container(
+              decoration: BoxDecoration(
+                color: AppColors.surface2,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                children: [
+                  _buildRow(
+                    title: '',
+                    before: 'Before',
+                    now: 'Now',
+                    isHeader: true,
+                  ),
+                  _buildRow(title: 'Logs & history', before: '✓', now: '✓'),
+                  _buildRow(
+                    title: viewModel.currentPlan?.name ?? 'Full Body 3×',
+                    before: '✓',
+                    now: '✓',
+                  ),
+                  _buildRow(
+                    title: 'Other plans (${viewModel.otherPlans.length})',
+                    before: '✓',
+                    now: 'read-only',
+                  ),
+                  _buildRow(
+                    title: 'Claude, Gemini',
+                    before: '✓',
+                    now: 'read-only',
+                    isLast: true,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // Active plan selector indicator
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppColors.surface2,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Active plan on Free',
+                    style: AppTypography.body(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    '${viewModel.currentPlan?.name ?? "Full Body 3×"} ›',
+                    style: AppTypography.mono(
+                      fontSize: 13,
+                      color: const Color(0xFFC9CAC1),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // Action 1: Get Pro
+            ElevatedButton(
+              key: const Key('trial-expired-get-pro-btn'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryLime,
+                foregroundColor: AppColors.textDark,
+                minimumSize: const Size.fromHeight(58),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(29),
+                ),
+                elevation: 0,
+              ),
+              onPressed: () {
+                Navigator.pop(context);
+                PaywallSheet.show(context, viewModel: viewModel);
+              },
+              child: Text(
+                'GET PRO · \$29.99/YR',
+                style: AppTypography.display(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textDark,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            // Action 2: Continue on Free
+            ElevatedButton(
+              key: const Key('trial-expired-continue-free-btn'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.surface2,
+                foregroundColor: const Color(0xFFC9CAC1),
+                minimumSize: const Size.fromHeight(52),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(26),
+                ),
+                elevation: 0,
+              ),
+              onPressed: () {
+                viewModel.cancelSubscriptionToFree();
+                Navigator.pop(context);
+              },
+              child: Text(
+                'Continue on Free',
+                style: AppTypography.body(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFFC9CAC1),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -207,7 +222,9 @@ class TrialEndingFlowSheet extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        border: isLast ? null : const Border(bottom: BorderSide(color: AppColors.borderLight)),
+        border: isLast
+            ? null
+            : const Border(bottom: BorderSide(color: AppColors.borderLight)),
       ),
       child: Row(
         children: [
@@ -215,8 +232,14 @@ class TrialEndingFlowSheet extends StatelessWidget {
             child: Text(
               title,
               style: isHeader
-                  ? AppTypography.mono(fontSize: 10.5, color: AppColors.textMuted)
-                  : AppTypography.body(fontSize: 13, fontWeight: FontWeight.w600),
+                  ? AppTypography.mono(
+                      fontSize: 10.5,
+                      color: AppColors.textMuted,
+                    )
+                  : AppTypography.body(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
             ),
           ),
           SizedBox(
@@ -226,7 +249,9 @@ class TrialEndingFlowSheet extends StatelessWidget {
               textAlign: TextAlign.center,
               style: AppTypography.mono(
                 fontSize: 11,
-                color: before == '✓' ? AppColors.primaryLime : AppColors.textMuted,
+                color: before == '✓'
+                    ? AppColors.primaryLime
+                    : AppColors.textMuted,
               ),
             ),
           ),
