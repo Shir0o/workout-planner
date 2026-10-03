@@ -4,13 +4,17 @@ import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
 import 'calendar_view.dart';
+import 'clients_view.dart';
+import 'client_your_coach_view.dart';
 import 'connect_ai_view.dart';
 import 'notifications_view.dart';
 import 'onboarding_view.dart';
+import 'paywall_sheet.dart';
 import 'plan_detail_view.dart';
 import 'plans_view.dart';
 import 'privacy_view.dart';
 import 'progress_view.dart';
+import 'subscription_view.dart';
 
 class SettingsView extends StatelessWidget {
   final WorkoutViewModel viewModel;
@@ -68,17 +72,85 @@ class SettingsView extends StatelessWidget {
                   Column(
                     children: [
                       _buildNavTile(
-                        title: 'Connect AI',
-                        subtitle: '$connectedCount connected',
-                        subtitleColor: AppColors.primaryLime,
+                        title: 'Subscription',
+                        subtitle: viewModel.subscriptionTier == SubscriptionTier.free
+                            ? 'Free · Upgrade to Pro'
+                            : viewModel.subscriptionTier == SubscriptionTier.trial
+                                ? 'Pro trial active · ${viewModel.subscriptionInfo.trialDaysRemaining}d left'
+                                : viewModel.subscriptionTier == SubscriptionTier.coach
+                                    ? 'Coach · ${viewModel.activeClientSeatCount}/20 seats'
+                                    : 'Pro active · \$${viewModel.subscriptionInfo.billingCycle == BillingCycle.yearly ? "29.99/yr" : "4.99/mo"}',
+                        subtitleColor: viewModel.subscriptionTier == SubscriptionTier.free
+                            ? AppColors.textMuted
+                            : AppColors.primaryLime,
                         onTap: () {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
                               builder: (context) =>
-                                  ConnectAiView(viewModel: viewModel),
+                                  SubscriptionView(viewModel: viewModel),
                             ),
                           );
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      if (viewModel.subscriptionTier == SubscriptionTier.coach ||
+                          viewModel.coachClients.isNotEmpty) ...[
+                        _buildNavTile(
+                          title: 'Clients',
+                          subtitle: '${viewModel.activeClientSeatCount} of 20 seats · ${viewModel.coachClients.where((c) => c.hasChangesToReview).length} to review',
+                          subtitleColor: viewModel.coachClients.any((c) => c.hasChangesToReview)
+                              ? Colors.white
+                              : AppColors.textMuted,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    ClientsView(viewModel: viewModel),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      if (viewModel.clientCoachRelationship.hasCoach) ...[
+                        _buildNavTile(
+                          title: 'Your coach',
+                          subtitle: '${viewModel.clientCoachRelationship.coachName} · Pro included',
+                          subtitleColor: AppColors.primaryLime,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    ClientYourCoachView(viewModel: viewModel),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      _buildNavTile(
+                        title: 'Connect AI',
+                        subtitle: viewModel.subscriptionTier == SubscriptionTier.free
+                            ? 'Pro required'
+                            : '$connectedCount connected',
+                        subtitleColor: viewModel.subscriptionTier == SubscriptionTier.free
+                            ? AppColors.textMuted
+                            : AppColors.primaryLime,
+                        onTap: () {
+                          if (viewModel.subscriptionTier == SubscriptionTier.free) {
+                            PaywallSheet.show(context, viewModel: viewModel);
+                          } else {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    ConnectAiView(viewModel: viewModel),
+                              ),
+                            );
+                          }
                         },
                       ),
                       const SizedBox(height: 8),

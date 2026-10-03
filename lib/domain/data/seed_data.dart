@@ -606,4 +606,141 @@ class SeedData {
       ],
     );
   }
+
+  // Turn 8: Seed Coach Clients (from Turn 8a / 8b)
+  static List<CoachClient> createSeedCoachClients() {
+    return [
+      CoachClient(
+        id: 'client-maya-ruiz',
+        name: 'Maya Ruiz',
+        initials: 'MR',
+        activePlanName: 'Full Body 3×',
+        blockCurrentWeek: 4,
+        blockTotalWeeks: 12,
+        lastTrainedDate: 'today',
+        status: ClientStatus.active,
+        blockSessionsDone: 10,
+        blockSessionsTotal: 11,
+        prsThisWeek: 2,
+        recentLogsSummary: const [
+          'Today · B · Deadlift 125×4 PR · 14/14',
+          'Mon · A · Squat 90×4 PR · 14/14',
+          'Fri · C · short on time · 7/15',
+          'Wed · B · Press 40×4 · 14/14',
+        ],
+        changesToReview: [
+          const ClientChangeItem(
+            id: 'c1',
+            workoutKey: 'Workout A · weight',
+            changeType: 'weight',
+            exerciseName: 'Bench press',
+            beforeText: '4×4 · 50 kg',
+            afterText: '4×4 · 52.5 kg (+5%)',
+            dayLabel: 'Mon',
+          ),
+          const ClientChangeItem(
+            id: 'c2',
+            workoutKey: 'Workout A · swap',
+            changeType: 'swap',
+            exerciseName: 'Bulgarian split squat',
+            beforeText: 'Bulgarian split squat',
+            afterText: 'Walking lunge 3×10/leg',
+            guardrailTip:
+                'Swapped in week 4. Galpin suggests keeping lifts 6–12 weeks; a micro-variation (DB, rear foot lower) may be enough.',
+            dayLabel: 'Mon',
+          ),
+        ],
+      ),
+      const CoachClient(
+        id: 'client-jonas-ott',
+        name: 'Jonas Ott',
+        initials: 'JO',
+        activePlanName: 'Upper/Lower',
+        blockCurrentWeek: 9,
+        blockTotalWeeks: 12,
+        lastTrainedDate: '8 days ago',
+        status: ClientStatus.active,
+        amberFlag: '3 missed',
+        blockSessionsDone: 24,
+        blockSessionsTotal: 36,
+        prsThisWeek: 0,
+      ),
+      const CoachClient(
+        id: 'client-priya-kumar',
+        name: 'Priya Kumar',
+        initials: 'PK',
+        activePlanName: 'Full Body',
+        blockCurrentWeek: 6,
+        blockTotalWeeks: 12,
+        lastTrainedDate: 'yesterday',
+        status: ClientStatus.active,
+        amberFlag: 'no deload',
+        blockSessionsDone: 18,
+        blockSessionsTotal: 18,
+        prsThisWeek: 1,
+      ),
+      CoachClient(
+        id: 'client-tom-berg',
+        name: 'Tom Berg',
+        initials: 'TB',
+        activePlanName: 'Full Body',
+        blockCurrentWeek: 2,
+        blockTotalWeeks: 12,
+        lastTrainedDate: 'today',
+        status: ClientStatus.active,
+        blockSessionsDone: 5,
+        blockSessionsTotal: 6,
+        prsThisWeek: 1,
+        changesToReview: const [
+          ClientChangeItem(
+            id: 'c3',
+            workoutKey: 'Workout B · sets',
+            changeType: 'sets',
+            exerciseName: 'Overhead press',
+            beforeText: '3×5 · 45 kg',
+            afterText: '4×5 · 45 kg',
+            dayLabel: 'Today',
+          ),
+        ],
+      ),
+      const CoachClient(
+        id: 'client-lena-sato',
+        name: 'Lena Sato',
+        initials: 'LS',
+        activePlanName: 'Strength 4×4',
+        blockCurrentWeek: 3,
+        blockTotalWeeks: 8,
+        lastTrainedDate: '2 days ago',
+        status: ClientStatus.active,
+        blockSessionsDone: 9,
+        blockSessionsTotal: 9,
+        prsThisWeek: 2,
+      ),
+      const CoachClient(
+        id: 'client-dev-arora',
+        name: 'Dev Arora',
+        initials: 'DA',
+        activePlanName: 'Full Body 3×',
+        blockCurrentWeek: 1,
+        blockTotalWeeks: 12,
+        lastTrainedDate: 'Invite sent · not joined yet',
+        status: ClientStatus.pendingInvite,
+        blockSessionsDone: 0,
+        blockSessionsTotal: 0,
+        prsThisWeek: 0,
+      ),
+    ];
+  }
+
+  // Turn 7i: Seed Held AI Edit
+  static HeldAiEdit createSeedHeldAiEdit() {
+    return HeldAiEdit(
+      id: 'held-ai-edit-1',
+      aiName: 'Claude',
+      summary:
+          'Wants to swap leg curl → Nordic curl and add 1 set of overhead press.',
+      details: 'AI edits need Pro. You can make this change by hand.',
+      timestamp: DateTime.now().subtract(const Duration(minutes: 15)),
+    );
+  }
 }

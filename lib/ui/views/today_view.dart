@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
 import '../widgets/common_widgets.dart';
 import 'connect_ai_view.dart';
 import 'logger_view.dart';
+import 'paywall_sheet.dart';
 import 'progress_sheet.dart';
 import 'settings_view.dart';
 import 'short_on_time_view.dart';
 import 'swap_guardrail_sheet.dart';
+import 'trial_ending_flow_sheet.dart';
 
 class TodayView extends StatelessWidget {
   final WorkoutViewModel viewModel;
@@ -204,6 +207,267 @@ class TodayView extends StatelessWidget {
                             ),
                           ],
                         ),
+
+                        // Turn 7g: Pro trial ending card (2 days left, dismissible)
+                        if (viewModel.subscriptionTier == SubscriptionTier.trial &&
+                            viewModel.subscriptionInfo.trialDaysRemaining <= 2 &&
+                            !viewModel.dismissedTrialEndingTodayCard) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            key: const Key('today-trial-ending-card'),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface1,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: AppColors.primaryLime.withValues(alpha: 0.5)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 8,
+                                          height: 8,
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.primaryLime,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          'PRO TRIAL · ${viewModel.subscriptionInfo.trialDaysRemaining} DAYS LEFT',
+                                          style: AppTypography.mono(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.primaryLime,
+                                            letterSpacing: 0.6,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    InkWell(
+                                      key: const Key('dismiss-trial-ending-btn'),
+                                      onTap: () => viewModel.dismissTrialEndingTodayCard(),
+                                      child: const Icon(
+                                        Icons.close,
+                                        size: 16,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Your trial ends in ${viewModel.subscriptionInfo.trialDaysRemaining} days. Keep Pro to continue unlimited plans, full history, and AI coaching.',
+                                  style: AppTypography.body(
+                                    fontSize: 13,
+                                    color: const Color(0xFFE4E5DC),
+                                    height: 1.4,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    ElevatedButton(
+                                      key: const Key('today-keep-pro-btn'),
+                                      onPressed: () {
+                                        viewModel.activateProSubscription(cycle: viewModel.subscriptionInfo.billingCycle);
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColors.primaryLime,
+                                        foregroundColor: AppColors.textDark,
+                                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                      ),
+                                      child: Text(
+                                        'Keep Pro (\$29.99/yr)',
+                                        style: AppTypography.mono(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.textDark,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    TextButton(
+                                      key: const Key('today-manage-sub-btn'),
+                                      onPressed: () {
+                                        TrialEndingFlowSheet.show(context, viewModel: viewModel);
+                                      },
+                                      child: Text(
+                                        'Manage ›',
+                                        style: AppTypography.mono(
+                                          fontSize: 12,
+                                          color: AppColors.textMuted,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        // Turn 8g: Coach changes banner on client's Today view (neutral grey card)
+                        if (viewModel.clientCoachRelationship.hasCoach &&
+                            viewModel.clientCoachRelationship.recentCoachActions.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            key: const Key('today-coach-change-banner'),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.coachCardBg,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: AppColors.coachCardBorder),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                CircleAvatar(
+                                  radius: 12,
+                                  backgroundColor: AppColors.surface3,
+                                  child: Text(
+                                    viewModel.clientCoachRelationship.coachInitials,
+                                    style: const TextStyle(
+                                      color: AppColors.textPrimary,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'COACH · ${viewModel.clientCoachRelationship.coachName.toUpperCase()}',
+                                        style: AppTypography.mono(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.neutralGrey,
+                                          letterSpacing: 0.6,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        viewModel.clientCoachRelationship.recentCoachActions.first,
+                                        style: AppTypography.body(
+                                          fontSize: 13,
+                                          color: const Color(0xFFE4E5DC),
+                                          height: 1.4,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        // Turn 7i: Inactive dashed AI card on Today when on Free tier
+                        if (viewModel.subscriptionTier == SubscriptionTier.free &&
+                            viewModel.heldAiEdit != null) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            key: const Key('today-held-ai-card'),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface1.withValues(alpha: 0.6),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: AppColors.textSubtle.withValues(alpha: 0.4),
+                                style: BorderStyle.solid,
+                              ),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.lock_outline,
+                                          size: 14,
+                                          color: AppColors.textMuted,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          '${viewModel.heldAiEdit!.aiName.toUpperCase()} · NOT APPLIED',
+                                          style: AppTypography.mono(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.textMuted,
+                                            letterSpacing: 0.6,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    InkWell(
+                                      key: const Key('dismiss-held-ai-btn'),
+                                      onTap: () => viewModel.dismissHeldAiEdit(),
+                                      child: const Icon(
+                                        Icons.close,
+                                        size: 16,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  viewModel.heldAiEdit!.summary,
+                                  style: AppTypography.body(
+                                    fontSize: 13,
+                                    color: AppColors.textMuted,
+                                    height: 1.4,
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    ElevatedButton(
+                                      key: const Key('apply-held-ai-pro-btn'),
+                                      onPressed: () {
+                                        PaywallSheet.show(context, viewModel: viewModel);
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: AppColors.surface2,
+                                        foregroundColor: AppColors.primaryLime,
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                      ),
+                                      child: Text(
+                                        'Apply with Pro ›',
+                                        style: AppTypography.mono(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.primaryLime,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Text(
+                                      'Edit by hand',
+                                      style: AppTypography.mono(
+                                        fontSize: 11,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
 
                         // Turn 10f: Coming back after 14+ days break banner (Amber tip, dismissible)
                         if (viewModel.isBackAfterBreak) ...[

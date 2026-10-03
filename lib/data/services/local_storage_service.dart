@@ -188,6 +188,86 @@ class LocalStorageService {
     return true;
   }
 
+  static const String keySubscriptionInfo = 'subscription_info';
+  static const String keyCoachClients = 'coach_clients';
+  static const String keyClientCoachRelationship = 'client_coach_relationship';
+  static const String keyHeldAiEdit = 'held_ai_edit';
+
+  // Turn 7: Subscription Info
+  SubscriptionInfo getSubscriptionInfo() {
+    final raw = _prefs.getString(keySubscriptionInfo);
+    if (raw == null || raw.isEmpty) return const SubscriptionInfo();
+    try {
+      final jsonMap = jsonDecode(raw) as Map<String, dynamic>;
+      return SubscriptionInfo.fromJson(jsonMap);
+    } catch (_) {
+      return const SubscriptionInfo();
+    }
+  }
+
+  Future<bool> setSubscriptionInfo(SubscriptionInfo info) async {
+    final raw = jsonEncode(info.toJson());
+    return _prefs.setString(keySubscriptionInfo, raw);
+  }
+
+  // Turn 7i: Held AI Edit
+  HeldAiEdit? getHeldAiEdit() {
+    final raw = _prefs.getString(keyHeldAiEdit);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final jsonMap = jsonDecode(raw) as Map<String, dynamic>;
+      return HeldAiEdit.fromJson(jsonMap);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> setHeldAiEdit(HeldAiEdit? edit) async {
+    if (edit == null) {
+      return _prefs.remove(keyHeldAiEdit);
+    }
+    final raw = jsonEncode(edit.toJson());
+    return _prefs.setString(keyHeldAiEdit, raw);
+  }
+
+  // Turn 8: Coach Clients
+  List<CoachClient>? getCoachClients() {
+    final rawList = _prefs.getStringList(keyCoachClients);
+    if (rawList == null) return null;
+    final clients = <CoachClient>[];
+    for (final raw in rawList) {
+      try {
+        final jsonMap = jsonDecode(raw) as Map<String, dynamic>;
+        clients.add(CoachClient.fromJson(jsonMap));
+      } catch (_) {
+        // Skip malformed
+      }
+    }
+    return clients;
+  }
+
+  Future<bool> setCoachClients(List<CoachClient> clients) async {
+    final rawList = clients.map((c) => jsonEncode(c.toJson())).toList();
+    return _prefs.setStringList(keyCoachClients, rawList);
+  }
+
+  // Turn 8f/8g: Client Coach Relationship
+  ClientCoachRelationship getClientCoachRelationship() {
+    final raw = _prefs.getString(keyClientCoachRelationship);
+    if (raw == null || raw.isEmpty) return const ClientCoachRelationship();
+    try {
+      final jsonMap = jsonDecode(raw) as Map<String, dynamic>;
+      return ClientCoachRelationship.fromJson(jsonMap);
+    } catch (_) {
+      return const ClientCoachRelationship();
+    }
+  }
+
+  Future<bool> setClientCoachRelationship(ClientCoachRelationship rel) async {
+    final raw = jsonEncode(rel.toJson());
+    return _prefs.setString(keyClientCoachRelationship, raw);
+  }
+
   Future<bool> clearAll() async {
     return _prefs.clear();
   }

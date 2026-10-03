@@ -799,3 +799,422 @@ class NotificationPreferences {
   }
 }
 
+/// Turn 7: Subscription tiers and billing cycles
+enum SubscriptionTier { free, trial, pro, coach }
+
+extension SubscriptionTierExtension on SubscriptionTier {
+  String get label {
+    switch (this) {
+      case SubscriptionTier.free:
+        return 'Free';
+      case SubscriptionTier.trial:
+        return 'Pro trial';
+      case SubscriptionTier.pro:
+        return 'Pro';
+      case SubscriptionTier.coach:
+        return 'Coach';
+    }
+  }
+
+  bool get hasProAccess => this == SubscriptionTier.trial || this == SubscriptionTier.pro || this == SubscriptionTier.coach;
+  bool get isCoach => this == SubscriptionTier.coach;
+  bool get isFree => this == SubscriptionTier.free;
+}
+
+enum BillingCycle { monthly, yearly }
+
+class SubscriptionInfo {
+  final SubscriptionTier tier;
+  final BillingCycle billingCycle;
+  final DateTime? trialStartDate;
+  final int trialDaysTotal;
+  final DateTime? renewalDate;
+  final double monthlyPrice;
+  final double yearlyPrice;
+  final int coachSeatsTotal;
+
+  const SubscriptionInfo({
+    this.tier = SubscriptionTier.trial,
+    this.billingCycle = BillingCycle.yearly,
+    this.trialStartDate,
+    this.trialDaysTotal = 7,
+    this.renewalDate,
+    this.monthlyPrice = 4.99,
+    this.yearlyPrice = 29.99,
+    this.coachSeatsTotal = 20,
+  });
+
+  int get trialDayCurrent {
+    if (trialStartDate == null) return 1;
+    final diff = DateTime.now().difference(trialStartDate!).inDays + 1;
+    if (diff < 1) return 1;
+    if (diff > trialDaysTotal) return trialDaysTotal;
+    return diff;
+  }
+
+  int get trialDaysRemaining {
+    final cur = trialDayCurrent;
+    return (trialDaysTotal - cur).clamp(0, trialDaysTotal);
+  }
+
+  SubscriptionInfo copyWith({
+    SubscriptionTier? tier,
+    BillingCycle? billingCycle,
+    DateTime? trialStartDate,
+    int? trialDaysTotal,
+    DateTime? renewalDate,
+    double? monthlyPrice,
+    double? yearlyPrice,
+    int? coachSeatsTotal,
+  }) {
+    return SubscriptionInfo(
+      tier: tier ?? this.tier,
+      billingCycle: billingCycle ?? this.billingCycle,
+      trialStartDate: trialStartDate ?? this.trialStartDate,
+      trialDaysTotal: trialDaysTotal ?? this.trialDaysTotal,
+      renewalDate: renewalDate ?? this.renewalDate,
+      monthlyPrice: monthlyPrice ?? this.monthlyPrice,
+      yearlyPrice: yearlyPrice ?? this.yearlyPrice,
+      coachSeatsTotal: coachSeatsTotal ?? this.coachSeatsTotal,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'tier': tier.name,
+      'billingCycle': billingCycle.name,
+      'trialStartDate': trialStartDate?.toIso8601String(),
+      'trialDaysTotal': trialDaysTotal,
+      'renewalDate': renewalDate?.toIso8601String(),
+      'monthlyPrice': monthlyPrice,
+      'yearlyPrice': yearlyPrice,
+      'coachSeatsTotal': coachSeatsTotal,
+    };
+  }
+
+  factory SubscriptionInfo.fromJson(Map<String, dynamic> json) {
+    return SubscriptionInfo(
+      tier: SubscriptionTier.values.firstWhere(
+        (t) => t.name == json['tier'],
+        orElse: () => SubscriptionTier.free,
+      ),
+      billingCycle: BillingCycle.values.firstWhere(
+        (b) => b.name == json['billingCycle'],
+        orElse: () => BillingCycle.yearly,
+      ),
+      trialStartDate: json['trialStartDate'] != null ? DateTime.tryParse(json['trialStartDate'] as String) : null,
+      trialDaysTotal: json['trialDaysTotal'] as int? ?? 7,
+      renewalDate: json['renewalDate'] != null ? DateTime.tryParse(json['renewalDate'] as String) : null,
+      monthlyPrice: (json['monthlyPrice'] as num?)?.toDouble() ?? 4.99,
+      yearlyPrice: (json['yearlyPrice'] as num?)?.toDouble() ?? 29.99,
+      coachSeatsTotal: json['coachSeatsTotal'] as int? ?? 20,
+    );
+  }
+}
+
+/// Turn 7i: Inactive held AI change for Free tier lifters
+class HeldAiEdit {
+  final String id;
+  final String aiName;
+  final String summary;
+  final String details;
+  final DateTime timestamp;
+
+  const HeldAiEdit({
+    required this.id,
+    required this.aiName,
+    required this.summary,
+    required this.details,
+    required this.timestamp,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'aiName': aiName,
+      'summary': summary,
+      'details': details,
+      'timestamp': timestamp.toIso8601String(),
+    };
+  }
+
+  factory HeldAiEdit.fromJson(Map<String, dynamic> json) {
+    return HeldAiEdit(
+      id: json['id'] as String,
+      aiName: json['aiName'] as String,
+      summary: json['summary'] as String,
+      details: json['details'] as String,
+      timestamp: DateTime.tryParse(json['timestamp'] as String? ?? '') ?? DateTime.now(),
+    );
+  }
+}
+
+/// Turn 8: Coach Client Status
+enum ClientStatus { active, pendingInvite, left }
+
+/// Turn 8c: Review Client Changes (Keep / Revert)
+enum ChangeReviewStatus { pending, kept, reverted }
+
+class ClientChangeItem {
+  final String id;
+  final String workoutKey; // "Workout A"
+  final String changeType; // "weight", "swap", "sets"
+  final String exerciseName;
+  final String beforeText; // "4×4 · 50 kg" or "Bulgarian split squat"
+  final String afterText; // "4×4 · 52.5 kg (+5%)" or "Walking lunge 3×10/leg"
+  final String? guardrailTip; // Amber warning/guardrail explanation if applicable
+  final ChangeReviewStatus reviewStatus;
+  final String dayLabel; // e.g. "Mon"
+
+  const ClientChangeItem({
+    required this.id,
+    required this.workoutKey,
+    required this.changeType,
+    required this.exerciseName,
+    required this.beforeText,
+    required this.afterText,
+    this.guardrailTip,
+    this.reviewStatus = ChangeReviewStatus.pending,
+    this.dayLabel = 'Mon',
+  });
+
+  ClientChangeItem copyWith({
+    String? id,
+    String? workoutKey,
+    String? changeType,
+    String? exerciseName,
+    String? beforeText,
+    String? afterText,
+    String? guardrailTip,
+    ChangeReviewStatus? reviewStatus,
+    String? dayLabel,
+  }) {
+    return ClientChangeItem(
+      id: id ?? this.id,
+      workoutKey: workoutKey ?? this.workoutKey,
+      changeType: changeType ?? this.changeType,
+      exerciseName: exerciseName ?? this.exerciseName,
+      beforeText: beforeText ?? this.beforeText,
+      afterText: afterText ?? this.afterText,
+      guardrailTip: guardrailTip ?? this.guardrailTip,
+      reviewStatus: reviewStatus ?? this.reviewStatus,
+      dayLabel: dayLabel ?? this.dayLabel,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'workoutKey': workoutKey,
+      'changeType': changeType,
+      'exerciseName': exerciseName,
+      'beforeText': beforeText,
+      'afterText': afterText,
+      'guardrailTip': guardrailTip,
+      'reviewStatus': reviewStatus.name,
+      'dayLabel': dayLabel,
+    };
+  }
+
+  factory ClientChangeItem.fromJson(Map<String, dynamic> json) {
+    return ClientChangeItem(
+      id: json['id'] as String,
+      workoutKey: json['workoutKey'] as String,
+      changeType: json['changeType'] as String,
+      exerciseName: json['exerciseName'] as String,
+      beforeText: json['beforeText'] as String,
+      afterText: json['afterText'] as String,
+      guardrailTip: json['guardrailTip'] as String?,
+      reviewStatus: ChangeReviewStatus.values.firstWhere(
+        (s) => s.name == json['reviewStatus'],
+        orElse: () => ChangeReviewStatus.pending,
+      ),
+      dayLabel: json['dayLabel'] as String? ?? 'Mon',
+    );
+  }
+}
+
+/// Turn 8a/8b: Coach Client Model
+class CoachClient {
+  final String id;
+  final String name;
+  final String initials;
+  final String activePlanName;
+  final int blockCurrentWeek;
+  final int blockTotalWeeks;
+  final String lastTrainedDate; // "today", "yesterday", "8 days ago"
+  final ClientStatus status;
+  final String? amberFlag; // e.g. "3 missed", "no deload"
+  final List<ClientChangeItem> changesToReview;
+  final int blockSessionsDone;
+  final int blockSessionsTotal;
+  final int prsThisWeek;
+  final List<String> recentLogsSummary;
+
+  const CoachClient({
+    required this.id,
+    required this.name,
+    required this.initials,
+    required this.activePlanName,
+    this.blockCurrentWeek = 4,
+    this.blockTotalWeeks = 12,
+    required this.lastTrainedDate,
+    this.status = ClientStatus.active,
+    this.amberFlag,
+    this.changesToReview = const [],
+    this.blockSessionsDone = 10,
+    this.blockSessionsTotal = 11,
+    this.prsThisWeek = 2,
+    this.recentLogsSummary = const [],
+  });
+
+  bool get hasChangesToReview => changesToReview.any((c) => c.reviewStatus == ChangeReviewStatus.pending);
+  int get pendingChangesCount => changesToReview.where((c) => c.reviewStatus == ChangeReviewStatus.pending).length;
+
+  CoachClient copyWith({
+    String? id,
+    String? name,
+    String? initials,
+    String? activePlanName,
+    int? blockCurrentWeek,
+    int? blockTotalWeeks,
+    String? lastTrainedDate,
+    ClientStatus? status,
+    String? amberFlag,
+    List<ClientChangeItem>? changesToReview,
+    int? blockSessionsDone,
+    int? blockSessionsTotal,
+    int? prsThisWeek,
+    List<String>? recentLogsSummary,
+  }) {
+    return CoachClient(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      initials: initials ?? this.initials,
+      activePlanName: activePlanName ?? this.activePlanName,
+      blockCurrentWeek: blockCurrentWeek ?? this.blockCurrentWeek,
+      blockTotalWeeks: blockTotalWeeks ?? this.blockTotalWeeks,
+      lastTrainedDate: lastTrainedDate ?? this.lastTrainedDate,
+      status: status ?? this.status,
+      amberFlag: amberFlag ?? this.amberFlag,
+      changesToReview: changesToReview ?? this.changesToReview,
+      blockSessionsDone: blockSessionsDone ?? this.blockSessionsDone,
+      blockSessionsTotal: blockSessionsTotal ?? this.blockSessionsTotal,
+      prsThisWeek: prsThisWeek ?? this.prsThisWeek,
+      recentLogsSummary: recentLogsSummary ?? this.recentLogsSummary,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'initials': initials,
+      'activePlanName': activePlanName,
+      'blockCurrentWeek': blockCurrentWeek,
+      'blockTotalWeeks': blockTotalWeeks,
+      'lastTrainedDate': lastTrainedDate,
+      'status': status.name,
+      'amberFlag': amberFlag,
+      'changesToReview': changesToReview.map((c) => c.toJson()).toList(),
+      'blockSessionsDone': blockSessionsDone,
+      'blockSessionsTotal': blockSessionsTotal,
+      'prsThisWeek': prsThisWeek,
+      'recentLogsSummary': recentLogsSummary,
+    };
+  }
+
+  factory CoachClient.fromJson(Map<String, dynamic> json) {
+    return CoachClient(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      initials: json['initials'] as String,
+      activePlanName: json['activePlanName'] as String,
+      blockCurrentWeek: json['blockCurrentWeek'] as int? ?? 4,
+      blockTotalWeeks: json['blockTotalWeeks'] as int? ?? 12,
+      lastTrainedDate: json['lastTrainedDate'] as String,
+      status: ClientStatus.values.firstWhere(
+        (s) => s.name == json['status'],
+        orElse: () => ClientStatus.active,
+      ),
+      amberFlag: json['amberFlag'] as String?,
+      changesToReview: (json['changesToReview'] as List<dynamic>?)
+              ?.map((c) => ClientChangeItem.fromJson(c as Map<String, dynamic>))
+              .toList() ??
+          const [],
+      blockSessionsDone: json['blockSessionsDone'] as int? ?? 10,
+      blockSessionsTotal: json['blockSessionsTotal'] as int? ?? 11,
+      prsThisWeek: json['prsThisWeek'] as int? ?? 0,
+      recentLogsSummary: (json['recentLogsSummary'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+    );
+  }
+}
+
+/// Turn 8f/8g: Client perspective of Coach relationship
+class ClientCoachRelationship {
+  final bool hasCoach;
+  final String coachName;
+  final String coachInitials;
+  final String coachingSinceDate; // e.g. "Sep 2"
+  final List<String> recentCoachActions; // e.g. ["Kept your bench +2.5 kg", "Reverted lunge → split squat"]
+  final List<String> appliedCoachChanges; // Changes applied by coach or pending review
+
+  const ClientCoachRelationship({
+    this.hasCoach = false,
+    this.coachName = 'Alex Kim',
+    this.coachInitials = 'AK',
+    this.coachingSinceDate = 'Sep 2',
+    this.recentCoachActions = const [],
+    this.appliedCoachChanges = const [],
+  });
+
+  ClientCoachRelationship copyWith({
+    bool? hasCoach,
+    String? coachName,
+    String? coachInitials,
+    String? coachingSinceDate,
+    List<String>? recentCoachActions,
+    List<String>? appliedCoachChanges,
+  }) {
+    return ClientCoachRelationship(
+      hasCoach: hasCoach ?? this.hasCoach,
+      coachName: coachName ?? this.coachName,
+      coachInitials: coachInitials ?? this.coachInitials,
+      coachingSinceDate: coachingSinceDate ?? this.coachingSinceDate,
+      recentCoachActions: recentCoachActions ?? this.recentCoachActions,
+      appliedCoachChanges: appliedCoachChanges ?? this.appliedCoachChanges,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'hasCoach': hasCoach,
+      'coachName': coachName,
+      'coachInitials': coachInitials,
+      'coachingSinceDate': coachingSinceDate,
+      'recentCoachActions': recentCoachActions,
+      'appliedCoachChanges': appliedCoachChanges,
+    };
+  }
+
+  factory ClientCoachRelationship.fromJson(Map<String, dynamic> json) {
+    return ClientCoachRelationship(
+      hasCoach: json['hasCoach'] as bool? ?? false,
+      coachName: json['coachName'] as String? ?? 'Alex Kim',
+      coachInitials: json['coachInitials'] as String? ?? 'AK',
+      coachingSinceDate: json['coachingSinceDate'] as String? ?? 'Sep 2',
+      recentCoachActions: (json['recentCoachActions'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+      appliedCoachChanges: (json['appliedCoachChanges'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+    );
+  }
+}
+

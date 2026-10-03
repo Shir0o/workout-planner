@@ -44,6 +44,11 @@ class AppColors {
   // Danger / Irreversible Actions (Turn 12)
   static const Color dangerRed = Color(0xFFF2765A);
   static const Color dangerBg = Color(0xFF2A1611);
+
+  // Coach System (Turn 8: neutral grey cards, not lime or amber)
+  static const Color neutralGrey = Color(0xFF8A8B85);
+  static const Color coachCardBg = Color(0xFF151613);
+  static const Color coachCardBorder = Color(0xFF3A3B36);
 }
 
 class AppTypography {
