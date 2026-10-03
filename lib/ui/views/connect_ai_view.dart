@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
 
@@ -47,7 +48,9 @@ class ConnectAiView extends StatelessWidget {
 
                         // Title
                         Text(
-                          'CONNECT AI',
+                          viewModel.subscriptionTier == SubscriptionTier.coach
+                              ? 'COACH MCP'
+                              : 'CONNECT AI',
                           style: AppTypography.display(
                             fontSize: 44,
                             height: 0.95,
@@ -57,7 +60,9 @@ class ConnectAiView extends StatelessWidget {
 
                         // Description
                         Text(
-                          'Add this as a custom connector (MCP) in your AI app. Works with Claude, ChatGPT, Gemini and any MCP client.',
+                          viewModel.subscriptionTier == SubscriptionTier.coach
+                              ? 'Your Coach MCP endpoint covers your own workouts plus all ${viewModel.coachClients.length} clients in your roster. Claude or ChatGPT can read logs and propose adjustments across your entire client base.'
+                              : 'Add this as a custom connector (MCP) in your AI app. Works with Claude, ChatGPT, Gemini and any MCP client.',
                           style: AppTypography.body(
                             fontSize: 14,
                             fontWeight: FontWeight.w400,
@@ -88,7 +93,9 @@ class ConnectAiView extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  viewModel.mcpServerUrl,
+                                  viewModel.subscriptionTier == SubscriptionTier.coach
+                                      ? 'mcp.wkp.app/c/alex'
+                                      : viewModel.mcpServerUrl,
                                   style: AppTypography.mono(
                                     fontSize: 13,
                                     color: const Color(0xFFE4E5DC),
@@ -99,8 +106,11 @@ class ConnectAiView extends StatelessWidget {
                               InkWell(
                                 key: const Key('copy-server-url-btn'),
                                 onTap: () {
+                                  final urlToCopy = viewModel.subscriptionTier == SubscriptionTier.coach
+                                      ? 'https://mcp.wkp.app/c/alex'
+                                      : viewModel.mcpServerUrl;
                                   Clipboard.setData(
-                                    ClipboardData(text: viewModel.mcpServerUrl),
+                                    ClipboardData(text: urlToCopy),
                                   );
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(

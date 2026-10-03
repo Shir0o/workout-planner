@@ -57,10 +57,22 @@ class WorkoutViewModel extends ChangeNotifier {
   bool _isShortOnTimeMode = false;
   Workout? _activeShortWorkout;
 
+  // Turn 7: Business & Subscription Tier (Free, Trial, Pro, Coach)
+  SubscriptionInfo _subscriptionInfo = const SubscriptionInfo(
+    tier: SubscriptionTier.trial,
+    billingCycle: BillingCycle.yearly,
+    trialDaysTotal: 7,
+  );
+  HeldAiEdit? _heldAiEdit;
+  bool _dismissedTrialEndingTodayCard = false;
+
+  // Turn 8: Coach Clients & Client-Coach Relationship
+  List<CoachClient> _coachClients = [];
+  ClientCoachRelationship _clientCoachRelationship = const ClientCoachRelationship();
+
   // Account & Remote Access (Turn 12)
   bool _hasAccount = true;
   String _userEmail = 'alex@hey.com';
-  final bool _hasActiveSubscription = true; // Pro is billed by Apple note if true
 
   // Turn 11: Notification Preferences
   NotificationPreferences _notificationPreferences = const NotificationPreferences();
@@ -78,6 +90,14 @@ class WorkoutViewModel extends ChangeNotifier {
     } else {
       _loadSeedPlan();
       _connectedAis = SeedData.createSeedConnectedAis();
+      _subscriptionInfo = SubscriptionInfo(
+        tier: SubscriptionTier.trial,
+        billingCycle: BillingCycle.yearly,
+        trialStartDate: DateTime.now().subtract(const Duration(days: 2)), // Day 3 of 7
+        renewalDate: DateTime(2026, 10, 8),
+      );
+      _coachClients = SeedData.createSeedCoachClients();
+      _heldAiEdit = SeedData.createSeedHeldAiEdit();
     }
     _pastSessions = SeedData.createSeedPastSessions();
     _otherPlans = SeedData.createSeedOtherPlans();
@@ -87,7 +107,14 @@ class WorkoutViewModel extends ChangeNotifier {
   bool get isOnboardingComplete => _isOnboardingComplete;
   bool get hasAccount => _hasAccount;
   String get userEmail => _userEmail;
-  bool get hasActiveSubscription => _hasActiveSubscription;
+  bool get hasActiveSubscription => _subscriptionInfo.tier.hasProAccess;
+  SubscriptionInfo get subscriptionInfo => _subscriptionInfo;
+  SubscriptionTier get subscriptionTier => _subscriptionInfo.tier;
+  HeldAiEdit? get heldAiEdit => _heldAiEdit;
+  bool get dismissedTrialEndingTodayCard => _dismissedTrialEndingTodayCard;
+  List<CoachClient> get coachClients => _coachClients;
+  int get activeClientSeatCount => _coachClients.where((c) => c.status != ClientStatus.left).length;
+  ClientCoachRelationship get clientCoachRelationship => _clientCoachRelationship;
   List<Plan> get otherPlans => _otherPlans;
   Plan? get currentPlan => _currentPlan;
   int get selectedWorkoutIndex => _selectedWorkoutIndex;
@@ -431,6 +458,19 @@ class WorkoutViewModel extends ChangeNotifier {
     _userEmail = svc.getUserEmail() ?? 'alex@hey.com';
     _hasAccount = svc.hasAccount();
 
+    _subscriptionInfo = svc.getSubscriptionInfo();
+    _heldAiEdit = svc.getHeldAiEdit() ?? SeedData.createSeedHeldAiEdit();
+
+    final savedClients = svc.getCoachClients();
+    if (savedClients != null && savedClients.isNotEmpty) {
+      _coachClients = savedClients;
+    } else {
+      _coachClients = SeedData.createSeedCoachClients();
+      svc.setCoachClients(_coachClients);
+    }
+
+    _clientCoachRelationship = svc.getClientCoachRelationship();
+
     notifyListeners();
   }
 
@@ -587,6 +627,240 @@ class WorkoutViewModel extends ChangeNotifier {
     _isWorkoutActive = false;
     _isShortOnTimeMode = false;
     _activeShortWorkout = null;
+    _subscriptionInfo = const SubscriptionInfo(
+      tier: SubscriptionTier.free,
+    );
+    _heldAiEdit = null;
+    _coachClients = [];
+    _clientCoachRelationship = const ClientCoachRelationship();
+    _dismissedTrialEndingTodayCard = false;
+    notifyListeners();
+  }
+
+  // ==========================================
+  // Turn 7: Business & Subscription Tier Logic
+  // ==========================================
+
+  void startFreeTrial({BillingCycle cycle = BillingCycle.yearly, DateTime? trialStartDate}) {
+    final start = trialStartDate ?? DateTime.now();
+    _subscriptionInfo = _subscriptionInfo.copyWith(
+      tier: SubscriptionTier.trial,
+      billingCycle: cycle,
+      trialStartDate: start,
+      renewalDate: start.add(const Duration(days: 7)),
+    );
+    storageService?.setSubscriptionInfo(_subscriptionInfo);
+    notifyListeners();
+  }
+
+  void activateProSubscription({BillingCycle cycle = BillingCycle.yearly}) {
+    _subscriptionInfo = _subscriptionInfo.copyWith(
+      tier: SubscriptionTier.pro,
+      billingCycle: cycle,
+      renewalDate: cycle == BillingCycle.yearly
+          ? DateTime.now().add(const Duration(days: 365))
+          : DateTime.now().add(const Duration(days: 30)),
+    );
+    storageService?.setSubscriptionInfo(_subscriptionInfo);
+    notifyListeners();
+  }
+
+  void activateCoachSubscription() {
+    _subscriptionInfo = _subscriptionInfo.copyWith(
+      tier: SubscriptionTier.coach,
+      billingCycle: BillingCycle.monthly,
+      renewalDate: DateTime.now().add(const Duration(days: 30)),
+    );
+    if (_coachClients.isEmpty) {
+      _coachClients = SeedData.createSeedCoachClients();
+      storageService?.setCoachClients(_coachClients);
+    }
+    storageService?.setSubscriptionInfo(_subscriptionInfo);
+    notifyListeners();
+  }
+
+  void cancelSubscriptionToFree() {
+    _subscriptionInfo = _subscriptionInfo.copyWith(
+      tier: SubscriptionTier.free,
+    );
+    // On free tier: held AI edit appears if AI tried to modify
+    if (_heldAiEdit == null) {
+      _heldAiEdit = SeedData.createSeedHeldAiEdit();
+      storageService?.setHeldAiEdit(_heldAiEdit);
+    }
+    storageService?.setSubscriptionInfo(_subscriptionInfo);
+    notifyListeners();
+  }
+
+  void switchBillingCycle(BillingCycle cycle) {
+    _subscriptionInfo = _subscriptionInfo.copyWith(
+      billingCycle: cycle,
+    );
+    storageService?.setSubscriptionInfo(_subscriptionInfo);
+    notifyListeners();
+  }
+
+  void restorePurchases() {
+    // Simulates checking store receipt
+    if (_subscriptionInfo.tier == SubscriptionTier.free) {
+      activateProSubscription(cycle: _subscriptionInfo.billingCycle);
+    }
+    notifyListeners();
+  }
+
+  void dismissTrialEndingTodayCard() {
+    _dismissedTrialEndingTodayCard = true;
+    notifyListeners();
+  }
+
+  void applyHeldAiEditWithPro() {
+    if (_heldAiEdit == null) return;
+    activateProSubscription();
+    _heldAiEdit = null;
+    storageService?.setHeldAiEdit(null);
+    notifyListeners();
+  }
+
+  void dismissHeldAiEdit() {
+    _heldAiEdit = null;
+    storageService?.setHeldAiEdit(null);
+    notifyListeners();
+  }
+
+  // ==========================================
+  // Turn 8: Coach Client Management Logic
+  // ==========================================
+
+  void reviewClientChange({
+    required String clientId,
+    required String changeId,
+    required bool keep,
+  }) {
+    final clientIndex = _coachClients.indexWhere((c) => c.id == clientId);
+    if (clientIndex == -1) return;
+
+    final client = _coachClients[clientIndex];
+    final updatedChanges = client.changesToReview.map((c) {
+      if (c.id == changeId) {
+        return c.copyWith(
+          reviewStatus: keep ? ChangeReviewStatus.kept : ChangeReviewStatus.reverted,
+        );
+      }
+      return c;
+    }).toList();
+
+    _coachClients[clientIndex] = client.copyWith(changesToReview: updatedChanges);
+    storageService?.setCoachClients(_coachClients);
+    notifyListeners();
+  }
+
+  void keepAllClientChanges(String clientId) {
+    final clientIndex = _coachClients.indexWhere((c) => c.id == clientId);
+    if (clientIndex == -1) return;
+
+    final client = _coachClients[clientIndex];
+    final updatedChanges = client.changesToReview.map((c) {
+      return c.copyWith(reviewStatus: ChangeReviewStatus.kept);
+    }).toList();
+
+    _coachClients[clientIndex] = client.copyWith(changesToReview: updatedChanges);
+    storageService?.setCoachClients(_coachClients);
+    notifyListeners();
+  }
+
+  void inviteClient({
+    required String clientName,
+    required String initialPlanName,
+  }) {
+    final initials = clientName
+        .split(' ')
+        .map((part) => part.isNotEmpty ? part[0].toUpperCase() : '')
+        .take(2)
+        .join();
+
+    final newClient = CoachClient(
+      id: 'client-${DateTime.now().millisecondsSinceEpoch}',
+      name: clientName,
+      initials: initials.isEmpty ? 'CL' : initials,
+      activePlanName: initialPlanName,
+      lastTrainedDate: 'Invite sent · not joined yet',
+      status: ClientStatus.pendingInvite,
+      blockCurrentWeek: 1,
+      blockTotalWeeks: 12,
+      blockSessionsDone: 0,
+      blockSessionsTotal: 0,
+      prsThisWeek: 0,
+    );
+
+    _coachClients = List.from(_coachClients)..add(newClient);
+    storageService?.setCoachClients(_coachClients);
+    notifyListeners();
+  }
+
+  void removeClient(String clientId) {
+    _coachClients = _coachClients.where((c) => c.id != clientId).toList();
+    storageService?.setCoachClients(_coachClients);
+    notifyListeners();
+  }
+
+  void assignPlanToClients({
+    required String planName,
+    required List<String> clientIds,
+    required bool startAfterCurrentBlock,
+  }) {
+    _coachClients = _coachClients.map((client) {
+      if (clientIds.contains(client.id)) {
+        if (!startAfterCurrentBlock) {
+          return client.copyWith(
+            activePlanName: planName,
+            blockCurrentWeek: 1,
+          );
+        } else {
+          // Queued for next block: keeps current plan until block completes
+          return client;
+        }
+      }
+      return client;
+    }).toList();
+    storageService?.setCoachClients(_coachClients);
+    notifyListeners();
+  }
+
+  // Turn 8f/8j: Client leaves coach
+  void leaveCoach() {
+    _clientCoachRelationship = _clientCoachRelationship.copyWith(
+      hasCoach: false,
+    );
+    // Client keeps everything + 7 days Pro trial
+    _subscriptionInfo = _subscriptionInfo.copyWith(
+      tier: SubscriptionTier.trial,
+      trialStartDate: DateTime.now(),
+      renewalDate: DateTime.now().add(const Duration(days: 7)),
+    );
+    storageService?.setClientCoachRelationship(_clientCoachRelationship);
+    storageService?.setSubscriptionInfo(_subscriptionInfo);
+    notifyListeners();
+  }
+
+  void joinCoach({required String coachName, String coachInitials = 'AK'}) {
+    _clientCoachRelationship = ClientCoachRelationship(
+      hasCoach: true,
+      coachName: coachName,
+      coachInitials: coachInitials,
+      coachingSinceDate: 'today',
+      recentCoachActions: const [
+        'Started you on Full Body 3×',
+      ],
+      appliedCoachChanges: const [],
+    );
+    // Clients get Pro free while coached
+    _subscriptionInfo = _subscriptionInfo.copyWith(
+      tier: SubscriptionTier.pro,
+      monthlyPrice: 0.0,
+      yearlyPrice: 0.0,
+    );
+    storageService?.setClientCoachRelationship(_clientCoachRelationship);
+    storageService?.setSubscriptionInfo(_subscriptionInfo);
     notifyListeners();
   }
 
