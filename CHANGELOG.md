@@ -1,0 +1,18 @@
+# Changelog
+
+## 1.0.0 (2026-10-04)
+
+
+### Features
+
+* **e2e:** configure playwright mobile testing for flutter web ([#9](https://github.com/Shir0o/workout-planner/issues/9)) ([c556023](https://github.com/Shir0o/workout-planner/commit/c5560237cd0637d4ea01443100859ff056d8ded6))
+* **mcp:** research and scaffold cloudflare worker mcp relay ([#8](https://github.com/Shir0o/workout-planner/issues/8)) ([5d39513](https://github.com/Shir0o/workout-planner/commit/5d3951353417b755d7ea396ee6b05b985a3c563e))
+* scaffold flutter app, private CI/CD, dependabot, and ADR documentation ([c9abbd0](https://github.com/Shir0o/workout-planner/commit/c9abbd06be62c5c80af10f7e318e6593ffab8245))
+* **storage:** integrate shared_preferences for offline persistence ([#14](https://github.com/Shir0o/workout-planner/issues/14)) ([2212749](https://github.com/Shir0o/workout-planner/commit/221274936c5cf774b75d2e7d999ce249f51a418d))
+* turn 12 privacy settings, local export, and account deletion flows ([#22](https://github.com/Shir0o/workout-planner/issues/22)) ([0cfe76f](https://github.com/Shir0o/workout-planner/commit/0cfe76f062dbf6d11fcf48c7144c6f0349e10768))
+* turn 9 onboarding, workout editor, and exercise addition (ticket [#17](https://github.com/Shir0o/workout-planner/issues/17)) ([#21](https://github.com/Shir0o/workout-planner/issues/21)) ([7760754](https://github.com/Shir0o/workout-planner/commit/77607547682c60b624a7fcac031bc8d28b49ac59))
+* **turn-7-8:** implement business tiers, paywalls, and coach client management ([#24](https://github.com/Shir0o/workout-planner/issues/24)) ([822cdf3](https://github.com/Shir0o/workout-planner/commit/822cdf36b83c07df8dbe1fd152cece3ef142e276))
+* **turns-10-11:** add advanced coaching guardrails and in-app notification preferences ([#23](https://github.com/Shir0o/workout-planner/issues/23)) ([ccfe5bc](https://github.com/Shir0o/workout-planner/commit/ccfe5bcf31070fa3f466941a23d9dfc1592eb7a1))
+* **ui:** implement coaching guardrails, progression sheet, and short on time mode (Turns 4b, 4c, 4e) ([#16](https://github.com/Shir0o/workout-planner/issues/16)) ([415f036](https://github.com/Shir0o/workout-planner/commit/415f0363f88ef55a5ed78a75342eaae44e40fcbb))
+* **ui:** implement dark athletic design system and turn 1-6 logger prototype ([e1d5acb](https://github.com/Shir0o/workout-planner/commit/e1d5acb371c1461f17777d9951e09e46abcfb75f))
+* **ui:** implement settings menu, connect ai, calendar, and day log views (Turns 6a, 6b, 6c) ([#15](https://github.com/Shir0o/workout-planner/issues/15)) ([f1930c6](https://github.com/Shir0o/workout-planner/commit/f1930c6221c9ef66094e89b189be138c81631461))
