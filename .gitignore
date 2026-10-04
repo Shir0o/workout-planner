@@ -54,3 +54,13 @@ playwright-report/
 blob-report/
 playwright/.cache/
 
+# Android signing (never commit these)
+key.properties
+android/key.properties
+*.jks
+*.keystore
+
+# fastlane Play Store service-account JSON is mounted by the release
+# workflow from the PLAY_SUPPLY_JSON_KEY secret. Never commit it.
+fastlane/play-supply-credentials.json
+
