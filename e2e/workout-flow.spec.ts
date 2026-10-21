@@ -51,6 +51,9 @@ test.describe('Mobile E2E: Workout Planner Suite', () => {
     await page.getByText('START WORKOUT A').click();
     await expect(page.getByText(/0 OF 17 SETS/i)).toBeVisible();
 
+    // Fresh installs open the logger in FOCUS view
+    await page.getByRole('button', { name: 'LIST' }).click();
+
     // In LIST view: set items with full descriptions are rendered as buttons
     await expect(page.getByRole('button', { name: '1 100 kg × 4' })).toBeVisible();
 
@@ -78,6 +81,7 @@ test.describe('Mobile E2E: Workout Planner Suite', () => {
 
     // Initial state: 0 OF 17 SETS
     await expect(page.getByText('0 OF 17 SETS')).toBeVisible();
+    await page.getByRole('button', { name: 'LIST' }).click();
 
     // Tap the first set (Back squat set 1)
     const firstSet = page.getByRole('button', { name: '1 100 kg × 4' });

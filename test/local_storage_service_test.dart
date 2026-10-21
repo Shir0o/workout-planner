@@ -142,9 +142,9 @@ void main() {
       await storageService.setUserEmail('alex@hey.com');
       expect(storageService.getUserEmail(), 'alex@hey.com');
 
-      expect(storageService.hasAccount(), isTrue);
-      await storageService.setHasAccount(false);
       expect(storageService.hasAccount(), isFalse);
+      await storageService.setHasAccount(true);
+      expect(storageService.hasAccount(), isTrue);
 
       final ais = [
         const ConnectedAi(id: 'claude', name: 'Claude', lastUsed: '2 h ago'),

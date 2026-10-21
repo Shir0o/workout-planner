@@ -135,8 +135,7 @@ class LocalStorageService {
   }
 
   bool hasAccount() {
-    return _prefs.getBool(keyHasAccount) ??
-        true; // Default true (alex@hey.com) in prototype
+    return _prefs.getBool(keyHasAccount) ?? false;
   }
 
   Future<bool> setHasAccount(bool hasAccount) async {
