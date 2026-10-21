@@ -306,11 +306,16 @@ describe('POST /v1/changes/:id/undo', () => {
   });
 
   it('returns 409 when a later version exists, including for a second undo', async () => {
-    const { deviceSecret, change } = await setup();
+    const { userId, deviceSecret, change } = await setup();
     await pushPlan(deviceSecret, samplePlan(), 2);
     const res = await api(`/v1/changes/${change.id}/undo`, deviceSecret, 'POST');
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ error: expect.any(String), version: 3 });
+    const row = await env.DB.prepare('SELECT undone_at FROM plan_changes WHERE id = ?')
+      .bind(change.id)
+      .first<{ undone_at: string | null }>();
+    expect(row?.undone_at).toBeNull();
+    expect(await count('plan_changes', userId)).toBe(3); // seed push, AI edit, second push
 
     const fresh = await setup();
     expect((await api(`/v1/changes/${fresh.change.id}/undo`, fresh.deviceSecret, 'POST')).status).toBe(200);
@@ -466,5 +471,102 @@ describe('malformed paths', () => {
     const { deviceSecret } = await register();
     expect((await api('/v1/tokens/%E0%A4%A', deviceSecret, 'DELETE')).status).toBe(400);
     expect((await call('/mcp/%E0%A4%A', { method: 'POST' })).status).toBe(400);
+  });
+});
+
+describe('request limits and history pruning', () => {
+  const big = () => ({ plan: { ...samplePlan(), whyFullBody: 'x'.repeat(300 * 1024) }, baseVersion: 0 });
+
+  it('rejects oversize bodies with 413 (Content-Length present)', async () => {
+    const { deviceSecret } = await register();
+    const res = await api('/v1/plan', deviceSecret, 'PUT', big());
+    expect(res.status).toBe(413);
+    expect(await res.json()).toHaveProperty('error');
+  });
+
+  it('rejects oversize bodies with 413 without trusting Content-Length', async () => {
+    const { deviceSecret } = await register();
+    const payload = new TextEncoder().encode(JSON.stringify(big()));
+    const body = new ReadableStream({
+      start(c) {
+        c.enqueue(payload);
+        c.close();
+      },
+    });
+    const res = await call('/v1/plan', {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${deviceSecret}`, 'Content-Type': 'application/json' },
+      body,
+      // @ts-expect-error duplex is required for streaming request bodies
+      duplex: 'half',
+    });
+    expect(res.status).toBe(413);
+  });
+
+  it('returns 400 for over-limit arrays and strings', async () => {
+    const { deviceSecret } = await register();
+    const tooManyWorkouts = samplePlan();
+    tooManyWorkouts.workouts = Array.from({ length: 15 }, (_, i) => ({ ...samplePlan().workouts[0], id: `w${i}`, key: `K${i}` }));
+    const tooManySets = samplePlan();
+    tooManySets.workouts[0].exercises[0].sets = Array.from({ length: 21 }, (_, i) => ({
+      ...samplePlan().workouts[0].exercises[0].sets[0],
+      id: `s${i}`,
+    }));
+    const longName = samplePlan();
+    longName.name = 'n'.repeat(201);
+    for (const plan of [tooManyWorkouts, tooManySets, longName]) {
+      expect((await api('/v1/plan', deviceSecret, 'PUT', { plan, baseVersion: 0 })).status).toBe(400);
+    }
+    const session = sampleSession('s1', '2026-01-01T10:00:00Z', [['a-sq', 100, 5]]);
+    session.completedSets = Array.from({ length: 301 }, (_, i) => ({ ...session.completedSets[0], setId: `x${i}` }));
+    expect((await api('/v1/sessions', deviceSecret, 'POST', session)).status).toBe(400);
+  });
+
+  it('accepts a full-size Galpin-like plan', async () => {
+    const { deviceSecret } = await register();
+    const plan = samplePlan();
+    const ex = plan.workouts[0].exercises[0];
+    plan.workouts = Array.from({ length: 3 }, (_, w) => ({
+      ...plan.workouts[0],
+      id: `w${w}`,
+      key: 'ABC'[w],
+      exercises: Array.from({ length: 12 }, (_, e) => ({
+        ...ex,
+        id: `w${w}e${e}`,
+        sets: Array.from({ length: 5 }, (_, s) => ({ ...ex.sets[0], id: `w${w}e${e}s${s}`, setNumber: s + 1 })),
+      })),
+    }));
+    expect((await api('/v1/plan', deviceSecret, 'PUT', { plan, baseVersion: 0 })).status).toBe(200);
+  });
+
+  it('keeps the newest 50 plan_changes per user and 404s undo of a pruned change', async () => {
+    const { userId, deviceSecret } = await register();
+    let version = 0;
+    for (let i = 0; i < 55; i++) {
+      const plan = samplePlan();
+      plan.name = `v${i}`;
+      version = await pushPlan(deviceSecret, plan, version);
+    }
+    expect(await count('plan_changes', userId)).toBe(50);
+    const { results } = await env.DB.prepare('SELECT version FROM plan_changes WHERE user_id = ? ORDER BY version')
+      .bind(userId)
+      .all<{ version: number }>();
+    expect(results.map((r) => r.version)).toEqual(Array.from({ length: 50 }, (_, i) => i + 6));
+    // A different user's history is untouched by pruning.
+    const other = await register();
+    await pushPlan(other.deviceSecret);
+    expect(await count('plan_changes', other.userId)).toBe(1);
+  });
+
+  it('404s undo for a change that was pruned', async () => {
+    const { userId, deviceSecret } = await register();
+    const { token } = await createToken(deviceSecret);
+    await pushPlan(deviceSecret);
+    await callTool(token, 'update_exercise', { workoutKey: 'A', exerciseId: 'a-sq', changes: { sets: 3 }, rationale: 'r' });
+    const { changes } = (await (await api('/v1/changes', deviceSecret)).json()) as any;
+    let version = 2;
+    for (let i = 0; i < 50; i++) version = await pushPlan(deviceSecret, samplePlan(), version);
+    expect(await count('plan_changes', userId)).toBe(50);
+    expect((await api(`/v1/changes/${changes[0].id}/undo`, deviceSecret, 'POST')).status).toBe(404);
   });
 });

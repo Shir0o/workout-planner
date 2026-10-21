@@ -66,9 +66,41 @@ export function formatZodError(error: z.ZodError): string {
     .join('; ');
 }
 
+/** Maximum accepted request body size, in bytes. */
+export const MAX_BODY_BYTES = 256 * 1024;
+
+const tooLarge = () => new HttpError(413, `Request body too large (max ${MAX_BODY_BYTES / 1024} KB)`);
+
+/** Reads the body as text, rejecting with 413 past MAX_BODY_BYTES (declared or actual). */
+async function readBodyText(request: Request): Promise<string> {
+  const declared = request.headers.get('Content-Length');
+  if (declared !== null && /^\d+$/.test(declared) && Number(declared) > MAX_BODY_BYTES) throw tooLarge();
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_BODY_BYTES) {
+      await reader.cancel().catch(() => undefined);
+      throw tooLarge();
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) {
+    all.set(c, offset);
+    offset += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
 /** Parses a JSON body (empty body counts as `{}`) and validates it, or throws a 400. */
 export async function readJson<S extends z.ZodType>(request: Request, schema: S): Promise<z.output<S>> {
-  const text = await request.text();
+  const text = await readBodyText(request);
   let body: unknown;
   try {
     body = text.trim() === '' ? {} : JSON.parse(text);

@@ -5,6 +5,9 @@ import type { Scope } from './models.js';
 // lib/domain/models/models.dart. Fields the app requires are validated; unknown
 // extra fields pass through so the app can evolve without a Worker deploy.
 
+const shortText = z.string().max(200);
+const longText = z.string().max(2000);
+
 const isoDate = z.string().refine((s) => !Number.isNaN(Date.parse(s)), 'must be an ISO 8601 date');
 
 export const ExerciseRoleSchema = z.enum(['str', 'hyp', 'rot', 'wu']);
@@ -14,7 +17,7 @@ export const WeightUnitSchema = z.enum(['kg', 'lb']);
 export type WeightUnit = z.infer<typeof WeightUnitSchema>;
 
 export const WorkoutSetSchema = z.looseObject({
-  id: z.string().min(1),
+  id: z.string().min(1).max(200),
   setNumber: z.number().int(),
   targetWeight: z.number(),
   targetReps: z.number().int(),
@@ -26,46 +29,46 @@ export const WorkoutSetSchema = z.looseObject({
 export type WorkoutSet = z.infer<typeof WorkoutSetSchema>;
 
 export const ExerciseSchema = z.looseObject({
-  id: z.string().min(1),
-  name: z.string(),
+  id: z.string().min(1).max(200),
+  name: shortText,
   role: ExerciseRoleSchema,
-  meta: z.string(),
+  meta: longText,
   restTargetSeconds: z.number().int().optional(),
-  sets: z.array(WorkoutSetSchema),
+  sets: z.array(WorkoutSetSchema).max(20),
   changedByAi: z.boolean().optional(),
-  aiChangeDescription: z.string().nullish(),
-  lastSessionMeta: z.string().nullish(),
+  aiChangeDescription: longText.nullish(),
+  lastSessionMeta: longText.nullish(),
   weeksInPlan: z.number().int().optional(),
   canProgress: z.boolean().optional(),
-  variations: z.array(z.string()).optional(),
+  variations: z.array(shortText).max(20).optional(),
 });
 export type Exercise = z.infer<typeof ExerciseSchema>;
 
 export const WorkoutSchema = z.looseObject({
-  id: z.string().min(1),
-  key: z.string().min(1),
-  title: z.string(),
-  subtitle: z.string().optional(),
+  id: z.string().min(1).max(200),
+  key: z.string().min(1).max(200),
+  title: shortText,
+  subtitle: longText.optional(),
   estimatedMinutes: z.number().int().optional(),
-  exercises: z.array(ExerciseSchema),
+  exercises: z.array(ExerciseSchema).max(30),
 });
 export type Workout = z.infer<typeof WorkoutSchema>;
 
 export const PlanSchema = z.looseObject({
-  id: z.string().min(1),
-  name: z.string(),
-  sourceCitation: z.string(),
-  whyFullBody: z.string(),
+  id: z.string().min(1).max(200),
+  name: shortText,
+  sourceCitation: longText,
+  whyFullBody: longText,
   currentWeek: z.number().int().optional(),
   totalWeeks: z.number().int().optional(),
-  workouts: z.array(WorkoutSchema),
+  workouts: z.array(WorkoutSchema).max(14),
 });
 export type Plan = z.infer<typeof PlanSchema>;
 
 export const CompletedSetLogSchema = z.looseObject({
-  setId: z.string(),
-  exerciseId: z.string(),
-  exerciseName: z.string(),
+  setId: shortText,
+  exerciseId: shortText,
+  exerciseName: shortText,
   setNumber: z.number().int(),
   weight: z.number(),
   reps: z.number().int(),
@@ -76,14 +79,14 @@ export type CompletedSetLog = z.infer<typeof CompletedSetLogSchema>;
 
 export const WorkoutSessionLogSchema = z.looseObject({
   id: z.string().min(1).max(200),
-  workoutKey: z.string(),
-  workoutTitle: z.string(),
+  workoutKey: shortText,
+  workoutTitle: shortText,
   startTime: isoDate,
   endTime: isoDate,
   durationSeconds: z.number().int(),
   totalVolumeKg: z.number(),
   totalSets: z.number().int(),
-  completedSets: z.array(CompletedSetLogSchema),
+  completedSets: z.array(CompletedSetLogSchema).max(300),
 });
 export type WorkoutSessionLog = z.infer<typeof WorkoutSessionLogSchema>;
 

@@ -108,10 +108,7 @@ async function putPlan(request: Request, env: Env, userId: string): Promise<Resp
 async function getChanges(request: Request, env: Env, userId: string): Promise<Response> {
   const raw = new URL(request.url).searchParams.get('sinceVersion') ?? '0';
   if (!/^\d+$/.test(raw)) throw new HttpError(400, 'sinceVersion must be a non-negative integer');
-  const [{ plan, version }, changes] = await Promise.all([
-    db.getPlan(env.DB, userId),
-    db.listAiChanges(env.DB, userId, Number(raw), MAX_CHANGES),
-  ]);
+  const { plan, version, changes } = await db.getPlanAndAiChanges(env.DB, userId, Number(raw), MAX_CHANGES);
   return json({ version, plan, changes });
 }
 

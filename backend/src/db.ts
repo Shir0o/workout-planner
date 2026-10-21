@@ -242,6 +242,19 @@ function changeInsertStatement(
     );
 }
 
+/** Number of `plan_changes` rows kept per user (matches the cap on GET /v1/changes). */
+export const MAX_CHANGE_HISTORY = 50;
+
+/** Prunes old history. Must follow a statement guarded by `changes() = 1`: runs only if that one succeeded. */
+function pruneChangesStatement(db: D1Database, userId: string) {
+  return db
+    .prepare(
+      `DELETE FROM plan_changes WHERE user_id = ? AND changes() = 1 AND id NOT IN (
+         SELECT id FROM plan_changes WHERE user_id = ? ORDER BY version DESC, created_at DESC LIMIT ?)`,
+    )
+    .bind(userId, userId, MAX_CHANGE_HISTORY);
+}
+
 /**
  * Writes `plan` as version `baseVersion + 1` only if the stored version is
  * still `baseVersion`, recording `change` in the same transaction.
@@ -260,24 +273,33 @@ export async function writePlan(
   const [written] = await db.batch([
     planWriteStatement(db, userId, baseVersion, planJson, ts),
     changeInsertStatement(db, userId, version, change, planJson, ts),
+    pruneChangesStatement(db, userId),
   ]);
   return written.meta.changes === 1 ? version : null;
 }
 
-export async function listAiChanges(
+export async function getPlanAndAiChanges(
   db: D1Database,
   userId: string,
   sinceVersion: number,
   limit: number,
-): Promise<PlanChangeDto[]> {
-  const { results } = await db
-    .prepare(
-      `SELECT * FROM plan_changes WHERE user_id = ? AND source = 'ai' AND version > ?
-       ORDER BY version DESC LIMIT ?`,
-    )
-    .bind(userId, sinceVersion, limit)
-    .all<ChangeRow>();
-  return results.map(toChangeDto).reverse();
+): Promise<StoredPlan & { changes: PlanChangeDto[] }> {
+  // One batch = one snapshot, so the version always matches the changes returned.
+  const [planRes, changesRes] = await db.batch([
+    db.prepare('SELECT plan_json, version FROM plans WHERE user_id = ?').bind(userId),
+    db
+      .prepare(
+        `SELECT * FROM plan_changes WHERE user_id = ? AND source = 'ai' AND version > ?
+         ORDER BY version DESC LIMIT ?`,
+      )
+      .bind(userId, sinceVersion, limit),
+  ]);
+  const row = (planRes.results as Array<{ plan_json: string; version: number }>)[0];
+  return {
+    plan: row ? (JSON.parse(row.plan_json) as Plan) : null,
+    version: row ? row.version : 0,
+    changes: (changesRes.results as ChangeRow[]).map(toChangeDto).reverse(),
+  };
 }
 
 export async function getChange(db: D1Database, userId: string, changeId: string): Promise<PlanChangeDto | null> {
@@ -309,6 +331,7 @@ export async function undoChange(db: D1Database, userId: string, change: PlanCha
     db
       .prepare('UPDATE plan_changes SET undone_at = ? WHERE id = ? AND user_id = ? AND changes() = 1')
       .bind(ts, change.id, userId),
+    pruneChangesStatement(db, userId),
   ]);
   return written.meta.changes === 1 ? change.version + 1 : null;
 }

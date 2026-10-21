@@ -68,7 +68,7 @@ The Worker stores the Flutter `Plan.toJson()` shape (see `lib/domain/models/mode
 | `DELETE /v1/tokens/:id` · `DELETE /v1/tokens` | revoke one / all → `204` |
 | `DELETE /v1/account` | deletes the user and all rows → `204` |
 
-Errors: `{error: string}` with 400 (validation), 401 (missing/bad auth), 403 (revoked / scope), 404, 405, 409, 500. A device secret is not accepted on `/mcp` and an AI token is not accepted on `/v1` (both 401).
+Errors: `{error: string}` with 400 (validation), 401 (missing/bad auth), 403 (revoked / scope), 404, 405, 409, 413 (body > 256 KB), 500. Plan/session arrays and strings are bounded (≤14 workouts, ≤30 exercises per workout, ≤20 sets per exercise, ≤300 completed sets per session, names ≤200 chars, free text ≤2000); only the newest 50 `plan_changes` per user are kept, so undoing a pruned change is 404. A device secret is not accepted on `/mcp` and an AI token is not accepted on `/v1` (both 401).
 
 ### 4.4 MCP (`/mcp/:token` and `/mcp` + Bearer)
 
