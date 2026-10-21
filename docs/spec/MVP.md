@@ -1,6 +1,8 @@
 # MVP Spec: remove mocks, ship a working v1
 
 Last updated: 2026-10-21. Companion to `ARCHIVE.md` (product decisions) and ADRs 0004/0005 (architecture).
+**Status (2026-10-21):** Phases 0–3 implemented; deploy pending #40.
+
 This file is the contract the implementation phases build against. If code and this file disagree, fix one of them in the same PR.
 
 ## 1. Goal
@@ -106,3 +108,5 @@ Unknown ids → tool result with `isError:true` and a message listing valid ids.
 
 ## 7. Definition of done (MVP)
 With the Worker running (local `wrangler dev` or deployed) and the app built with `API_BASE_URL`: onboard → Connect AI → paste URL into Claude → "lower my squat to 4×3" → the change appears in the app with Undo → log a workout → Claude's `get_history` sees it → Calendar/Progress show it → delete account works.
+
+Run it locally: see [README, "Run against a local backend"](../../README.md#run-against-a-local-backend).

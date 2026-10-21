@@ -1,5 +1,5 @@
 # Workout Planner — Project Handoff
-Last updated: 2026-10-01. Read this first in any new session.
+Last updated: 2026-10-21. Read this first in any new session.
 
 ## 1. What this is
 A **radically simple gym app, built for the owner's own use first** (the owner couldn't find an existing app that fit). It works like a normal strength-training logger. The twist: the user's own AI (Claude, Gemini, ChatGPT, any MCP client) can **create and edit plans** in the app over **MCP**. The app has no AI of its own.
@@ -144,7 +144,9 @@ Weekly sets: chest 7 · back 9 · shoulders 4 · quads 10 · hams/glutes 10 · r
 ## 9b. MVP build decisions (2026-10-21)
 Plan to remove mocks and ship a working v1 lives in `MVP.md`. Owner approved: AI connects via a secret token in the MCP URL (OAuth later) · anonymous device account on Connect AI (sign-in providers later) · server holds the plan with a version number, stale app pushes take the server copy · a new AI plan replaces the active one with Undo (after-current-block card later) · local storage stays shared_preferences JSON (SQLite later). Coach, paywall, push notifications, Live Activity and share extension are hidden behind a flag; each deferred item has a GitHub issue labelled `post-mvp`.
 
-## 10. Next steps (updated 2026-10-01)
+## 10. Next steps (updated 2026-10-21)
+**2026-10-21:** the MVP build (mocks removed, Worker backend, sync, Connect AI) is done per `MVP.md`. Remaining work is issues #33–#43 (label `post-mvp`), most urgently #40 (provision Cloudflare + deploy the Worker, then set the `API_BASE_URL` repo variable for releases).
+
 Done: turn 12 (e privacy, awaiting review) · turn 11 (d push notifications, awaiting review) · turn 10 (f + g) · turn 9 (a, b, c: onboarding, plans editor, Share to AI; awaiting owner review) · turn 5 core screens · turn 6 Calendar + day log · turn 7 business · turn 8 coach (owner approved all 8a–8k and the designer's default choices, 2026-10-01).
 
 **Screens still missing** (suggested order: d, e, then the prototype)
