@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/Shir0o/workout-planner/compare/v1.0.0...v1.0.1) (2026-10-21)
+
+
+### Bug Fixes
+
+* **app:** render Plan Details from the active plan instead of hardcoded Galpin copy ([#46](https://github.com/Shir0o/workout-planner/issues/46)) ([078134e](https://github.com/Shir0o/workout-planner/commit/078134e1c22c0214ffa54fbf35305ad210b67753))
+
 ## 1.0.0 (2026-10-04)
 
 
