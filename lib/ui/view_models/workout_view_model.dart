@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
@@ -64,6 +65,8 @@ class WorkoutViewModel extends ChangeNotifier {
   List<PlanChange> _planChanges = [];
   PlanChange? _pendingRemoteChange; // held until the workout finishes (§5.5)
   Plan? _heldServerPlan; // server plan (not an AI change) held the same way
+  bool _editedWhileHolding = false; // local edits the held plan will replace
+  final Map<String, Set<String>> _touchedByChange = {};
 
   // One-shot note for a SnackBar, e.g. "Plan updated from server"
   String? _pendingMessage;
@@ -270,20 +273,19 @@ class WorkoutViewModel extends ChangeNotifier {
     );
   }
 
-  /// Turn 10c: Rapid plan change alert / churn warning
-  /// e.g. 3+ exercises changed in current plan
+  /// Turn 10c: Rapid plan change alert / churn warning: 3+ exercises edited
+  /// by AI changes this week (a whole new plan does not count).
   bool get hasRapidPlanChanges {
     if (!coachingTipsEnabled || isTipDismissed('rapid_plan_changes')) {
       return false;
     }
-    if (_currentPlan == null) return false;
+    final now = DateTime.now();
+    final weekStart = DateTime(now.year, now.month, now.day - now.weekday + 1);
     int changedCount = 0;
-    for (final w in _currentPlan!.workouts) {
-      for (final e in w.exercises) {
-        if (e.changedByAi) {
-          changedCount++;
-        }
-      }
+    for (final c in _planChanges) {
+      if (c.source != PlanChangeSource.ai || c.undone) continue;
+      if (c.createdAt.isBefore(weekStart)) continue;
+      changedCount += touchedExerciseIds(c).length;
     }
     return DomainCalculations.isRapidPlanChange(changesCount: changedCount);
   }
@@ -365,10 +367,11 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   void startShortOnTimeWorkout() {
-    final workout = selectedWorkout;
-    if (workout == null) return;
+    final base = selectedWorkout;
+    if (base == null) return;
+    if (!_isWorkoutActive) _resetSetProgress(base.id);
     _isShortOnTimeMode = true;
-    _activeShortWorkout = createShortOnTimeWorkout(workout);
+    _activeShortWorkout = createShortOnTimeWorkout(selectedWorkout!);
     startWorkout();
     notifyListeners();
   }
@@ -538,8 +541,8 @@ class WorkoutViewModel extends ChangeNotifier {
     if (pendingId != null) {
       final pending = _findPlanChange(pendingId);
       if (pending != null && !pending.undone) {
-        _currentPlan = pending.after;
-        svc.setActivePlan(pending.after);
+        _currentPlan = _adoptedPlan(pending);
+        svc.setActivePlan(_currentPlan!);
       }
       svc.setPendingPlanChangeId(null);
     }
@@ -818,6 +821,8 @@ class WorkoutViewModel extends ChangeNotifier {
     _planChanges = [];
     _pendingRemoteChange = null;
     _heldServerPlan = null;
+    _editedWhileHolding = false;
+    _touchedByChange.clear();
     notifyListeners();
   }
 
@@ -1097,9 +1102,67 @@ class WorkoutViewModel extends ChangeNotifier {
       _heldServerPlan = null;
       storageService?.setPendingPlanChangeId(change.id);
     } else {
-      _setActivePlan(change.after);
+      _setActivePlan(_adoptedPlan(change));
     }
     notifyListeners();
+  }
+
+  /// Ids of the exercises [change] added or edited (set progress ignored).
+  /// Empty when it brought a whole new plan (create_plan), which only gets
+  /// the card-level Undo.
+  Set<String> touchedExerciseIds(PlanChange change) {
+    return _touchedByChange[change.id] ??= _diffExercises(change);
+  }
+
+  /// [touchedExerciseIds] of [latestAiChange] once it is applied.
+  Set<String> get latestAiChangeExerciseIds {
+    final change = latestAiChange;
+    if (change == null || _pendingRemoteChange?.id == change.id) return {};
+    return touchedExerciseIds(change);
+  }
+
+  static Set<String> _diffExercises(PlanChange change) {
+    final before = change.before;
+    if (before == null || before.id != change.after.id) return {};
+    final workoutIds = {for (final w in before.workouts) w.id};
+    if (!change.after.workouts.any((w) => workoutIds.contains(w.id))) {
+      return {};
+    }
+    final previous = {
+      for (final w in before.workouts)
+        for (final e in w.exercises) e.id: _exerciseKey(e),
+    };
+    return {
+      for (final w in change.after.workouts)
+        for (final e in w.exercises)
+          if (previous[e.id] != _exerciseKey(e)) e.id,
+    };
+  }
+
+  /// The exercise template as JSON, without set progress or AI flags.
+  static String _exerciseKey(Exercise e) {
+    final json = e.toJson()
+      ..remove('changedByAi')
+      ..remove('aiChangeDescription');
+    json['sets'] = [for (final s in e.sets) _clearedSet(s).toJson()];
+    return jsonEncode(json);
+  }
+
+  /// `change.after` with AI flags cleared on exercises [change] did not touch,
+  /// so flags from older changes do not pile up.
+  Plan _adoptedPlan(PlanChange change) {
+    final touched = touchedExerciseIds(change);
+    if (touched.isEmpty) return change.after;
+    return change.after.copyWith(
+      workouts: change.after.workouts.map((w) {
+        return w.copyWith(
+          exercises: w.exercises.map((e) {
+            if (touched.contains(e.id) || !e.changedByAi) return e;
+            return e.withoutAiFlag();
+          }).toList(),
+        );
+      }).toList(),
+    );
   }
 
   /// Replaces the plan with the server copy (sync conflict, or a server-side
@@ -1130,6 +1193,7 @@ class WorkoutViewModel extends ChangeNotifier {
     if (_pendingRemoteChange?.id == changeId) {
       // Never applied locally, so the active plan already matches `before`.
       _clearPendingRemoteChange();
+      if (!isHoldingRemotePlan) _editedWhileHolding = false;
     } else {
       final restored = remotePlan ?? change.before!;
       _setActivePlan(
@@ -1218,6 +1282,13 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   void startWorkout() {
+    if (!_isWorkoutActive) {
+      // Progress left over from a session that ended without a reset.
+      final workout = selectedWorkout;
+      if (workout != null) _resetSetProgress(workout.id);
+      _focusExerciseIndex = 0;
+      _focusSetIndex = 0;
+    }
     _isWorkoutActive = true;
     _sessionDurationSeconds = 0;
     _workoutStartTime = DateTime.now();
@@ -1226,10 +1297,7 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   void finishWorkout() {
-    _isWorkoutActive = false;
-    _sessionTimer?.cancel();
-    _restTimer?.cancel();
-    _isRestRunning = false;
+    _endSession();
 
     // Persist workout session log if workout was active
     final workout = selectedWorkout;
@@ -1278,21 +1346,82 @@ class WorkoutViewModel extends ChangeNotifier {
       storageService?.saveWorkoutSessionLog(sessionLog);
       syncDelegate?.sessionSaved(sessionLog);
     }
+    _workoutStartTime = null;
 
-    // A remote plan that arrived mid-workout applies now (§5.5)
+    _applyHeldPlan();
+    // The log has the sets; the plan goes back to its template.
+    if (workout != null) _resetSetProgress(workout.id);
+    notifyListeners();
+  }
+
+  /// Leaves the active workout without logging it (backing out of the
+  /// logger): set progress is reset and a held server plan applies now.
+  void discardWorkout() {
+    if (!_isWorkoutActive) return;
+    _endSession();
+    _workoutStartTime = null;
+    final workout = selectedWorkout;
+    _applyHeldPlan();
+    if (workout != null) _resetSetProgress(workout.id);
+    notifyListeners();
+  }
+
+  void _endSession() {
+    _isWorkoutActive = false;
+    _sessionTimer?.cancel();
+    _restTimer?.cancel();
+    _isRestRunning = false;
+  }
+
+  /// A remote plan that arrived mid-workout applies now (§5.5).
+  void _applyHeldPlan() {
+    final applied = isHoldingRemotePlan;
     final pending = _pendingRemoteChange;
     if (pending != null) {
       _clearPendingRemoteChange();
-      _setActivePlan(pending.after);
+      _setActivePlan(_adoptedPlan(pending));
     }
     final held = _heldServerPlan;
     if (held != null) {
       _heldServerPlan = null;
       _setActivePlan(held);
     }
-
-    notifyListeners();
+    if (applied && _editedWhileHolding) {
+      _pendingMessage = 'Plan updated from server';
+    }
+    _editedWhileHolding = false;
   }
+
+  /// Clears completion and actuals on every set of [workoutId] and persists.
+  void _resetSetProgress(String workoutId) {
+    final plan = _currentPlan;
+    if (plan == null) return;
+    var changed = false;
+    final workouts = plan.workouts.map((w) {
+      if (w.id != workoutId) return w;
+      return w.copyWith(
+        exercises: w.exercises.map((e) {
+          if (!e.sets.any(_hasProgress)) return e;
+          changed = true;
+          return e.copyWith(sets: e.sets.map(_clearedSet).toList());
+        }).toList(),
+      );
+    }).toList();
+    if (!changed) return;
+    _currentPlan = plan.copyWith(workouts: workouts);
+    storageService?.setActivePlan(_currentPlan!);
+  }
+
+  static bool _hasProgress(WorkoutSet s) =>
+      s.isCompleted || s.actualWeight != null || s.actualReps != null;
+
+  static WorkoutSet _clearedSet(WorkoutSet s) => WorkoutSet(
+    id: s.id,
+    setNumber: s.setNumber,
+    targetWeight: s.targetWeight,
+    targetReps: s.targetReps,
+    unit: s.unit,
+  );
 
   void _startSessionTimer() {
     _sessionTimer?.cancel();
@@ -1441,6 +1570,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   /// A local edit to the plan template (not set progress): push it.
   void _planEdited() {
+    if (isHoldingRemotePlan) _editedWhileHolding = true;
     syncDelegate?.planEdited();
   }
 

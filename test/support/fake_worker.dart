@@ -11,6 +11,10 @@ class FakeWorker {
   bool offline = false;
   final List<http.Request> requests = [];
 
+  /// When set, `GET /v1/changes` answers with the state at request time but
+  /// only once this completes (a pull still in flight).
+  Future<void>? changesGate;
+
   String? userId;
   String? deviceSecret;
   bool accountDeleted = false;
@@ -126,7 +130,10 @@ class FakeWorker {
       final ai = changes
           .where((c) => c['source'] == 'ai' && (c['version'] as int) > since)
           .toList();
-      return _json({'version': version, 'plan': plan, 'changes': ai});
+      final response = _json({'version': version, 'plan': plan, 'changes': ai});
+      final gate = changesGate;
+      if (gate != null) await gate;
+      return response;
     }
     if (segments.length == 4 &&
         segments[1] == 'changes' &&

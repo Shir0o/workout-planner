@@ -184,6 +184,22 @@ class Exercise {
     );
   }
 
+  /// This exercise with the "changed by AI" marker removed.
+  Exercise withoutAiFlag() {
+    return Exercise(
+      id: id,
+      name: name,
+      role: role,
+      meta: meta,
+      restTargetSeconds: restTargetSeconds,
+      sets: sets,
+      lastSessionMeta: lastSessionMeta,
+      weeksInPlan: weeksInPlan,
+      canProgress: canProgress,
+      variations: variations,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,

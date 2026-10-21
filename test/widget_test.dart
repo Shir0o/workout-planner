@@ -317,7 +317,12 @@ void main() {
         await tester.pump();
 
         // Check header date/week and title
-        expect(find.textContaining('WEEK 2 OF 12'), findsOneWidget);
+        final today = DateFormat('EEE d MMM').format(DateTime.now());
+        expect(
+          find.text('${today.toUpperCase()} · WEEK 2 OF 12'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('WED 30 SEP'), findsNothing);
         expect(find.text('WORKOUT B'), findsOneWidget);
         expect(find.text('START WORKOUT B'), findsOneWidget);
 

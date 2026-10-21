@@ -8,10 +8,38 @@ import 'progress_sheet.dart';
 import 'short_on_time_view.dart';
 import 'swap_guardrail_sheet.dart';
 
+enum _LeaveChoice { finish, discard, keep }
+
 class LoggerView extends StatelessWidget {
   final WorkoutViewModel viewModel;
 
   const LoggerView({super.key, required this.viewModel});
+
+  /// Back out of an active workout: nothing logged → discard; otherwise ask.
+  Future<void> _onBack(BuildContext context) async {
+    final workout = viewModel.selectedWorkout;
+    if (workout == null || workout.completedSets == 0) {
+      viewModel.discardWorkout();
+      Navigator.of(context).pop();
+      return;
+    }
+    final choice = await showDialog<_LeaveChoice>(
+      context: context,
+      builder: (context) => const _LeaveWorkoutDialog(),
+    );
+    if (!context.mounted) return;
+    switch (choice) {
+      case _LeaveChoice.finish:
+        viewModel.finishWorkout();
+        Navigator.of(context).pop();
+      case _LeaveChoice.discard:
+        viewModel.discardWorkout();
+        Navigator.of(context).pop();
+      case _LeaveChoice.keep:
+      case null:
+        break;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +59,7 @@ class LoggerView extends StatelessWidget {
         final progressRatio = totalSets == 0 ? 0.0 : completedSets / totalSets;
         final progressText = '$completedSets OF $totalSets SETS';
 
-        return Scaffold(
+        final scaffold = Scaffold(
           backgroundColor: AppColors.background,
           body: SafeArea(
             child: Stack(
@@ -51,6 +79,7 @@ class LoggerView extends StatelessWidget {
                                 Row(
                                   children: [
                                     IconButton(
+                                      key: const Key('logger-back-btn'),
                                       icon: const Icon(
                                         Icons.arrow_back,
                                         size: 20,
@@ -59,7 +88,7 @@ class LoggerView extends StatelessWidget {
                                       padding: EdgeInsets.zero,
                                       constraints: const BoxConstraints(),
                                       onPressed: () =>
-                                          Navigator.of(context).pop(),
+                                          Navigator.of(context).maybePop(),
                                     ),
                                     const SizedBox(width: 12),
                                     Text(
@@ -374,6 +403,13 @@ class LoggerView extends StatelessWidget {
             ),
           ),
         );
+        return PopScope(
+          canPop: !viewModel.isWorkoutActive,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _onBack(context);
+          },
+          child: scaffold,
+        );
       },
     );
   }
@@ -418,6 +454,7 @@ class LoggerView extends StatelessWidget {
   // --- 1. LIST VIEW ---
   Widget _buildListView(BuildContext context, Workout workout) {
     final aiChange = viewModel.latestAiChange;
+    final changedIds = viewModel.latestAiChangeExerciseIds;
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 120),
       itemCount: workout.exercises.length,
@@ -487,12 +524,13 @@ class LoggerView extends StatelessWidget {
                   ),
                 ),
               ],
-              if (ex.changedByAi) ...[
+              if (aiChange != null && changedIds.contains(ex.id)) ...[
                 const SizedBox(height: 6),
                 Row(
+                  key: Key('logger-ai-change-$exIndex'),
                   children: [
                     Text(
-                      'CHANGED BY ${(aiChange?.clientName ?? 'AI').toUpperCase()}',
+                      'CHANGED BY ${aiChange.clientName.isEmpty ? 'AI' : aiChange.clientName.toUpperCase()}',
                       style: AppTypography.mono(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
@@ -500,10 +538,7 @@ class LoggerView extends StatelessWidget {
                         letterSpacing: 0.4,
                       ),
                     ),
-                    // Undo only for a change already applied to this plan
-                    if (aiChange != null &&
-                        aiChange.before != null &&
-                        viewModel.pendingRemoteChange?.id != aiChange.id) ...[
+                    if (aiChange.before != null) ...[
                       const SizedBox(width: 10),
                       InkWell(
                         onTap: () => viewModel.undoChange(aiChange.id),
@@ -1053,6 +1088,46 @@ class LoggerView extends StatelessWidget {
         exercise: exercise,
         workoutSet: set,
       ),
+    );
+  }
+}
+
+class _LeaveWorkoutDialog extends StatelessWidget {
+  const _LeaveWorkoutDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget action(String label, _LeaveChoice choice, Color color) {
+      return TextButton(
+        key: Key('leave-workout-${choice.name}'),
+        onPressed: () => Navigator.of(context).pop(choice),
+        child: Text(
+          label,
+          style: AppTypography.mono(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+            color: color,
+          ),
+        ),
+      );
+    }
+
+    return AlertDialog(
+      backgroundColor: AppColors.surface1,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      title: Text(
+        'LEAVE WORKOUT?',
+        style: AppTypography.display(fontSize: 20, height: 1.0),
+      ),
+      content: Text(
+        'Finish to log the sets you did, or discard this session.',
+        style: AppTypography.body(fontSize: 14, color: AppColors.textMuted),
+      ),
+      actions: [
+        action('Keep training', _LeaveChoice.keep, AppColors.textMuted),
+        action('Discard', _LeaveChoice.discard, AppColors.dangerRed),
+        action('Finish workout', _LeaveChoice.finish, AppColors.primaryLime),
+      ],
     );
   }
 }

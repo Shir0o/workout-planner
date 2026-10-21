@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workout_planner/data/services/api_client.dart';
@@ -19,6 +21,41 @@ Map<String, dynamic> Function(Map<String, dynamic>) _renameFirst(String name) {
   };
 }
 
+/// Renames exercise [index] of Workout A and marks it changed by AI, as the
+/// Worker's MCP tools do.
+Map<String, dynamic> Function(Map<String, dynamic>) _aiRename(
+  int index,
+  String name,
+) {
+  return (plan) {
+    final exercises =
+        ((plan['workouts'] as List).first as Map)['exercises'] as List;
+    (exercises[index] as Map)
+      ..['name'] = name
+      ..['changedByAi'] = true
+      ..['aiChangeDescription'] = 'Renamed to $name';
+    return plan;
+  };
+}
+
+/// Secure storage whose reads can fail; records every write in order.
+class _FlakySecretStore extends MemorySecretStore {
+  bool failReads = false;
+  final List<String> writes = [];
+
+  @override
+  Future<String?> read(String key) async {
+    if (failReads) throw Exception('keychain locked');
+    return super.read(key);
+  }
+
+  @override
+  Future<void> write(String key, String? value) {
+    writes.add('$key=${value ?? 'null'}');
+    return super.write(key, value);
+  }
+}
+
 String _firstExercise(WorkoutViewModel vm) =>
     vm.currentPlan!.workouts.first.exercises.first.name;
 
@@ -32,7 +69,7 @@ void main() {
 
   late FakeWorker worker;
   late LocalStorageService storage;
-  late MemorySecretStore secrets;
+  late _FlakySecretStore secrets;
   late WorkoutViewModel vm;
   late SyncService sync;
 
@@ -40,7 +77,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     storage = await LocalStorageService.init();
     worker = FakeWorker();
-    secrets = MemorySecretStore();
+    secrets = _FlakySecretStore();
     vm = WorkoutViewModel(storageService: storage);
     sync = SyncService(
       api: ApiClient(baseUrl: FakeWorker.baseUrl, client: worker.client),
@@ -254,10 +291,91 @@ void main() {
 
       vm.finishWorkout();
       expect(_firstExercise(vm), 'Front squat');
+      // The skipped local edit is replaced by the server plan: say so.
+      expect(vm.currentPlan!.workouts.first.title, isNot('Mid-workout'));
+      expect(vm.takeMessage(), 'Plan updated from server');
       await sync.sync();
       expect(worker.sessions, hasLength(1));
       expect(storage.getOutbox(), isEmpty);
       expect(_firstExerciseOnServer(worker), 'Front squat');
+    });
+
+    test('a held change applies quietly when nothing was edited', () async {
+      await connect();
+      vm.startWorkout();
+      worker.aiEdit(_renameFirst('Front squat'));
+      await sync.sync();
+      vm.finishWorkout();
+      expect(_firstExercise(vm), 'Front squat');
+      expect(vm.takeMessage(), isNull);
+    });
+
+    test(
+      'leaving the logger applies a held change and resumes pushes',
+      () async {
+        await connect();
+        vm.startWorkout();
+        worker.aiEdit(_renameFirst('Front squat'));
+        await sync.sync();
+        expect(vm.isHoldingRemotePlan, isTrue);
+
+        vm.discardWorkout();
+
+        expect(vm.isWorkoutActive, isFalse);
+        expect(vm.isHoldingRemotePlan, isFalse);
+        expect(_firstExercise(vm), 'Front squat');
+        expect(vm.sessionLogs, isEmpty);
+
+        // Local edits are pushed again
+        vm.renameWorkout(vm.currentPlan!.workouts.first.id, 'After discard');
+        await sync.sync();
+        expect(worker.calls, contains('PUT /v1/plan'));
+        expect(
+          ((worker.plan!['workouts'] as List).first as Map)['title'],
+          'After discard',
+        );
+      },
+    );
+
+    test('older AI markers are cleared without a push or re-adopt', () async {
+      await connect();
+      worker.aiEdit(_aiRename(0, 'Front squat'));
+      await sync.sync();
+      worker.aiEdit(_aiRename(1, 'Incline bench'));
+      await sync.sync();
+
+      final exercises = vm.currentPlan!.workouts.first.exercises;
+      expect(exercises[0].changedByAi, isFalse);
+      expect(exercises[0].aiChangeDescription, isNull);
+      expect(exercises[1].changedByAi, isTrue);
+      expect(vm.latestAiChangeExerciseIds, {exercises[1].id});
+
+      await sync.sync();
+      expect(worker.calls, isNot(contains('PUT /v1/plan')));
+      expect(vm.currentPlan!.workouts.first.exercises[0].changedByAi, isFalse);
+    });
+
+    test('a pull that lands after an undo is ignored', () async {
+      await connect();
+      worker.aiEdit(_renameFirst('Front squat'));
+      await sync.sync();
+      final changeId = vm.latestAiChange!.id;
+
+      final gate = Completer<void>();
+      worker.changesGate = gate.future;
+      final pull = sync.sync(); // answers with the pre-undo plan
+      await pumpEventQueue();
+      expect(worker.calls.last, 'GET /v1/changes');
+      worker.changesGate = null;
+
+      expect(await vm.undoChange(changeId), isTrue);
+      final undoneVersion = worker.version;
+      gate.complete();
+      await pull;
+
+      expect(_firstExercise(vm), 'Back squat');
+      expect(storage.getPlanVersion(), undoneVersion);
+      expect(vm.latestAiChange, isNull);
     });
   });
 
@@ -390,6 +508,67 @@ void main() {
     });
   });
 
+  group('secure storage', () {
+    WorkoutViewModel relaunch(List<SyncService> services) {
+      final next = WorkoutViewModel(storageService: storage);
+      final service = SyncService(
+        api: ApiClient(baseUrl: FakeWorker.baseUrl, client: worker.client),
+        storage: storage,
+        secrets: secrets,
+        pushDebounce: const Duration(hours: 1),
+      );
+      service.attach(next);
+      services.add(service);
+      return next;
+    }
+
+    test('a failed read keeps the account and retries later', () async {
+      await connect();
+      final userId = storage.getUserId();
+      final services = <SyncService>[];
+      secrets.failReads = true;
+      final vm2 = relaunch(services);
+
+      await services.single.sync();
+      expect(vm2.hasAccount, isTrue);
+      expect(storage.hasAccount(), isTrue);
+      expect(storage.getUserId(), userId);
+      expect(services.single.isRegistered, isFalse);
+
+      // No second account while the current one cannot be read
+      await expectLater(
+        vm2.connectAi(clientName: 'Gemini', canWrite: false),
+        throwsA(isA<ApiException>()),
+      );
+      expect(worker.calls, isNot(contains('POST /v1/register')));
+
+      secrets.failReads = false;
+      await services.single.sync();
+      expect(services.single.isRegistered, isTrue);
+      expect(worker.calls, contains('GET /v1/changes'));
+      expect(vm2.hasAccount, isTrue);
+      services.single.stop();
+      vm2.dispose();
+    });
+
+    test('a secret that is really gone drops to no account', () async {
+      await connect();
+      final services = <SyncService>[];
+      secrets.values.clear();
+      final vm2 = relaunch(services);
+
+      await services.single.sync();
+      expect(vm2.hasAccount, isFalse);
+      expect(storage.getUserId(), isNull);
+
+      await vm2.connectAi(clientName: 'Claude', canWrite: true);
+      expect(services.single.isRegistered, isTrue);
+      expect(worker.calls.where((c) => c == 'POST /v1/register'), hasLength(1));
+      services.single.stop();
+      vm2.dispose();
+    });
+  });
+
   group('delete account', () {
     test('keep data on phone: deletes server account, keeps local', () async {
       await connect();
@@ -421,6 +600,13 @@ void main() {
       expect(sync.isRegistered, isFalse);
       expect(await secrets.read(SyncService.deviceSecretKey), isNull);
       expect(await secrets.read(SyncService.pendingDeleteSecretKey), oldSecret);
+      // The pending-delete secret is saved before the device secret goes
+      expect(
+        secrets.writes.indexOf(
+          '${SyncService.pendingDeleteSecretKey}=$oldSecret',
+        ),
+        lessThan(secrets.writes.indexOf('${SyncService.deviceSecretKey}=null')),
+      );
       expect(storage.getOutbox().map((o) => o['type']), [
         SyncService.opDeleteAccount,
       ]);

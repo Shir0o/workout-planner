@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../config/feature_flags.dart';
 import '../../domain/models/models.dart';
@@ -73,7 +74,7 @@ class TodayView extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text(
-                              'WED 30 SEP · WEEK ${plan.currentWeek} OF ${plan.totalWeeks}'
+                              '${DateFormat('EEE d MMM').format(DateTime.now())} · WEEK ${plan.currentWeek} OF ${plan.totalWeeks}'
                                   .toUpperCase(),
                               style: AppTypography.mono(
                                 fontSize: 11,

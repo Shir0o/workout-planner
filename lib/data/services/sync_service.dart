@@ -31,7 +31,7 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
   Future<void>? _loading;
   String? _secret;
   String? _pendingDeleteSecret;
-  String? _serverTemplate; // jsonEncode(planTemplateJson(server plan))
+  String? _serverTemplate; // _templateKey(server plan)
   bool _syncing = false;
   bool _syncAgain = false;
   int _seq = 0;
@@ -103,24 +103,32 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
 
   Future<void> _load() {
     if (api == null) return Future.value();
-    return _loading ??= _loadOnce();
+    return _loading ??= _loadOnce().then((loaded) {
+      if (!loaded) _loading = null; // try again next time
+    });
   }
 
-  Future<void> _loadOnce() async {
+  /// False when secure storage could not be read; the account is then left
+  /// alone rather than treated as gone.
+  Future<bool> _loadOnce() async {
     try {
       _secret = await secrets.read(deviceSecretKey);
       _pendingDeleteSecret = await secrets.read(pendingDeleteSecretKey);
     } catch (e) {
       debugPrint('sync: secure storage unavailable: $e');
+      _secret = null;
+      return false;
     }
-    // App data was cleared but the keychain survived: start fresh.
-    if (_secret != null && storage.getUserId() == null) {
+    // App data was cleared but the keychain survived, or the other way
+    // round: either way the account cannot be used, start fresh.
+    if ((_secret == null) != (storage.getUserId() == null)) {
       await _clearCredentials();
     }
     final vm = _viewModel;
     if (_secret == null && vm != null && vm.hasAccount) {
       await vm.accountRemoved();
     }
+    return true;
   }
 
   // ---- registration ----
@@ -132,6 +140,11 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
     await _load();
     final existing = _secret;
     if (existing != null) return existing;
+    // Credentials exist but could not be read: a new account would orphan
+    // the current one.
+    if (storage.getUserId() != null) {
+      throw const ApiException(0, "Couldn't read this device's credentials");
+    }
 
     final reg = await client.register();
     await secrets.write(deviceSecretKey, reg.deviceSecret);
@@ -189,6 +202,20 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
   Future<void> _removeOp(Map<String, dynamic> op) async {
     final ops = storage.getOutbox()..removeWhere((o) => o['seq'] == op['seq']);
     await storage.setOutbox(ops);
+  }
+
+  /// What decides whether the local and server plans differ: the template
+  /// without AI "changed" markers, which the app clears locally on its own.
+  static String _templateKey(Plan plan) {
+    final json = planTemplateJson(plan);
+    for (final w in json['workouts'] as List<dynamic>) {
+      for (final e in (w as Map<String, dynamic>)['exercises'] as List) {
+        (e as Map<String, dynamic>)
+          ..remove('changedByAi')
+          ..remove('aiChangeDescription');
+      }
+    }
+    return jsonEncode(json);
   }
 
   bool get _hasQueuedPlan =>
@@ -251,7 +278,7 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
             // stale local copy would overwrite it.
             if (vm.isHoldingRemotePlan) continue;
             final template = planTemplateJson(plan);
-            final encoded = jsonEncode(template);
+            final encoded = _templateKey(plan);
             if (encoded == _serverTemplate) {
               await _removeOp(op);
               continue;
@@ -301,6 +328,8 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
     final res = await api!.getChanges(secret, sinceVersion: sinceVersion);
     // A local edit landed while we were waiting; the next push resolves it.
     if (_hasQueuedPlan) return;
+    // Something newer (e.g. an undo) landed while we were waiting.
+    if (res.version < storage.getPlanVersion()) return;
 
     for (final change in res.changes) {
       if (change.undone || change.source != PlanChangeSource.ai) continue;
@@ -309,9 +338,9 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
 
     final serverPlan = res.plan;
     if (serverPlan != null) {
-      final encoded = jsonEncode(planTemplateJson(serverPlan));
+      final encoded = _templateKey(serverPlan);
       final local = vm.planForSync;
-      if (local == null || jsonEncode(planTemplateJson(local)) != encoded) {
+      if (local == null || _templateKey(local) != encoded) {
         vm.adoptServerPlan(serverPlan);
       }
       _serverTemplate = encoded;
@@ -326,7 +355,7 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
   Future<void> _adoptServerPlan(Plan? plan, int version) async {
     await storage.setPlanVersion(version);
     if (plan == null) return;
-    _serverTemplate = jsonEncode(planTemplateJson(plan));
+    _serverTemplate = _templateKey(plan);
     _viewModel?.adoptServerPlan(plan);
   }
 
@@ -344,7 +373,7 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
       final res = await client.undoChange(secret, change.id);
       await storage.setPlanVersion(res.version);
       final plan = res.plan;
-      if (plan != null) _serverTemplate = jsonEncode(planTemplateJson(plan));
+      if (plan != null) _serverTemplate = _templateKey(plan);
       return plan;
     } on ConflictException catch (e) {
       await _adoptServerPlan(e.plan, e.version);
@@ -454,10 +483,11 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
           await _clearCredentials();
           return;
         }
-        // Offline: keep only the secret the queued delete needs.
-        await _clearCredentials();
+        // Offline: keep only the secret the queued delete needs (saved
+        // before the device secret goes, so a crash cannot lose both).
         await secrets.write(pendingDeleteSecretKey, secret);
         _pendingDeleteSecret = secret;
+        await _clearCredentials();
         await storage.setOutbox([
           {'type': opDeleteAccount, 'seq': _nextSeq()},
         ]);

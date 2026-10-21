@@ -5,6 +5,7 @@ import 'package:workout_planner/data/services/local_storage_service.dart';
 import 'package:workout_planner/domain/data/seed_data.dart';
 import 'package:workout_planner/domain/models/models.dart';
 import 'package:workout_planner/ui/view_models/workout_view_model.dart';
+import 'package:workout_planner/ui/views/logger_view.dart';
 import 'package:workout_planner/ui/views/today_view.dart';
 
 /// Galpin plan with Workout A's first exercise renamed to [name].
@@ -33,6 +34,50 @@ PlanChange _aiChange(
     after: _planWithFirstExercise(before, newName),
     version: version,
     createdAt: DateTime.now().subtract(const Duration(minutes: 5)),
+  );
+}
+
+/// [plan] with Workout A's exercise [index] renamed and marked by AI.
+Plan _renamed(Plan plan, int index, String name) {
+  final workoutA = plan.workouts.first;
+  final exercises = List<Exercise>.from(workoutA.exercises)
+    ..[index] = workoutA.exercises[index].copyWith(
+      name: name,
+      changedByAi: true,
+      aiChangeDescription: 'Renamed to $name',
+    );
+  return plan.copyWith(
+    workouts: List<Workout>.from(plan.workouts)
+      ..[0] = workoutA.copyWith(exercises: exercises),
+  );
+}
+
+PlanChange _change(String id, Plan? before, Plan after, {DateTime? at}) {
+  return PlanChange(
+    id: id,
+    source: PlanChangeSource.ai,
+    clientName: 'Claude',
+    summary: 'Change $id',
+    before: before,
+    after: after,
+    createdAt: at ?? DateTime.now(),
+  );
+}
+
+/// A create_plan result: new plan, workout and exercise ids, all marked.
+Plan _brandNewPlan(Plan base) {
+  return base.copyWith(
+    id: 'new-plan',
+    workouts: [
+      for (final w in base.workouts)
+        w.copyWith(
+          id: 'new-${w.id}',
+          exercises: [
+            for (final e in w.exercises)
+              e.copyWith(id: 'new-${e.id}', changedByAi: true),
+          ],
+        ),
+    ],
   );
 }
 
@@ -257,6 +302,169 @@ void main() {
       expect(reloaded.pendingRemoteChange, isNull);
       expect(storage.getPendingPlanChangeId(), isNull);
       reloaded.dispose();
+    });
+  });
+
+  group('AI changes scoped to exercises', () {
+    test('touchedExerciseIds ignores set progress and AI markers', () {
+      final ids = basePlan.workouts.first.exercises.map((e) => e.id).toList();
+      final progressed = basePlan.copyWith(
+        workouts: [
+          for (final w in basePlan.workouts)
+            w.copyWith(
+              exercises: [
+                for (final e in w.exercises)
+                  e.copyWith(
+                    changedByAi: true,
+                    sets: [
+                      for (final s in e.sets)
+                        s.copyWith(isCompleted: true, actualReps: 1),
+                    ],
+                  ),
+              ],
+            ),
+        ],
+      );
+      final change = _change('c', progressed, _renamed(basePlan, 1, 'Dips'));
+      expect(viewModel.touchedExerciseIds(change), {ids[1]});
+
+      final added = basePlan.copyWith(
+        workouts: List<Workout>.from(basePlan.workouts)
+          ..[0] = basePlan.workouts.first.copyWith(
+            exercises: [
+              ...basePlan.workouts.first.exercises,
+              basePlan.workouts.first.exercises.first.copyWith(id: 'added'),
+            ],
+          ),
+      );
+      expect(viewModel.touchedExerciseIds(_change('d', basePlan, added)), {
+        'added',
+      });
+    });
+
+    test('a whole new plan touches no single exercise', () {
+      final fresh = _brandNewPlan(basePlan);
+      expect(viewModel.touchedExerciseIds(_change('a', null, fresh)), isEmpty);
+      expect(
+        viewModel.touchedExerciseIds(_change('b', basePlan, fresh)),
+        isEmpty,
+      );
+    });
+
+    test('applying a change clears older AI markers locally', () {
+      final first = _renamed(basePlan, 0, 'Front squat');
+      viewModel.applyRemoteChange(_change('c1', basePlan, first));
+      viewModel.applyRemoteChange(
+        _change('c2', first, _renamed(first, 1, 'Dips')),
+      );
+
+      final exercises = viewModel.currentPlan!.workouts.first.exercises;
+      expect(exercises[0].name, 'Front squat');
+      expect(exercises[0].changedByAi, isFalse);
+      expect(exercises[0].aiChangeDescription, isNull);
+      expect(exercises[1].changedByAi, isTrue);
+      expect(exercises[1].aiChangeDescription, 'Renamed to Dips');
+      expect(viewModel.latestAiChangeExerciseIds, {exercises[1].id});
+    });
+
+    testWidgets('logger shows CHANGED BY and Undo only where it changed', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      final first = _renamed(basePlan, 0, 'Front squat');
+      viewModel.applyRemoteChange(_change('c1', basePlan, first));
+      viewModel.applyRemoteChange(
+        _change('c2', first, _renamed(first, 1, 'Dips')),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(home: LoggerView(viewModel: viewModel)),
+      );
+      await tester.pump();
+
+      expect(find.byKey(const Key('logger-ai-change-0')), findsNothing);
+      expect(find.byKey(const Key('logger-ai-change-1')), findsOneWidget);
+      expect(find.text('CHANGED BY CLAUDE'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
+
+      await tester.tap(find.text('Undo'));
+      await tester.pump();
+
+      // Undid c2 (Dips), not c1 (Front squat)
+      final exercises = viewModel.currentPlan!.workouts.first.exercises;
+      expect(exercises[1].name, basePlan.workouts.first.exercises[1].name);
+      expect(exercises[0].name, 'Front squat');
+      expect(viewModel.planChanges.map((c) => c.undone), [false, true]);
+    });
+
+    testWidgets('a whole new plan gets only the card-level Undo', (
+      tester,
+    ) async {
+      viewModel.applyRemoteChange(
+        _change('c1', basePlan, _brandNewPlan(basePlan)),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(home: LoggerView(viewModel: viewModel)),
+      );
+      await tester.pump();
+      expect(find.textContaining('CHANGED BY'), findsNothing);
+      expect(find.text('Undo'), findsNothing);
+
+      await tester.pumpWidget(
+        MaterialApp(home: TodayView(viewModel: viewModel)),
+      );
+      await tester.pump();
+      expect(find.byKey(const Key('ai-change-undo')), findsOneWidget);
+    });
+
+    test('churn tip counts exercises changed this week', () {
+      var plan = basePlan;
+      for (var i = 0; i < 2; i++) {
+        final next = _renamed(plan, i, 'Lift $i');
+        viewModel.applyRemoteChange(_change('c$i', plan, next));
+        plan = next;
+      }
+      expect(viewModel.hasRapidPlanChanges, isFalse);
+
+      // Older than this week: not counted
+      final old = _renamed(plan, 2, 'Old lift');
+      viewModel.applyRemoteChange(
+        _change(
+          'old',
+          plan,
+          old,
+          at: DateTime.now().subtract(const Duration(days: 8)),
+        ),
+      );
+      expect(viewModel.hasRapidPlanChanges, isFalse);
+
+      viewModel.applyRemoteChange(
+        _change('c3', old, _renamed(old, 3, 'Lift 3')),
+      );
+      expect(viewModel.hasRapidPlanChanges, isTrue);
+    });
+
+    test('churn tip ignores a whole new plan and undone changes', () async {
+      final fresh = _brandNewPlan(basePlan);
+      viewModel.applyRemoteChange(_change('new', null, fresh));
+      viewModel.applyRemoteChange(
+        _change('again', fresh, _brandNewPlan(fresh)),
+      );
+      expect(viewModel.hasRapidPlanChanges, isFalse);
+
+      var plan = viewModel.currentPlan!;
+      for (var i = 0; i < 3; i++) {
+        final next = _renamed(plan, i, 'Lift $i');
+        viewModel.applyRemoteChange(_change('c$i', plan, next));
+        plan = next;
+      }
+      expect(viewModel.hasRapidPlanChanges, isTrue);
+      await viewModel.undoChange('c2');
+      expect(viewModel.hasRapidPlanChanges, isFalse);
     });
   });
 
