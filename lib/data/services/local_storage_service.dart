@@ -109,6 +109,57 @@ class LocalStorageService {
     return _prefs.setStringList(keySessionLogs, rawList);
   }
 
+  /// Replaces the stored log with the same id (e.g. after editing a past day).
+  Future<bool> updateWorkoutSessionLog(WorkoutSessionLog log) async {
+    final logs = getWorkoutSessionLogs()
+        .map((l) => l.id == log.id ? log : l)
+        .toList();
+    final rawList = logs.map((l) => jsonEncode(l.toJson())).toList();
+    return _prefs.setStringList(keySessionLogs, rawList);
+  }
+
+  static const String keyPlanChanges = 'plan_changes';
+  static const String keyPendingPlanChangeId = 'pending_plan_change_id';
+
+  /// How many recent [PlanChange]s are kept (oldest are dropped first).
+  static const int maxPlanChanges = 20;
+
+  // Recent plan changes (AI change card + Undo), oldest first
+  List<PlanChange> getPlanChanges() {
+    final rawList = _prefs.getStringList(keyPlanChanges);
+    if (rawList == null) return [];
+    final changes = <PlanChange>[];
+    for (final raw in rawList) {
+      try {
+        final jsonMap = jsonDecode(raw) as Map<String, dynamic>;
+        changes.add(PlanChange.fromJson(jsonMap));
+      } catch (_) {
+        // Skip malformed
+      }
+    }
+    return changes;
+  }
+
+  Future<bool> setPlanChanges(List<PlanChange> changes) async {
+    final kept = changes.length > maxPlanChanges
+        ? changes.sublist(changes.length - maxPlanChanges)
+        : changes;
+    final rawList = kept.map((c) => jsonEncode(c.toJson())).toList();
+    return _prefs.setStringList(keyPlanChanges, rawList);
+  }
+
+  // Id of a remote change held until the active workout finishes (§5.5)
+  String? getPendingPlanChangeId() {
+    return _prefs.getString(keyPendingPlanChangeId);
+  }
+
+  Future<bool> setPendingPlanChangeId(String? id) async {
+    if (id == null) {
+      return _prefs.remove(keyPendingPlanChangeId);
+    }
+    return _prefs.setString(keyPendingPlanChangeId, id);
+  }
+
   static const String keyConnectedAis = 'connected_ais';
   static const String keyUserEmail = 'user_email';
   static const String keyHasAccount = 'has_account';
@@ -126,8 +177,7 @@ class LocalStorageService {
   }
 
   bool hasAccount() {
-    return _prefs.getBool(keyHasAccount) ??
-        true; // Default true (alex@hey.com) in prototype
+    return _prefs.getBool(keyHasAccount) ?? false;
   }
 
   Future<bool> setHasAccount(bool hasAccount) async {
@@ -153,6 +203,53 @@ class LocalStorageService {
   Future<bool> setConnectedAis(List<ConnectedAi> ais) async {
     final rawList = ais.map((a) => jsonEncode(a.toJson())).toList();
     return _prefs.setStringList(keyConnectedAis, rawList);
+  }
+
+  static const String keyUserId = 'sync_user_id';
+  static const String keyPlanVersion = 'sync_plan_version';
+  static const String keyOutbox = 'sync_outbox';
+
+  // Sync state (docs/spec/MVP.md §5.2); the device secret is in secure storage
+  String? getUserId() {
+    return _prefs.getString(keyUserId);
+  }
+
+  Future<bool> setUserId(String? userId) async {
+    if (userId == null) {
+      return _prefs.remove(keyUserId);
+    }
+    return _prefs.setString(keyUserId, userId);
+  }
+
+  /// Server plan version the local plan is based on; 0 before the first sync.
+  int getPlanVersion() {
+    return _prefs.getInt(keyPlanVersion) ?? 0;
+  }
+
+  Future<bool> setPlanVersion(int version) async {
+    return _prefs.setInt(keyPlanVersion, version);
+  }
+
+  /// Pending sync operations, oldest first.
+  List<Map<String, dynamic>> getOutbox() {
+    final rawList = _prefs.getStringList(keyOutbox);
+    if (rawList == null) return [];
+    final ops = <Map<String, dynamic>>[];
+    for (final raw in rawList) {
+      try {
+        ops.add(jsonDecode(raw) as Map<String, dynamic>);
+      } catch (_) {
+        // Skip malformed
+      }
+    }
+    return ops;
+  }
+
+  Future<bool> setOutbox(List<Map<String, dynamic>> ops) async {
+    if (ops.isEmpty) {
+      return _prefs.remove(keyOutbox);
+    }
+    return _prefs.setStringList(keyOutbox, ops.map(jsonEncode).toList());
   }
 
   static const String keyNotificationPrefs = 'notification_preferences';

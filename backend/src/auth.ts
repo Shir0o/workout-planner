@@ -1,73 +1,43 @@
-import { TokenAuthContext } from './models.js';
+import { findAiToken, findDeviceUser, touchAiToken, touchDevice } from './db.js';
+import { HttpError, bearerToken } from './http.js';
+import type { AiTokenContext, DeviceContext } from './models.js';
 
-/**
- * Verifies the incoming Bearer token from the Authorization header against Cloudflare D1.
- * Matches Screen 5c (Settings → Connect AI) requirements.
- */
-export async function authenticateMcpRequest(
-  request: Request,
-  db: D1Database,
-  expectedUserId: string
-): Promise<TokenAuthContext> {
-  const authHeader = request.headers.get('Authorization');
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    throw new Response(
-      JSON.stringify({ error: 'Missing or malformed Authorization header. Expected Bearer token.' }),
-      { status: 401, headers: { 'Content-Type': 'application/json' } }
-    );
-  }
+export const DEVICE_SECRET_PREFIX = 'wpd_';
+export const AI_TOKEN_PREFIX = 'wp_';
 
-  const token = authHeader.substring(7).trim();
-  const tokenHash = await hashToken(token);
-
-  if (!db) {
-    // Development fallback mock
-    return {
-      userId: expectedUserId,
-      clientName: 'DevClient',
-      scopes: ['read', 'write'],
-    };
-  }
-
-  const row = await db
-    .prepare(
-      `SELECT user_id, client_name, scopes, is_revoked 
-       FROM api_tokens 
-       WHERE token_hash = ? AND user_id = ?`
-    )
-    .bind(tokenHash, expectedUserId)
-    .first<{
-      user_id: string;
-      client_name: string;
-      scopes: string;
-      is_revoked: number;
-    }>();
-
-  if (!row || row.is_revoked === 1) {
-    throw new Response(
-      JSON.stringify({ error: 'Unauthorized: Invalid, expired, or revoked token' }),
-      { status: 403, headers: { 'Content-Type': 'application/json' } }
-    );
-  }
-
-  // Asynchronously record last usage timestamp
-  db.prepare('UPDATE api_tokens SET last_used_at = CURRENT_TIMESTAMP WHERE token_hash = ?')
-    .bind(tokenHash)
-    .run();
-
-  const scopes = JSON.parse(row.scopes) as ('read' | 'write')[];
-
-  return {
-    userId: row.user_id,
-    clientName: row.client_name,
-    scopes,
-  };
+/** 32 random bytes, base64url without padding, behind a type prefix. */
+export function generateSecret(prefix: string): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const b64 = btoa(String.fromCharCode(...bytes));
+  return prefix + b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-async function hashToken(token: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(token);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+export async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const unauthorized = (message: string) =>
+  new HttpError(401, message, {}, { 'WWW-Authenticate': 'Bearer' });
+
+export async function authenticateDevice(request: Request, db: D1Database): Promise<DeviceContext> {
+  const secret = bearerToken(request);
+  if (!secret) throw unauthorized('Missing Authorization: Bearer <device secret>');
+  if (!secret.startsWith(DEVICE_SECRET_PREFIX)) throw unauthorized('Invalid device secret');
+  const hash = await sha256Hex(secret);
+  const userId = await findDeviceUser(db, hash);
+  if (!userId) throw unauthorized('Invalid device secret');
+  await touchDevice(db, hash);
+  return { userId };
+}
+
+export async function authenticateAiToken(token: string | null, db: D1Database): Promise<AiTokenContext> {
+  if (!token) throw unauthorized('Missing token: use /mcp/<token> or Authorization: Bearer <token>');
+  if (!token.startsWith(AI_TOKEN_PREFIX)) throw unauthorized('Invalid token');
+  const hash = await sha256Hex(token);
+  const row = await findAiToken(db, hash);
+  if (!row) throw unauthorized('Invalid token');
+  if (row.revokedAt) throw new HttpError(403, 'This token has been revoked. Reconnect from the Workout Planner app.');
+  await touchAiToken(db, row.id);
+  return { userId: row.userId, tokenId: row.id, clientName: row.clientName, scopes: row.scopes };
 }

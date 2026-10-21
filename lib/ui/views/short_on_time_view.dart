@@ -325,7 +325,14 @@ class ShortOnTimeView extends StatelessWidget {
                         child: InkWell(
                           key: const Key('start-short-btn'),
                           onTap: () {
+                            // Opened from the logger: go back to it rather
+                            // than stacking a second logger.
+                            final fromLogger = viewModel.isWorkoutActive;
                             viewModel.startShortOnTimeWorkout();
+                            if (fromLogger) {
+                              Navigator.pop(context);
+                              return;
+                            }
                             Navigator.pushReplacement(
                               context,
                               MaterialPageRoute(

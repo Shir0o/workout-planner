@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:workout_planner/domain/data/seed_data.dart';
 import 'package:workout_planner/domain/models/models.dart';
 import 'package:workout_planner/ui/theme/app_theme.dart';
 import 'package:workout_planner/ui/view_models/workout_view_model.dart';
@@ -41,7 +42,6 @@ void main() {
       // Cancel to free
       vm.cancelSubscriptionToFree();
       expect(vm.subscriptionTier, SubscriptionTier.free);
-      expect(vm.heldAiEdit, isNotNull);
 
       // Start trial
       vm.startFreeTrial(cycle: BillingCycle.monthly);
@@ -57,7 +57,11 @@ void main() {
       expect(vm.subscriptionTier, SubscriptionTier.pro);
       expect(vm.subscriptionInfo.yearlyPrice, 29.99);
 
-      // Activate Coach
+      // Activate Coach (roster and held edit are provided explicitly)
+      vm.setStateForTest(
+        coachClients: SeedData.createSeedCoachClients(),
+        heldAiEdit: SeedData.createSeedHeldAiEdit(),
+      );
       vm.activateCoachSubscription();
       expect(vm.subscriptionTier, SubscriptionTier.coach);
       expect(vm.coachClients.length, greaterThanOrEqualTo(5));
@@ -192,12 +196,13 @@ void main() {
         addTearDown(() => tester.view.resetPhysicalSize());
 
         final vm = WorkoutViewModel();
+        vm.setStateForTest(heldAiEdit: SeedData.createSeedHeldAiEdit());
         vm.cancelSubscriptionToFree();
 
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.darkTheme,
-            home: TodayView(viewModel: vm),
+            home: TodayView(viewModel: vm, businessFeatures: true),
           ),
         );
         await tester.pumpAndSettle();
@@ -229,6 +234,7 @@ void main() {
       'ClientsView renders seat count, tabs, client list and filters',
       (tester) async {
         final vm = WorkoutViewModel();
+        vm.setStateForTest(coachClients: SeedData.createSeedCoachClients());
         vm.activateCoachSubscription();
 
         await tester.pumpWidget(
@@ -260,6 +266,7 @@ void main() {
       'ClientDetailView and ClientReviewChangesView Keep/Revert flows',
       (tester) async {
         final vm = WorkoutViewModel();
+        vm.setStateForTest(coachClients: SeedData.createSeedCoachClients());
         vm.activateCoachSubscription();
         final maya = vm.coachClients.firstWhere((c) => c.name == 'Maya Ruiz');
 
@@ -308,6 +315,7 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
 
         final vm = WorkoutViewModel();
+        vm.setStateForTest(coachClients: SeedData.createSeedCoachClients());
         vm.activateCoachSubscription();
         final initialCount = vm.coachClients.length;
 
@@ -351,6 +359,7 @@ void main() {
       tester,
     ) async {
       final vm = WorkoutViewModel();
+      vm.setStateForTest(coachClients: SeedData.createSeedCoachClients());
       vm.activateCoachSubscription();
 
       await tester.pumpWidget(
@@ -386,6 +395,7 @@ void main() {
 
     testWidgets('RemoveClientSheet opens and removes client', (tester) async {
       final vm = WorkoutViewModel();
+      vm.setStateForTest(coachClients: SeedData.createSeedCoachClients());
       vm.activateCoachSubscription();
       final clientToRemove = vm.coachClients.last;
 
@@ -458,12 +468,16 @@ void main() {
       tester,
     ) async {
       final vm = WorkoutViewModel();
+      vm.setStateForTest(
+        hasAccount: true,
+        coachClients: SeedData.createSeedCoachClients(),
+      );
       vm.activateCoachSubscription();
 
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.darkTheme,
-          home: ConnectAiView(viewModel: vm),
+          home: ConnectAiView(viewModel: vm, businessFeatures: true),
         ),
       );
       await tester.pumpAndSettle();

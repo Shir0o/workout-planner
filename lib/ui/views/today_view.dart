@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
+import '../../config/feature_flags.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
@@ -16,7 +18,30 @@ import 'trial_ending_flow_sheet.dart';
 class TodayView extends StatelessWidget {
   final WorkoutViewModel viewModel;
 
-  const TodayView({super.key, required this.viewModel});
+  /// Coach / paywall / subscription UI; off in the MVP (see feature_flags.dart).
+  final bool businessFeatures;
+
+  const TodayView({
+    super.key,
+    required this.viewModel,
+    this.businessFeatures = kBusinessFeatures,
+  });
+
+  /// Sync notes such as "Plan updated from server" as a SnackBar.
+  void _showPendingMessage(BuildContext context) {
+    final message = viewModel.takeMessage();
+    if (message == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          key: const Key('sync-message-snackbar'),
+          content: Text(message),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +50,8 @@ class TodayView extends StatelessWidget {
       builder: (context, _) {
         final workout = viewModel.selectedWorkout;
         final plan = viewModel.currentPlan;
+        final aiChange = viewModel.latestAiChange;
+        _showPendingMessage(context);
 
         if (workout == null || plan == null) {
           return _buildEmptyState(context);
@@ -47,7 +74,7 @@ class TodayView extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text(
-                              'WED 30 SEP · WEEK ${plan.currentWeek} OF ${plan.totalWeeks}'
+                              '${DateFormat('EEE d MMM').format(DateTime.now())} · WEEK ${plan.currentWeek} OF ${plan.totalWeeks}'
                                   .toUpperCase(),
                               style: AppTypography.mono(
                                 fontSize: 11,
@@ -209,7 +236,8 @@ class TodayView extends StatelessWidget {
                         ),
 
                         // Turn 7g: Pro trial ending card (2 days left, dismissible)
-                        if (viewModel.subscriptionTier ==
+                        if (businessFeatures &&
+                            viewModel.subscriptionTier ==
                                 SubscriptionTier.trial &&
                             viewModel.subscriptionInfo.trialDaysRemaining <=
                                 2 &&
@@ -338,7 +366,8 @@ class TodayView extends StatelessWidget {
                         ],
 
                         // Turn 8g: Coach changes banner on client's Today view (neutral grey card)
-                        if (viewModel.clientCoachRelationship.hasCoach &&
+                        if (businessFeatures &&
+                            viewModel.clientCoachRelationship.hasCoach &&
                             viewModel
                                 .clientCoachRelationship
                                 .recentCoachActions
@@ -407,7 +436,8 @@ class TodayView extends StatelessWidget {
                         ],
 
                         // Turn 7i: Inactive dashed AI card on Today when on Free tier
-                        if (viewModel.subscriptionTier ==
+                        if (businessFeatures &&
+                            viewModel.subscriptionTier ==
                                 SubscriptionTier.free &&
                             viewModel.heldAiEdit != null) ...[
                           const SizedBox(height: 12),
@@ -664,11 +694,11 @@ class TodayView extends StatelessWidget {
                           ),
                         ],
 
-                        // AI Change Card (Turn 5a: Claude changed this · 2 min ago w/ Undo)
-                        if (viewModel.showAiChangeCard &&
-                            workout.exercises.any((e) => e.changedByAi)) ...[
+                        // AI Change Card (Turn 5a: "<AI> changed this · 2 min ago" w/ Undo)
+                        if (aiChange != null) ...[
                           const SizedBox(height: 18),
                           Container(
+                            key: const Key('ai-change-card'),
                             padding: const EdgeInsets.all(14),
                             decoration: BoxDecoration(
                               color: AppColors.aiCardBg,
@@ -679,59 +709,75 @@ class TodayView extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      'CLAUDE CHANGED THIS · 2 MIN AGO',
-                                      style: AppTypography.mono(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppColors.primaryLime,
-                                        letterSpacing: 0.6,
+                                    Expanded(
+                                      child: Text(
+                                        '${aiChange.clientName.toUpperCase()} CHANGED THIS · ${viewModel.relativeTimeLabel(aiChange.createdAt)}',
+                                        style: AppTypography.mono(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.primaryLime,
+                                          letterSpacing: 0.6,
+                                        ),
                                       ),
                                     ),
+                                    // No earlier plan to restore for a first plan
+                                    if (aiChange.before != null) ...[
+                                      InkWell(
+                                        key: const Key('ai-change-undo'),
+                                        onTap: () =>
+                                            viewModel.undoChange(aiChange.id),
+                                        child: Text(
+                                          'Undo',
+                                          style:
+                                              AppTypography.mono(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.primaryLime,
+                                              ).copyWith(
+                                                decoration:
+                                                    TextDecoration.underline,
+                                              ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                    ],
                                     InkWell(
-                                      onTap: () => viewModel.undoAiChange(),
-                                      child: Text(
-                                        'Undo',
-                                        style:
-                                            AppTypography.mono(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.primaryLime,
-                                            ).copyWith(
-                                              decoration:
-                                                  TextDecoration.underline,
-                                            ),
+                                      key: const Key('ai-change-dismiss'),
+                                      onTap: () =>
+                                          viewModel.dismissChange(aiChange.id),
+                                      child: const Text(
+                                        '✕',
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: AppColors.primaryLime,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
                                 const SizedBox(height: 8),
-                                RichText(
-                                  text: TextSpan(
-                                    style: AppTypography.body(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
-                                      color: const Color(0xFFE4E5DC),
-                                      height: 1.4,
-                                    ),
-                                    children: const [
-                                      TextSpan(text: 'Overhead press 4×4 → '),
-                                      TextSpan(
-                                        text: 'close-grip press',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.textPrimary,
-                                        ),
-                                      ),
-                                      TextSpan(
-                                        text: ' 4×4. Same weight, 50 kg.',
-                                      ),
-                                    ],
+                                Text(
+                                  aiChange.summary,
+                                  style: AppTypography.body(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: const Color(0xFFE4E5DC),
+                                    height: 1.4,
                                   ),
                                 ),
+                                if (viewModel.pendingRemoteChange?.id ==
+                                    aiChange.id) ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Applies after this workout.',
+                                    key: const Key('ai-change-pending-note'),
+                                    style: AppTypography.mono(
+                                      fontSize: 11,
+                                      color: AppColors.textMuted,
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),

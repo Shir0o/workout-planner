@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'config/api_config.dart';
+import 'data/services/api_client.dart';
 import 'data/services/local_storage_service.dart';
+import 'data/services/secret_store.dart';
+import 'data/services/sync_service.dart';
 import 'ui/theme/app_theme.dart';
 import 'ui/view_models/workout_view_model.dart';
 import 'ui/views/onboarding_view.dart';
@@ -10,18 +14,53 @@ import 'ui/views/today_view.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final storageService = await LocalStorageService.init();
-  runApp(WorkoutPlannerApp(storageService: storageService));
+  final syncService = SyncService(
+    api: kApiBaseUrl.isEmpty ? null : ApiClient(baseUrl: kApiBaseUrl),
+    storage: storageService,
+    secrets: const SecureSecretStore(),
+  );
+  runApp(
+    WorkoutPlannerApp(storageService: storageService, syncService: syncService),
+  );
 }
 
-class WorkoutPlannerApp extends StatelessWidget {
+class WorkoutPlannerApp extends StatefulWidget {
   final LocalStorageService? storageService;
 
-  const WorkoutPlannerApp({super.key, this.storageService});
+  /// Backend sync; null in tests and when running without storage.
+  final SyncService? syncService;
+
+  const WorkoutPlannerApp({super.key, this.storageService, this.syncService});
+
+  @override
+  State<WorkoutPlannerApp> createState() => _WorkoutPlannerAppState();
+}
+
+class _WorkoutPlannerAppState extends State<WorkoutPlannerApp> {
+  late final WorkoutViewModel _viewModel;
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = WorkoutViewModel(storageService: widget.storageService);
+    final sync = widget.syncService;
+    if (sync != null) {
+      sync.attach(_viewModel);
+      sync.start();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.syncService?.stop();
+    _viewModel.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider<WorkoutViewModel>(
-      create: (_) => WorkoutViewModel(storageService: storageService),
+    return ChangeNotifierProvider<WorkoutViewModel>.value(
+      value: _viewModel,
       child: MaterialApp(
         title: 'Workout Planner',
         debugShowCheckedModeBanner: false,

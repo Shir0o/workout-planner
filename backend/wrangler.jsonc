@@ -2,7 +2,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "workout-planner-mcp-relay",
   "main": "src/index.ts",
-  "compatibility_date": "2025-02-24",
+  "compatibility_date": "2026-10-01",
   "compatibility_flags": [
     "nodejs_compat"
   ],
@@ -12,12 +12,6 @@
       "database_name": "workout-planner-db",
       "database_id": "placeholder-d1-id",
       "migrations_dir": "d1/migrations"
-    }
-  ],
-  "kv_namespaces": [
-    {
-      "binding": "CACHE_KV",
-      "id": "placeholder-kv-id"
     }
   ],
   "observability": {

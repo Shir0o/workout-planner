@@ -1,5 +1,7 @@
 # 0005: Model Context Protocol (MCP) Streamable HTTP/SSE Relay on Cloudflare Workers
 
+> **Status: partly superseded** by `docs/spec/MVP.md` §4 (2026-10-21): stateless Streamable HTTP at `/mcp/<token>` (or `/mcp` + Bearer) replaces SSE and the `/u/:userId/*` routes, the app syncs through `/v1/*`, and the tool set is `get_plan`, `get_history`, `update_exercise`, `add_exercise`, `remove_exercise`, `swap_exercise`, `create_plan`.
+
 ## Context
 External AI assistants (Claude Desktop, Gemini, ChatGPT) can interact with a user's workout schedule and history via the Model Context Protocol (MCP). Because the mobile Flutter client runs offline-first inside mobile sandbox environments with transient IP addresses and cellular firewalls, external agents cannot initiate inbound connections directly to the mobile device.
 

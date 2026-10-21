@@ -273,97 +273,101 @@ class PlansView extends StatelessWidget {
                       ),
                     ),
 
-                  const SizedBox(height: 22),
+                  if (otherPlans.isNotEmpty) ...[
+                    const SizedBox(height: 22),
 
-                  // OTHER PLANS header
-                  Text(
-                    'OTHER PLANS',
-                    style: AppTypography.mono(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.6,
+                    // OTHER PLANS header
+                    Text(
+                      'OTHER PLANS',
+                      style: AppTypography.mono(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.6,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
+                    const SizedBox(height: 8),
 
-                  // Other plans list
-                  Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.surface1,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      children: otherPlans.map((op) {
-                        final isLast = op.id == otherPlans.last.id;
-                        return InkWell(
-                          key: Key('other-plan-row-${op.id}'),
-                          onTap: () {
-                            viewModel.completeOnboarding(chosenPlan: op);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                backgroundColor: AppColors.surface2,
-                                content: Text(
-                                  'Activated ${op.name}',
-                                  style: AppTypography.mono(
-                                    fontSize: 12,
-                                    color: AppColors.primaryLime,
+                    // Other plans list
+                    Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.surface1,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        children: otherPlans.map((op) {
+                          final isLast = op.id == otherPlans.last.id;
+                          return InkWell(
+                            key: Key('other-plan-row-${op.id}'),
+                            onTap: () {
+                              viewModel.completeOnboarding(chosenPlan: op);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  backgroundColor: AppColors.surface2,
+                                  content: Text(
+                                    'Activated ${op.name}',
+                                    style: AppTypography.mono(
+                                      fontSize: 12,
+                                      color: AppColors.primaryLime,
+                                    ),
                                   ),
                                 ),
+                              );
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
                               ),
-                            );
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 14,
-                            ),
-                            decoration: BoxDecoration(
-                              border: isLast
-                                  ? null
-                                  : const Border(
-                                      bottom: BorderSide(
-                                        color: AppColors.surface3,
+                              decoration: BoxDecoration(
+                                border: isLast
+                                    ? null
+                                    : const Border(
+                                        bottom: BorderSide(
+                                          color: AppColors.surface3,
+                                        ),
                                       ),
-                                    ),
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      op.name,
-                                      style: AppTypography.body(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        op.name,
+                                        style: AppTypography.body(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      op.sourceCitation,
-                                      style: AppTypography.mono(
-                                        fontSize: 11,
-                                        color: AppColors.textMuted,
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        op.sourceCitation,
+                                        style: AppTypography.mono(
+                                          fontSize: 11,
+                                          color: AppColors.textMuted,
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                                const Text(
-                                  '›',
-                                  style: TextStyle(
-                                    color: AppColors.textSubtle,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w600,
+                                    ],
                                   ),
-                                ),
-                              ],
+                                  const Text(
+                                    '›',
+                                    style: TextStyle(
+                                      color: AppColors.textSubtle,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        );
-                      }).toList(),
+                          );
+                        }).toList(),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

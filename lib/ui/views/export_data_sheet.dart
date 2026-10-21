@@ -38,15 +38,10 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
     return count;
   }
 
-  int get _sessionCount =>
-      widget.viewModel.pastSessions.length +
-      widget.viewModel.sessionLogs.length;
+  int get _sessionCount => widget.viewModel.sessionLogs.length;
 
   int get _setCount {
     int sets = 0;
-    for (final s in widget.viewModel.pastSessions) {
-      sets += s.totalSets;
-    }
     for (final l in widget.viewModel.sessionLogs) {
       sets += l.totalSets;
     }
@@ -58,7 +53,6 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
       return DataExportService.generateJson(
         activePlan: widget.viewModel.currentPlan,
         otherPlans: widget.viewModel.otherPlans,
-        pastSessions: widget.viewModel.pastSessions,
         sessionLogs: widget.viewModel.sessionLogs,
         preferredUnit: widget.viewModel.preferredUnit,
         loggerView: widget.viewModel.loggerViewMode.name,
@@ -70,7 +64,6 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
       );
     } else {
       return DataExportService.generateCsv(
-        pastSessions: widget.viewModel.pastSessions,
         sessionLogs: widget.viewModel.sessionLogs,
         unit: widget.viewModel.preferredUnit,
       );

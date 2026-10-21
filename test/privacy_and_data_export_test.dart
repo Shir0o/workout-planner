@@ -15,6 +15,33 @@ import 'package:workout_planner/ui/views/export_data_sheet.dart';
 import 'package:workout_planner/ui/views/privacy_view.dart';
 import 'package:workout_planner/ui/widgets/hold_to_delete_button.dart';
 
+WorkoutSessionLog _sampleLog() {
+  final start = DateTime(2026, 9, 3, 7, 12);
+  return WorkoutSessionLog(
+    id: 'session-1',
+    workoutKey: 'A',
+    workoutTitle: 'Workout A',
+    startTime: start,
+    endTime: start.add(const Duration(minutes: 54)),
+    durationSeconds: 54 * 60,
+    totalVolumeKg: 800,
+    totalSets: 2,
+    completedSets: List.generate(
+      2,
+      (i) => CompletedSetLog(
+        setId: 'a-sq-$i',
+        exerciseId: 'a-sq',
+        exerciseName: 'Back squat',
+        setNumber: i + 1,
+        weight: 100,
+        reps: 4,
+        unit: WeightUnit.kg,
+        completedAt: start,
+      ),
+    ),
+  );
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -22,13 +49,12 @@ void main() {
     test('generateJson outputs valid pretty-printed JSON with all metadata and plans', () {
       final activePlan = SeedData.createGalpinFullBodyPlan();
       final otherPlans = SeedData.createSeedOtherPlans();
-      final pastSessions = SeedData.createSeedPastSessions();
+      final sessionLogs = [_sampleLog()];
 
       final jsonStr = DataExportService.generateJson(
         activePlan: activePlan,
         otherPlans: otherPlans,
-        pastSessions: pastSessions,
-        sessionLogs: [],
+        sessionLogs: sessionLogs,
         preferredUnit: WeightUnit.kg,
         loggerView: 'focus',
         progressionReminderWeeks: 2,
@@ -52,29 +78,26 @@ void main() {
       expect(plans.first['name'], 'Full Body 3×');
       expect(plans.first['status'], 'active');
 
-      final sessions = decoded['pastSessions'] as List<dynamic>;
-      expect(sessions.isNotEmpty, isTrue);
+      final sessions = decoded['sessionLogs'] as List<dynamic>;
+      expect(sessions.length, 1);
       expect(sessions.first['workoutKey'], 'A');
     });
 
     test('generateCsv outputs expected headers and rows per set', () {
-      final pastSessions = SeedData.createSeedPastSessions();
-
       final csvStr = DataExportService.generateCsv(
-        pastSessions: pastSessions,
-        sessionLogs: [],
+        sessionLogs: [_sampleLog()],
         unit: WeightUnit.kg,
       );
 
       final lines = csvStr.trim().split('\n');
       expect(lines.first, 'date,workout,exercise,set,weight,reps,rir,e1rm');
-      expect(lines.length, greaterThan(10));
+      expect(lines.length, 3); // header + 2 sets
 
-      // Check first data row format (from earliest session sep-03)
+      // Check first data row format
       final firstDataRow = lines[1].split(',');
       expect(firstDataRow.length, 8);
       expect(firstDataRow[1], 'Workout A'); // workout
-      expect(firstDataRow[2], 'Primary Lift'); // exercise
+      expect(firstDataRow[2], 'Back squat'); // exercise
       expect(firstDataRow[3], '1'); // set number
       expect(double.parse(firstDataRow[4]), 100.0); // weight
       expect(int.parse(firstDataRow[5]), 4); // reps
@@ -91,6 +114,10 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         final storage = LocalStorageService(prefs);
         final viewModel = WorkoutViewModel(storageService: storage);
+        viewModel.setStateForTest(
+          hasAccount: true,
+          connectedAis: SeedData.createSeedConnectedAis(),
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -204,7 +231,10 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.darkTheme,
-            home: DeleteAccountView(viewModel: viewModel),
+            home: DeleteAccountView(
+              viewModel: viewModel,
+              businessFeatures: true,
+            ),
           ),
         );
         await tester.pumpAndSettle();

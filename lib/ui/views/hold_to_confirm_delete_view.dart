@@ -19,10 +19,10 @@ class HoldToConfirmDeleteView extends StatelessWidget {
   Widget build(BuildContext context) {
     final email = viewModel.userEmail.isNotEmpty
         ? viewModel.userEmail
-        : 'alex@hey.com';
+        : 'anonymous device account';
     final connectedAisList = viewModel.connectedAis.isNotEmpty
         ? viewModel.connectedAis.map((a) => a.name).join(', ')
-        : 'Claude, ChatGPT';
+        : 'No AI connected';
 
     return Scaffold(
       backgroundColor: AppColors.background,

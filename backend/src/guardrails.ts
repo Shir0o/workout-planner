@@ -1,4 +1,4 @@
-import { SuggestSwapInput, SuggestSwapResponse } from './schemas.js';
+import type { SuggestSwapInput, SuggestSwapResponse } from './models.js';
 
 export class GalpinGuardrails {
   /**

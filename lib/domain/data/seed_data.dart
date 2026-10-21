@@ -84,7 +84,6 @@ class SeedData {
               targetReps: 4,
             ),
           ),
-          lastSessionMeta: 'last: 95×4',
         ),
         Exercise(
           id: 'a-bp',
@@ -109,7 +108,6 @@ class SeedData {
               targetReps: 4,
             ),
           ),
-          lastSessionMeta: 'last: 77.5×4',
         ),
         Exercise(
           id: 'a-row',
@@ -186,17 +184,13 @@ class SeedData {
               targetReps: 4,
             ),
           ),
-          lastSessionMeta: 'last: 115×4',
         ),
         Exercise(
           id: 'b-ohp',
-          name: 'Close-grip press',
+          name: 'Overhead press',
           role: ExerciseRole.str,
           meta: '4×4 · 50 kg',
           restTargetSeconds: 180,
-          changedByAi: true,
-          aiChangeDescription:
-              'Overhead press 4×4 → close-grip press 4×4. Same weight, 50 kg.',
           sets: List.generate(
             4,
             (i) => WorkoutSet(
@@ -206,7 +200,6 @@ class SeedData {
               targetReps: 4,
             ),
           ),
-          lastSessionMeta: 'last: 50×4',
         ),
         Exercise(
           id: 'b-lat',
@@ -223,7 +216,6 @@ class SeedData {
               targetReps: 10,
             ),
           ),
-          lastSessionMeta: 'last: 55×10',
         ),
         Exercise(
           id: 'b-curl',

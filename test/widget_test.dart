@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:workout_planner/data/services/local_storage_service.dart';
 import 'package:workout_planner/domain/data/seed_data.dart';
 import 'package:workout_planner/domain/models/models.dart';
 import 'package:workout_planner/ui/view_models/workout_view_model.dart';
@@ -14,6 +17,66 @@ import 'package:workout_planner/ui/views/settings_view.dart';
 import 'package:workout_planner/ui/views/share_to_ai_sheet.dart';
 import 'package:workout_planner/ui/views/today_view.dart';
 import 'package:workout_planner/ui/views/workout_editor_view.dart';
+
+/// A Workout A session logged today (2 sets of back squat, 100 kg x 4).
+WorkoutSessionLog _todayLog() {
+  final start = DateTime.now().subtract(const Duration(minutes: 54));
+  return WorkoutSessionLog(
+    id: 'log-today',
+    workoutKey: 'A',
+    workoutTitle: 'Workout A',
+    startTime: start,
+    endTime: start.add(const Duration(minutes: 54)),
+    durationSeconds: 54 * 60,
+    totalVolumeKg: 800,
+    totalSets: 2,
+    completedSets: List.generate(
+      2,
+      (i) => CompletedSetLog(
+        setId: 'a-sq-$i',
+        exerciseId: 'a-sq',
+        exerciseName: 'Back squat',
+        setNumber: i + 1,
+        weight: 100,
+        reps: 4,
+        unit: WeightUnit.kg,
+        completedAt: start,
+      ),
+    ),
+  );
+}
+
+/// View model on Workout B whose Overhead press was changed by an AI
+/// two minutes ago (delivered through [WorkoutViewModel.applyRemoteChange]).
+WorkoutViewModel _viewModelWithAiChange() {
+  final viewModel = WorkoutViewModel();
+  final plan = SeedData.createGalpinFullBodyPlan();
+  final workoutB = plan.workouts[1];
+  final exercises = List<Exercise>.from(workoutB.exercises);
+  exercises[1] = exercises[1].copyWith(
+    name: 'Close-grip press',
+    changedByAi: true,
+    aiChangeDescription:
+        'Overhead press 4×4 → close-grip press 4×4. Same weight, 50 kg.',
+  );
+  final workouts = List<Workout>.from(plan.workouts)
+    ..[1] = workoutB.copyWith(exercises: exercises);
+  viewModel.completeOnboarding(chosenPlan: plan);
+  viewModel.selectWorkout(1);
+  viewModel.applyRemoteChange(
+    PlanChange(
+      id: 'change-1',
+      source: PlanChangeSource.ai,
+      clientName: 'Claude',
+      summary: 'Overhead press 4×4 → close-grip press 4×4. Same weight, 50 kg.',
+      before: plan,
+      after: plan.copyWith(workouts: workouts),
+      version: 2,
+      createdAt: DateTime.now().subtract(const Duration(minutes: 2)),
+    ),
+  );
+  return viewModel;
+}
 
 void main() {
   group('Domain Models & Calculations', () {
@@ -51,7 +114,7 @@ void main() {
       expect(workoutB.key, 'B');
       expect(workoutB.exercises.length, 5);
       expect(workoutB.exercises.first.name, 'Trap-bar deadlift');
-      expect(workoutB.exercises[1].changedByAi, isTrue);
+      expect(workoutB.exercises[1].changedByAi, isFalse);
     });
   });
 
@@ -66,11 +129,38 @@ void main() {
       viewModel.dispose();
     });
 
-    test('Initializes with Galpin plan and Workout B selected', () {
+    test('Initializes with Galpin plan and no history or AI card', () {
       expect(viewModel.currentPlan, isNotNull);
-      expect(viewModel.selectedWorkoutIndex, 1);
-      expect(viewModel.selectedWorkout?.key, 'B');
-      expect(viewModel.showAiChangeCard, isTrue);
+      expect(viewModel.selectedWorkoutIndex, 0);
+      expect(viewModel.selectedWorkout?.key, 'A');
+      expect(viewModel.latestAiChange, isNull);
+      expect(viewModel.sessionLogs, isEmpty);
+      expect(viewModel.connectedAis, isEmpty);
+      expect(viewModel.hasAccount, isFalse);
+      expect(viewModel.userEmail, isEmpty);
+      expect(viewModel.mcpServerUrl, isEmpty);
+      expect(viewModel.sessionDurationSeconds, 0);
+    });
+
+    test('Selects the workout after the most recently logged one', () async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = await LocalStorageService.init();
+      await storage.saveWorkoutSessionLog(_todayLog()); // Workout A
+      final vm = WorkoutViewModel(storageService: storage);
+      expect(vm.selectedWorkout?.key, 'B');
+      vm.dispose();
+    });
+
+    test('History reads real logs: hint, weekly sets, e1RM, past sessions', () {
+      viewModel.setStateForTest(sessionLogs: [_todayLog()]);
+      expect(viewModel.lastSessionHint('Back squat'), 'last: 100×4');
+      expect(viewModel.lastSessionHint('Bench press'), isNull);
+      expect(viewModel.weeklySetsByMuscle[MuscleGroup.quads], 2);
+      final e1rm = viewModel.e1rmEntries.single;
+      expect(e1rm.exerciseName, 'Back squat');
+      expect(e1rm.e1rmKg, closeTo(113.33, 0.01));
+      expect(viewModel.pastSessions.single.totalSets, 2);
+      expect(viewModel.selectedDaySession?.id, 'log-today');
     });
 
     test('Switch workout updates selectedWorkout', () {
@@ -95,21 +185,23 @@ void main() {
       expect(viewModel.loggerViewMode, LoggerViewMode.focus);
     });
 
-    test('Undo AI change reverts Close-grip press to Overhead press', () {
+    test('Undo AI change reverts Close-grip press to Overhead press', () async {
+      viewModel.dispose();
+      viewModel = _viewModelWithAiChange();
       expect(
         viewModel.selectedWorkout!.exercises.any(
           (e) => e.name == 'Close-grip press',
         ),
         isTrue,
       );
-      viewModel.undoAiChange();
+      await viewModel.undoChange('change-1');
       expect(
         viewModel.selectedWorkout!.exercises.any(
           (e) => e.name == 'Overhead press',
         ),
         isTrue,
       );
-      expect(viewModel.showAiChangeCard, isFalse);
+      expect(viewModel.latestAiChange, isNull);
     });
 
     test('Completing sets updates progress and triggers rest timer', () {
@@ -217,7 +309,7 @@ void main() {
     testWidgets(
       'TodayView renders header, workout B title, pills, and exercises',
       (tester) async {
-        final viewModel = WorkoutViewModel();
+        final viewModel = _viewModelWithAiChange();
 
         await tester.pumpWidget(
           MaterialApp(home: TodayView(viewModel: viewModel)),
@@ -225,7 +317,12 @@ void main() {
         await tester.pump();
 
         // Check header date/week and title
-        expect(find.textContaining('WEEK 2 OF 12'), findsOneWidget);
+        final today = DateFormat('EEE d MMM').format(DateTime.now());
+        expect(
+          find.text('${today.toUpperCase()} · WEEK 2 OF 12'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('WED 30 SEP'), findsNothing);
         expect(find.text('WORKOUT B'), findsOneWidget);
         expect(find.text('START WORKOUT B'), findsOneWidget);
 
@@ -242,10 +339,18 @@ void main() {
         expect(find.text('Trap-bar deadlift'), findsOneWidget);
         expect(find.text('Close-grip press'), findsOneWidget);
 
+        expect(
+          find.text(
+            'Overhead press 4×4 → close-grip press 4×4. Same weight, 50 kg.',
+          ),
+          findsOneWidget,
+        );
+
         // Tap Undo
-        await tester.tap(find.text('Undo'));
+        await tester.tap(find.byKey(const Key('ai-change-undo')));
         await tester.pump();
         expect(find.text('Overhead press'), findsOneWidget);
+        expect(find.byKey(const Key('ai-change-card')), findsNothing);
 
         viewModel.dispose();
       },
@@ -255,6 +360,7 @@ void main() {
       'LoggerView renders 3-way toggle (LIST, CHIPS, FOCUS) and allows switching',
       (tester) async {
         final viewModel = WorkoutViewModel();
+        viewModel.selectWorkout(1);
 
         await tester.pumpWidget(
           MaterialApp(home: LoggerView(viewModel: viewModel)),
@@ -301,12 +407,15 @@ void main() {
         expect(find.text('SETTINGS'), findsOneWidget);
         expect(find.text('Connect AI'), findsOneWidget);
         expect(find.text('Calendar'), findsOneWidget);
+        // Business entries are hidden in the MVP
+        expect(find.text('Subscription'), findsNothing);
+        expect(find.text('Clients'), findsNothing);
 
         // Tap back to Today
         await tester.tap(find.byKey(const Key('settings-back-today')));
         await tester.pumpAndSettle();
 
-        expect(find.text('WORKOUT B'), findsOneWidget);
+        expect(find.text('WORKOUT A'), findsOneWidget);
         viewModel.dispose();
       },
     );
@@ -365,9 +474,14 @@ void main() {
     );
 
     testWidgets(
-      'ConnectAiView: displays MCP URL, token, connected AIs and toggle permissions',
+      'ConnectAiView: lists connected AIs with write toggle and revoke',
       (tester) async {
         final viewModel = WorkoutViewModel();
+        viewModel.setStateForTest(
+          hasAccount: true,
+          mcpTokenMasked: 'https://api.test/mcp/wp_••••••••3a9c',
+          connectedAis: SeedData.createSeedConnectedAis(),
+        );
 
         await tester.pumpWidget(
           MaterialApp(home: ConnectAiView(viewModel: viewModel)),
@@ -375,16 +489,22 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('CONNECT AI'), findsOneWidget);
-        expect(find.text('mcp.workoutplanner.app/u/k7f2'), findsOneWidget);
-        expect(find.text('wp_••••••••••••3a9c'), findsOneWidget);
+        expect(find.byKey(const Key('copy-server-url-btn')), findsNothing);
+        expect(
+          find.text('https://api.test/mcp/wp_••••••••3a9c'),
+          findsOneWidget,
+        );
         expect(find.text('Claude'), findsOneWidget);
         expect(find.text('ChatGPT'), findsOneWidget);
 
-        // Toggle read permission for Claude
-        final initialRead = viewModel.connectedAis.first.canRead;
+        // Read is always on; only write toggles
+        final claude = viewModel.connectedAis.first;
         await tester.tap(find.byKey(const Key('ai-claude-read-toggle')));
         await tester.pump();
-        expect(viewModel.connectedAis.first.canRead, !initialRead);
+        expect(viewModel.connectedAis.first.canRead, isTrue);
+        await tester.tap(find.byKey(const Key('ai-claude-write-toggle')));
+        await tester.pump();
+        expect(viewModel.connectedAis.first.canWrite, !claude.canWrite);
 
         // Revoke ChatGPT
         expect(viewModel.connectedAis.length, 2);
@@ -402,31 +522,64 @@ void main() {
     );
 
     testWidgets(
+      'ConnectAiView: without a server shows "Server not configured"',
+      (tester) async {
+        final viewModel = WorkoutViewModel();
+
+        await tester.pumpWidget(
+          MaterialApp(home: ConnectAiView(viewModel: viewModel)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('connect-ai-server-not-configured')),
+          findsOneWidget,
+        );
+        expect(find.text('Server not configured'), findsOneWidget);
+        expect(find.byKey(const Key('connect-ai-connect-btn')), findsNothing);
+        expect(find.byKey(const Key('copy-server-url-btn')), findsNothing);
+        expect(find.byKey(const Key('connect-ai-empty-state')), findsOneWidget);
+        expect(find.text('CONNECTED · 0'), findsOneWidget);
+
+        viewModel.dispose();
+      },
+    );
+
+    testWidgets(
       'CalendarView: displays month grid, badges, and day preview card',
       (tester) async {
         final viewModel = WorkoutViewModel();
+        viewModel.setStateForTest(sessionLogs: [_todayLog()]);
+        final today = DateTime.now();
+        final thisMonth = DateFormat('MMMM').format(today).toUpperCase();
+        final nextMonth = DateFormat('MMMM')
+            .format(DateTime(today.year, today.month + 1, 1))
+            .toUpperCase();
 
         await tester.pumpWidget(
           MaterialApp(home: CalendarView(viewModel: viewModel)),
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('SEPTEMBER'), findsOneWidget);
+        expect(find.text(thisMonth), findsOneWidget);
         expect(find.text('CALENDAR'), findsNothing); // Title is month name
 
-        // Selected date Thu Sep 24 preview card
-        expect(find.text('THU 24 SEP'), findsOneWidget);
+        // Today is selected and its logged session shows in the preview card
+        expect(
+          find.text(DateFormat('EEE d MMM').format(today).toUpperCase()),
+          findsOneWidget,
+        );
         expect(find.text('Workout A · 54 min'), findsOneWidget);
 
         // Tap next month
         await tester.tap(find.byKey(const Key('calendar-next-month')));
         await tester.pump();
-        expect(find.text('OCTOBER'), findsOneWidget);
+        expect(find.text(nextMonth), findsOneWidget);
 
-        // Tap previous month back to September
+        // Tap previous month back
         await tester.tap(find.byKey(const Key('calendar-prev-month')));
         await tester.pump();
-        expect(find.text('SEPTEMBER'), findsOneWidget);
+        expect(find.text(thisMonth), findsOneWidget);
 
         viewModel.dispose();
       },
@@ -436,8 +589,9 @@ void main() {
       tester,
     ) async {
       final viewModel = WorkoutViewModel();
+      viewModel.setStateForTest(sessionLogs: [_todayLog()]);
       final session = viewModel.pastSessions.firstWhere(
-        (s) => s.id == 'sep-24',
+        (s) => s.id == 'log-today',
       );
 
       await tester.pumpWidget(
@@ -457,7 +611,7 @@ void main() {
       expect(find.text('Done'), findsOneWidget);
 
       // Tap a set chip in edit mode to open editor dialog
-      final setChipFinder = find.byKey(const Key('day-log-set-log-sq-0'));
+      final setChipFinder = find.byKey(const Key('day-log-set-a-sq-0'));
       expect(setChipFinder, findsOneWidget);
       await tester.tap(setChipFinder);
       await tester.pumpAndSettle();
@@ -470,6 +624,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Edit Set 1'), findsNothing);
+
+      // The edit is written back to the real session log
+      expect(viewModel.sessionLogs.single.completedSets.first.reps, 4);
+      expect(viewModel.sessionLogs.single.totalSets, 2);
 
       viewModel.dispose();
     });
@@ -511,6 +669,7 @@ void main() {
       'PlansView: displays active plan, other plans, and navigates to editor',
       (tester) async {
         final viewModel = WorkoutViewModel();
+        viewModel.setStateForTest(otherPlans: SeedData.createSeedOtherPlans());
 
         await tester.pumpWidget(
           MaterialApp(home: PlansView(viewModel: viewModel)),

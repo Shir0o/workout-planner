@@ -319,6 +319,39 @@ void main() {
         tester.view.devicePixelRatio = 1.0;
         addTearDown(() => tester.view.resetPhysicalSize());
 
+        final now = DateTime.now();
+        viewModel.setStateForTest(
+          sessionLogs: [
+            WorkoutSessionLog(
+              id: 'progress-log',
+              workoutKey: 'A',
+              workoutTitle: 'Workout A',
+              startTime: now.subtract(const Duration(hours: 1)),
+              endTime: now,
+              durationSeconds: 3600,
+              totalVolumeKg: 800,
+              totalSets: 3,
+              completedSets: [
+                for (final entry in {
+                  'Back squat': 'a-sq',
+                  'Bench press': 'a-bp',
+                  'Trap-bar deadlift': 'b-dl',
+                }.entries)
+                  CompletedSetLog(
+                    setId: '${entry.value}-0',
+                    exerciseId: entry.value,
+                    exerciseName: entry.key,
+                    setNumber: 1,
+                    weight: 100,
+                    reps: 4,
+                    unit: WeightUnit.kg,
+                    completedAt: now,
+                  ),
+              ],
+            ),
+          ],
+        );
+
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(body: ProgressView(viewModel: viewModel)),
@@ -327,9 +360,12 @@ void main() {
 
         expect(find.text('PROGRESS'), findsOneWidget);
         expect(find.text('DELOAD'), findsOneWidget);
+        expect(find.text('In 5 weeks · week 6'), findsOneWidget);
         expect(find.text('SETS PER WEEK'), findsOneWidget);
         expect(find.text('TARGET 10–20'), findsOneWidget);
-        expect(find.text('BALANCED'), findsOneWidget);
+        expect(find.text('UNBALANCED'), findsOneWidget); // 1 upper, 2 lower
+        expect(find.text('Back squat'), findsOneWidget);
+        expect(find.text('113 kg'), findsNWidgets(3));
         expect(find.text('COACHING TIP'), findsOneWidget);
         expect(find.text('Add sets'), findsOneWidget);
 
@@ -556,7 +592,7 @@ void main() {
     );
 
     testWidgets(
-      'NotificationsView renders switches, schedule and handles permission simulation',
+      'NotificationsView renders switches, schedule and stores preferences locally',
       (tester) async {
         tester.view.physicalSize = const Size(800, 1600);
         tester.view.devicePixelRatio = 1.0;
@@ -572,62 +608,17 @@ void main() {
         expect(find.text('Time to progress alerts'), findsOneWidget);
         expect(find.text('Rest timer completion'), findsOneWidget);
         expect(find.text('Quiet hours enabled'), findsOneWidget);
-        expect(find.text('Lock Screen Preview'), findsOneWidget);
-
-        // Tap simulate permission button
-        await tester.tap(find.byKey(const Key('simulate-permission-btn')));
-        await tester.pumpAndSettle();
-
         expect(
-          find.text('"Workout Planner" Would Like to Send You Notifications'),
+          find.byKey(const Key('notifications-delivery-note')),
           findsOneWidget,
         );
-        expect(find.byKey(const Key('notif-perm-allow-btn')), findsOneWidget);
-
-        await tester.tap(find.byKey(const Key('notif-perm-allow-btn')));
-        await tester.pumpAndSettle();
-
-        expect(viewModel.notificationPermissionGranted, isTrue);
-        expect(find.text('Allowed · Active'), findsOneWidget);
+        expect(find.byKey(const Key('simulate-permission-btn')), findsNothing);
+        expect(find.text('Lock Screen Preview'), findsNothing);
 
         // Toggle rest timer switch
         await tester.tap(find.byKey(const Key('switch-rest-timer')));
         await tester.pumpAndSettle();
         expect(viewModel.notificationPreferences.restTimerCompletion, isFalse);
-      },
-    );
-
-    testWidgets(
-      'LockScreenPreviewSheet renders Dynamic Island, Live Activity and GO Alert',
-      (tester) async {
-        tester.view.physicalSize = const Size(800, 1600);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(() => tester.view.resetPhysicalSize());
-
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: LockScreenPreviewSheet(viewModel: viewModel),
-              ),
-            ),
-          ),
-        );
-
-        expect(find.text('LOCK SCREEN & LIVE ACTIVITY'), findsOneWidget);
-        expect(find.text('Rest 02:45'), findsOneWidget);
-        expect(
-          find.byKey(const Key('lock-screen-live-activity-card')),
-          findsOneWidget,
-        );
-        expect(find.text('Back Squat'), findsOneWidget);
-        expect(find.text('Set 3: 100 kg × 4'), findsOneWidget);
-        expect(
-          find.byKey(const Key('rest-timer-go-alert-banner')),
-          findsOneWidget,
-        );
-        expect(find.text('REST COMPLETE · READY TO GO'), findsOneWidget);
-        expect(find.text('DONE'), findsOneWidget);
       },
     );
   });
