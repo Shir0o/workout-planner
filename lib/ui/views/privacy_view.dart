@@ -390,7 +390,9 @@ class PrivacyView extends StatelessWidget {
                                       ),
                                       const SizedBox(height: 3),
                                       Text(
-                                        'signed in as ${viewModel.userEmail.isNotEmpty ? viewModel.userEmail : "alex@hey.com"}',
+                                        viewModel.userEmail.isNotEmpty
+                                            ? 'signed in as ${viewModel.userEmail}'
+                                            : 'anonymous device account',
                                         style: AppTypography.mono(
                                           fontSize: 11.5,
                                           color: AppColors.textMuted,

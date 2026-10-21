@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../config/feature_flags.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
 import 'export_data_sheet.dart';
@@ -8,7 +9,14 @@ import 'hold_to_confirm_delete_view.dart';
 class DeleteAccountView extends StatefulWidget {
   final WorkoutViewModel viewModel;
 
-  const DeleteAccountView({super.key, required this.viewModel});
+  /// Coach / paywall / subscription UI; off in the MVP (see feature_flags.dart).
+  final bool businessFeatures;
+
+  const DeleteAccountView({
+    super.key,
+    required this.viewModel,
+    this.businessFeatures = kBusinessFeatures,
+  });
 
   @override
   State<DeleteAccountView> createState() => _DeleteAccountViewState();
@@ -24,8 +32,7 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
     final viewModel = widget.viewModel;
     final planCount =
         (viewModel.currentPlan != null ? 1 : 0) + viewModel.otherPlans.length;
-    final sessionCount =
-        viewModel.pastSessions.length + viewModel.sessionLogs.length;
+    final sessionCount = viewModel.sessionLogs.length;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -230,7 +237,8 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
                       const SizedBox(height: 14),
 
                       // Apple Billing Notice (Turn 12c)
-                      if (viewModel.hasActiveSubscription)
+                      if (widget.businessFeatures &&
+                          viewModel.hasActiveSubscription)
                         Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(

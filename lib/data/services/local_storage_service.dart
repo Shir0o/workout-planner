@@ -109,6 +109,15 @@ class LocalStorageService {
     return _prefs.setStringList(keySessionLogs, rawList);
   }
 
+  /// Replaces the stored log with the same id (e.g. after editing a past day).
+  Future<bool> updateWorkoutSessionLog(WorkoutSessionLog log) async {
+    final logs = getWorkoutSessionLogs()
+        .map((l) => l.id == log.id ? log : l)
+        .toList();
+    final rawList = logs.map((l) => jsonEncode(l.toJson())).toList();
+    return _prefs.setStringList(keySessionLogs, rawList);
+  }
+
   static const String keyConnectedAis = 'connected_ais';
   static const String keyUserEmail = 'user_email';
   static const String keyHasAccount = 'has_account';

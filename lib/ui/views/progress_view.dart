@@ -14,25 +14,8 @@ class ProgressView extends StatefulWidget {
 }
 
 class _ProgressViewState extends State<ProgressView> {
-  int _currentWeek = 2;
   final int _deloadWeek = 6;
   bool _setsAdded = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _currentWeek = widget.viewModel.currentPlan?.currentWeek ?? 2;
-  }
-
-  void _cycleDeloadCountdown() {
-    setState(() {
-      if (_currentWeek >= _deloadWeek) {
-        _currentWeek = 1;
-      } else {
-        _currentWeek++;
-      }
-    });
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,17 +23,24 @@ class _ProgressViewState extends State<ProgressView> {
       listenable: widget.viewModel,
       builder: (context, _) {
         final unit = widget.viewModel.preferredUnit.label;
-        final weeksUntilDeload = (_deloadWeek - _currentWeek).clamp(
+        final currentWeek = widget.viewModel.currentTrainingWeek;
+        final weeksUntilDeload = (_deloadWeek - currentWeek).clamp(
           0,
           _deloadWeek,
         );
 
-        final chestSets = _setsAdded ? 10 : 7;
-        final backSets = _setsAdded ? 12 : 9;
-        final shoulderSets = _setsAdded ? 7 : 4;
-        final quadSets = 10;
-        final hamSets = 10;
-        final rotSets = 9;
+        // Real sets from the last 7 days of logs
+        final weekly = widget.viewModel.weeklySetsByMuscle;
+        final chestSets = weekly[MuscleGroup.chest]!;
+        final backSets = weekly[MuscleGroup.back]!;
+        final shoulderSets = weekly[MuscleGroup.shoulders]!;
+        final quadSets = weekly[MuscleGroup.quads]!;
+        final hamSets = weekly[MuscleGroup.hamsGlutes]!;
+        final rotSets = weekly[MuscleGroup.rotation]!;
+        final e1rms = widget.viewModel.e1rmEntries;
+        final showUpperTip =
+            chestSets + backSets + shoulderSets > 0 &&
+            (chestSets < 10 || backSets < 10 || shoulderSets < 10);
 
         final upperTotal = chestSets + backSets + shoulderSets;
         final lowerTotal = quadSets + hamSets;
@@ -90,7 +80,7 @@ class _ProgressViewState extends State<ProgressView> {
                   // Deload Card (Interactive countdown)
                   InkWell(
                     key: const Key('progress-deload-card'),
-                    onTap: _cycleDeloadCountdown,
+                    onTap: null,
                     borderRadius: BorderRadius.circular(16),
                     child: Container(
                       padding: const EdgeInsets.all(14),
@@ -267,100 +257,101 @@ class _ProgressViewState extends State<ProgressView> {
                   const SizedBox(height: 14),
 
                   // Coaching Tip Card
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.coachingCardBg,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.coachingCardBorder),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              width: 16,
-                              height: 16,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: AppColors.coachingAmber,
-                                  width: 1.5,
+                  if (showUpperTip)
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppColors.coachingCardBg,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.coachingCardBorder),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 16,
+                                height: 16,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppColors.coachingAmber,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  'i',
+                                  style: AppTypography.body(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.coachingAmber,
+                                  ),
                                 ),
                               ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                'i',
-                                style: AppTypography.body(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
+                              const SizedBox(width: 8),
+                              Text(
+                                'COACHING TIP',
+                                style: AppTypography.mono(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.6,
                                   color: AppColors.coachingAmber,
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'COACHING TIP',
-                              style: AppTypography.mono(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.6,
-                                color: AppColors.coachingAmber,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'This plan puts strength first. For more size in your upper body, add one set to each push and pull exercise to reach about 10 per week.',
-                          style: AppTypography.body(
-                            fontSize: 13.5,
-                            color: const Color(0xFFE6DCC4),
-                            height: 1.45,
+                            ],
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            InkWell(
-                              key: const Key('coaching-add-sets-btn'),
-                              onTap: () {
-                                setState(() {
-                                  _setsAdded = true;
-                                });
-                              },
-                              child: Text(
-                                _setsAdded ? 'Sets added ✓' : 'Add sets',
-                                style: AppTypography.body(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.coachingAmber,
+                          const SizedBox(height: 8),
+                          Text(
+                            'This plan puts strength first. For more size in your upper body, add one set to each push and pull exercise to reach about 10 per week.',
+                            style: AppTypography.body(
+                              fontSize: 13.5,
+                              color: const Color(0xFFE6DCC4),
+                              height: 1.45,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              InkWell(
+                                key: const Key('coaching-add-sets-btn'),
+                                onTap: () {
+                                  setState(() {
+                                    _setsAdded = true;
+                                  });
+                                },
+                                child: Text(
+                                  _setsAdded ? 'Sets added ✓' : 'Add sets',
+                                  style: AppTypography.body(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.coachingAmber,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 14),
-                            InkWell(
-                              key: const Key('coaching-not-now-btn'),
-                              onTap: () {
-                                setState(() {
-                                  _setsAdded = false;
-                                });
-                              },
-                              child: Text(
-                                'Not now',
-                                style: AppTypography.body(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textMuted,
+                              const SizedBox(width: 14),
+                              InkWell(
+                                key: const Key('coaching-not-now-btn'),
+                                onTap: () {
+                                  setState(() {
+                                    _setsAdded = false;
+                                  });
+                                },
+                                child: Text(
+                                  'Not now',
+                                  style: AppTypography.body(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textMuted,
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 22),
 
                   // Estimated 1RM Header
@@ -374,16 +365,27 @@ class _ProgressViewState extends State<ProgressView> {
                   ),
                   const SizedBox(height: 6),
 
-                  _buildE1rmRow('Back squat', 113, '↑ 3', unit),
-                  _buildE1rmRow('Trap-bar deadlift', 158, '↑ 5', unit),
-                  _buildE1rmRow('Bench press', 91, '—', unit),
-                  _buildE1rmRow(
-                    'Overhead press',
-                    52,
-                    '↑ 1',
-                    unit,
-                    isLast: true,
-                  ),
+                  if (e1rms.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        'Log a heavy set (5 reps or fewer) to see your estimated 1RM.',
+                        key: const Key('progress-e1rm-empty'),
+                        style: AppTypography.body(
+                          fontSize: 13,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    )
+                  else
+                    for (int i = 0; i < e1rms.length; i++)
+                      _buildE1rmRow(
+                        e1rms[i].exerciseName,
+                        _inPreferredUnit(e1rms[i].e1rmKg),
+                        _deltaLabel(e1rms[i].deltaKg),
+                        unit,
+                        isLast: i == e1rms.length - 1,
+                      ),
                 ],
               ),
             ),
@@ -391,6 +393,19 @@ class _ProgressViewState extends State<ProgressView> {
         );
       },
     );
+  }
+
+  double _inPreferredUnit(double kg) =>
+      widget.viewModel.preferredUnit == WeightUnit.kg
+      ? kg
+      : WeightUnit.kg.toLb(kg);
+
+  String _deltaLabel(double? deltaKg) {
+    if (deltaKg == null) return '—';
+    final d = _inPreferredUnit(deltaKg).round();
+    if (d > 0) return '↑ $d';
+    if (d < 0) return '↓ ${-d}';
+    return '—';
   }
 
   Widget _buildMuscleBar(

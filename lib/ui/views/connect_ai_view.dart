@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../config/feature_flags.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
@@ -8,7 +9,14 @@ import '../view_models/workout_view_model.dart';
 class ConnectAiView extends StatelessWidget {
   final WorkoutViewModel viewModel;
 
-  const ConnectAiView({super.key, required this.viewModel});
+  /// Coach / paywall / subscription UI; off in the MVP (see feature_flags.dart).
+  final bool businessFeatures;
+
+  const ConnectAiView({
+    super.key,
+    required this.viewModel,
+    this.businessFeatures = kBusinessFeatures,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -16,6 +24,9 @@ class ConnectAiView extends StatelessWidget {
       listenable: viewModel,
       builder: (context, _) {
         final connectedAis = viewModel.connectedAis;
+        final isCoach =
+            businessFeatures &&
+            viewModel.subscriptionTier == SubscriptionTier.coach;
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -48,9 +59,7 @@ class ConnectAiView extends StatelessWidget {
 
                         // Title
                         Text(
-                          viewModel.subscriptionTier == SubscriptionTier.coach
-                              ? 'COACH MCP'
-                              : 'CONNECT AI',
+                          isCoach ? 'COACH MCP' : 'CONNECT AI',
                           style: AppTypography.display(
                             fontSize: 44,
                             height: 0.95,
@@ -60,7 +69,7 @@ class ConnectAiView extends StatelessWidget {
 
                         // Description
                         Text(
-                          viewModel.subscriptionTier == SubscriptionTier.coach
+                          isCoach
                               ? 'Your Coach MCP endpoint covers your own workouts plus all ${viewModel.coachClients.length} clients in your roster. Claude or ChatGPT can read logs and propose adjustments across your entire client base.'
                               : 'Add this as a custom connector (MCP) in your AI app. Works with Claude, ChatGPT, Gemini and any MCP client.',
                           style: AppTypography.body(
@@ -72,148 +81,164 @@ class ConnectAiView extends StatelessWidget {
                         ),
                         const SizedBox(height: 18),
 
-                        // Server URL & Token
-                        Text(
-                          'SERVER URL',
-                          style: AppTypography.mono(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.6,
+                        if (viewModel.hasAccount) ...[
+                          // Server URL & Token
+                          Text(
+                            'SERVER URL',
+                            style: AppTypography.mono(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.6,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          height: 52,
-                          padding: const EdgeInsets.only(left: 14, right: 6),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface1,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  viewModel.subscriptionTier ==
-                                          SubscriptionTier.coach
-                                      ? 'mcp.wkp.app/c/alex'
-                                      : viewModel.mcpServerUrl,
-                                  style: AppTypography.mono(
-                                    fontSize: 13,
-                                    color: const Color(0xFFE4E5DC),
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              InkWell(
-                                key: const Key('copy-server-url-btn'),
-                                onTap: () {
-                                  final urlToCopy =
-                                      viewModel.subscriptionTier ==
-                                          SubscriptionTier.coach
-                                      ? 'https://mcp.wkp.app/c/alex'
-                                      : viewModel.mcpServerUrl;
-                                  Clipboard.setData(
-                                    ClipboardData(text: urlToCopy),
-                                  );
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Server URL copied'),
-                                      duration: Duration(seconds: 1),
-                                    ),
-                                  );
-                                },
-                                borderRadius: BorderRadius.circular(10),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 10,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primaryLime,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
+                          const SizedBox(height: 8),
+                          Container(
+                            height: 52,
+                            padding: const EdgeInsets.only(left: 14, right: 6),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface1,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
                                   child: Text(
-                                    'Copy',
+                                    isCoach
+                                        ? 'mcp.wkp.app/c/alex'
+                                        : viewModel.mcpServerUrl,
                                     style: AppTypography.mono(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textDark,
+                                      fontSize: 13,
+                                      color: const Color(0xFFE4E5DC),
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                InkWell(
+                                  key: const Key('copy-server-url-btn'),
+                                  onTap: () {
+                                    final urlToCopy = isCoach
+                                        ? 'https://mcp.wkp.app/c/alex'
+                                        : viewModel.mcpServerUrl;
+                                    Clipboard.setData(
+                                      ClipboardData(text: urlToCopy),
+                                    );
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Server URL copied'),
+                                        duration: Duration(seconds: 1),
+                                      ),
+                                    );
+                                  },
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primaryLime,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      'Copy',
+                                      style: AppTypography.mono(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.textDark,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 14),
+                          const SizedBox(height: 14),
 
-                        Text(
-                          'TOKEN',
-                          style: AppTypography.mono(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Container(
-                          height: 52,
-                          padding: const EdgeInsets.only(left: 14, right: 6),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface1,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  viewModel.mcpTokenMasked,
-                                  style: AppTypography.mono(
-                                    fontSize: 13,
-                                    color: AppColors.textSubtle,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                          if (viewModel.mcpTokenMasked.isNotEmpty) ...[
+                            Text(
+                              'TOKEN',
+                              style: AppTypography.mono(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.6,
                               ),
-                              InkWell(
-                                key: const Key('copy-token-btn'),
-                                onTap: () {
-                                  Clipboard.setData(
-                                    const ClipboardData(
-                                      text: 'wp_live_secret_token_3a9c',
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              height: 52,
+                              padding: const EdgeInsets.only(
+                                left: 14,
+                                right: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.surface1,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      viewModel.mcpTokenMasked,
+                                      style: AppTypography.mono(
+                                        fontSize: 13,
+                                        color: AppColors.textSubtle,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                  );
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('Token copied'),
-                                      duration: Duration(seconds: 1),
-                                    ),
-                                  );
-                                },
-                                borderRadius: BorderRadius.circular(10),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 10,
                                   ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.surface3,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Text(
-                                    'Copy',
-                                    style: AppTypography.mono(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.textPrimary,
-                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 24),
+                        ] else ...[
+                          // No account yet: Connect creates one (Phase 2)
+                          Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface1,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Connect your AI to get a private server URL. No email or sign-in needed.',
+                                  style: AppTypography.body(
+                                    fontSize: 14,
+                                    color: const Color(0xFFE4E5DC),
+                                    height: 1.45,
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 14),
+                                InkWell(
+                                  key: const Key('connect-ai-connect-btn'),
+                                  onTap: () => viewModel.connectAi(),
+                                  borderRadius: BorderRadius.circular(29),
+                                  child: Container(
+                                    height: 52,
+                                    width: double.infinity,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primaryLime,
+                                      borderRadius: BorderRadius.circular(29),
+                                    ),
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      'CONNECT',
+                                      style: AppTypography.display(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.textDark,
+                                        letterSpacing: 0.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 24),
+                          const SizedBox(height: 24),
+                        ],
 
                         // Connected AIs List Header
                         Text(
@@ -227,6 +252,23 @@ class ConnectAiView extends StatelessWidget {
                         const SizedBox(height: 8),
 
                         // Connected AI Cards
+                        if (connectedAis.isEmpty)
+                          Container(
+                            key: const Key('connect-ai-empty-state'),
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface1,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Text(
+                              'No AI connected yet.',
+                              style: AppTypography.body(
+                                fontSize: 14,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ),
                         Column(
                           children: connectedAis.map((ai) {
                             return Padding(

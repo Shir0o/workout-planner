@@ -606,6 +606,113 @@ class PastSession {
     required this.exercises,
   });
 
+  /// Derives calendar / day-log entries from real session logs, oldest first.
+  /// A PR badge marks an exercise whose best e1RM (sets of <=5 reps) beats
+  /// everything logged earlier for the same exercise name.
+  static List<PastSession> fromLogs(List<WorkoutSessionLog> logs) {
+    final sorted = List<WorkoutSessionLog>.from(logs)
+      ..sort((a, b) => a.startTime.compareTo(b.startTime));
+    final bestByName = <String, double>{};
+    final sessions = <PastSession>[];
+    String two(int n) => n.toString().padLeft(2, '0');
+    String clock(DateTime t) => '${two(t.hour)}:${two(t.minute)}';
+
+    for (final log in sorted) {
+      final byExercise = <String, List<CompletedSetLog>>{};
+      for (final s in log.completedSets) {
+        byExercise.putIfAbsent(s.exerciseId, () => []).add(s);
+      }
+      var prCount = 0;
+      final exercises = <LoggedExercise>[];
+      final sessionBest = <String, double>{};
+      for (final entry in byExercise.entries) {
+        final name = entry.value.first.exerciseName;
+        var best = 0.0;
+        for (final s in entry.value) {
+          if (s.reps > 5) continue;
+          final e1rm = DomainCalculations.calculateE1RM(
+            weight: s.weight,
+            reps: s.reps,
+          );
+          if (e1rm > best) best = e1rm;
+        }
+        String? badge;
+        final prior = bestByName[name];
+        if (prior != null && best > prior) {
+          badge = 'PR ${best.round()}';
+          prCount++;
+        }
+        if (best > (sessionBest[name] ?? 0)) sessionBest[name] = best;
+        exercises.add(
+          LoggedExercise(
+            id: entry.key,
+            name: name,
+            prBadge: badge,
+            sets: entry.value
+                .map(
+                  (s) => LoggedSet(id: s.setId, weight: s.weight, reps: s.reps),
+                )
+                .toList(),
+          ),
+        );
+      }
+      sessionBest.forEach((name, best) {
+        if (best > (bestByName[name] ?? 0)) bestByName[name] = best;
+      });
+      sessions.add(
+        PastSession(
+          id: log.id,
+          date: log.startTime,
+          workoutKey: log.workoutKey,
+          workoutTitle: log.workoutTitle,
+          durationMinutes: (log.durationSeconds / 60).round(),
+          timeRange: '${clock(log.startTime)}–${clock(log.endTime)}',
+          totalSets: log.totalSets,
+          totalVolumeKg: log.totalVolumeKg,
+          prCount: prCount,
+          exercises: exercises,
+        ),
+      );
+    }
+    return sessions;
+  }
+
+  /// Writes this session's edited set values back onto [log].
+  WorkoutSessionLog applyTo(WorkoutSessionLog log) {
+    final edited = <String, LoggedSet>{
+      for (final ex in exercises)
+        for (final s in ex.sets) s.id: s,
+    };
+    var volume = 0.0;
+    final sets = log.completedSets.map((c) {
+      final e = edited[c.setId];
+      final weight = e?.weight ?? c.weight;
+      final reps = e?.reps ?? c.reps;
+      volume += c.unit.toKg(weight) * reps;
+      return CompletedSetLog(
+        setId: c.setId,
+        exerciseId: c.exerciseId,
+        exerciseName: c.exerciseName,
+        setNumber: c.setNumber,
+        weight: weight,
+        reps: reps,
+        unit: c.unit,
+        completedAt: c.completedAt,
+      );
+    }).toList();
+    return WorkoutSessionLog(
+      id: log.id,
+      workoutKey: log.workoutKey,
+      workoutTitle: log.workoutTitle,
+      startTime: log.startTime,
+      endTime: log.endTime,
+      durationSeconds: log.durationSeconds,
+      totalVolumeKg: volume,
+      totalSets: sets.length,
+      completedSets: sets,
+    );
+  }
+
   PastSession copyWith({
     String? id,
     DateTime? date,
@@ -633,9 +740,57 @@ class PastSession {
   }
 }
 
+enum MuscleGroup { chest, back, shoulders, quads, hamsGlutes, rotation }
+
+/// Best estimated 1RM for one exercise, with the change since the previous
+/// session that included it (null when there is nothing to compare with).
+class E1rmEntry {
+  final String exerciseName;
+  final double e1rmKg;
+  final double? deltaKg;
+
+  const E1rmEntry({
+    required this.exerciseName,
+    required this.e1rmKg,
+    this.deltaKg,
+  });
+}
+
 /// Domain math helpers
 class DomainCalculations {
   DomainCalculations._();
+
+  /// Rough muscle group for an exercise, by name. Null when unknown.
+  static MuscleGroup? muscleGroupFor(String exerciseName) {
+    final n = exerciseName.toLowerCase();
+    bool has(List<String> words) => words.any(n.contains);
+    if (has(['rotation', 'woodchop', 'pallof', 'twist', 'landmine'])) {
+      return MuscleGroup.rotation;
+    }
+    if (has(['bench', 'chest', 'fly', 'push-up', 'pushup', 'dip'])) {
+      return MuscleGroup.chest;
+    }
+    if (has(['overhead', 'shoulder', 'lateral raise', 'ohp', 'face pull'])) {
+      return MuscleGroup.shoulders;
+    }
+    if (has(['row', 'pull-up', 'pullup', 'chin', 'pulldown', 'lat '])) {
+      return MuscleGroup.back;
+    }
+    if (has(['squat', 'leg press', 'lunge', 'leg extension', 'split'])) {
+      return MuscleGroup.quads;
+    }
+    if (has([
+      'deadlift',
+      'rdl',
+      'hamstring',
+      'leg curl',
+      'glute',
+      'hip thrust',
+    ])) {
+      return MuscleGroup.hamsGlutes;
+    }
+    return null;
+  }
 
   /// Epley formula: w * (1 + reps / 30)
   /// As specified in ARCHIVE.md: "PR = estimated 1RM only, Epley formula w * (1 + reps/30), counted from sets of <=5 reps"

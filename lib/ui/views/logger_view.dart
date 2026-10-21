@@ -475,6 +475,17 @@ class LoggerView extends StatelessWidget {
                   ),
                 ],
               ),
+              if (viewModel.lastSessionHint(ex.name) != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  viewModel.lastSessionHint(ex.name)!,
+                  key: Key('logger-last-hint-$exIndex'),
+                  style: AppTypography.mono(
+                    fontSize: 11,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
               if (ex.changedByAi) ...[
                 const SizedBox(height: 6),
                 Row(

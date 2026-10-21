@@ -12,7 +12,7 @@ class WorkoutViewModel extends ChangeNotifier {
   final LocalStorageService? storageService;
 
   Plan? _currentPlan;
-  int _selectedWorkoutIndex = 1; // Default to Workout B per Turn 5a
+  int _selectedWorkoutIndex = 0;
   LoggerViewMode _loggerViewMode = LoggerViewMode.list;
   WeightUnit _preferredUnit = WeightUnit.kg;
   bool _isOnboardingComplete = false;
@@ -26,19 +26,18 @@ class WorkoutViewModel extends ChangeNotifier {
 
   // Connected AIs (Turn 5c)
   List<ConnectedAi> _connectedAis = [];
-  final String _mcpServerUrl = 'mcp.workoutplanner.app/u/k7f2';
-  final String _mcpTokenMasked = 'wp_••••••••••••3a9c';
+  String _mcpServerUrl = ''; // empty until connected
+  String _mcpTokenMasked = ''; // empty until connected
 
   // Calendar & Past Sessions (Turn 6b, 6c)
-  List<PastSession> _pastSessions = [];
-  DateTime _calendarMonth = DateTime(2026, 9, 1);
+  late DateTime _calendarMonth;
   DateTime? _selectedCalendarDate;
 
   // Active workout session state
   bool _isWorkoutActive = false;
   DateTime? _workoutStartTime;
   Timer? _sessionTimer;
-  int _sessionDurationSeconds = 18 * 60 + 24; // Default to 18:24 per Turn 3a
+  int _sessionDurationSeconds = 0;
 
   // Rest timer
   Timer? _restTimer;
@@ -51,7 +50,7 @@ class WorkoutViewModel extends ChangeNotifier {
   int _focusSetIndex = 0;
 
   // AI Change Card state for TodayView
-  bool _showAiChangeCard = true;
+  bool _showAiChangeCard = false;
 
   // Short on time mode (Turn 4e)
   bool _isShortOnTimeMode = false;
@@ -72,8 +71,8 @@ class WorkoutViewModel extends ChangeNotifier {
       const ClientCoachRelationship();
 
   // Account & Remote Access (Turn 12)
-  bool _hasAccount = true;
-  String _userEmail = 'alex@hey.com';
+  bool _hasAccount = false;
+  String _userEmail = '';
 
   // Turn 11: Notification Preferences
   NotificationPreferences _notificationPreferences =
@@ -90,21 +89,53 @@ class WorkoutViewModel extends ChangeNotifier {
       _loadFromStorage();
     } else {
       _loadSeedPlan();
-      _connectedAis = SeedData.createSeedConnectedAis();
-      _subscriptionInfo = SubscriptionInfo(
-        tier: SubscriptionTier.trial,
-        billingCycle: BillingCycle.yearly,
-        trialStartDate: DateTime.now().subtract(
-          const Duration(days: 2),
-        ), // Day 3 of 7
-        renewalDate: DateTime(2026, 10, 8),
-      );
-      _coachClients = SeedData.createSeedCoachClients();
-      _heldAiEdit = SeedData.createSeedHeldAiEdit();
     }
-    _pastSessions = SeedData.createSeedPastSessions();
-    _otherPlans = SeedData.createSeedOtherPlans();
-    _selectedCalendarDate = DateTime(2026, 9, 24);
+    final today = DateTime.now();
+    _calendarMonth = DateTime(today.year, today.month, 1);
+    _selectedCalendarDate = DateTime(today.year, today.month, today.day);
+    _selectedWorkoutIndex = _nextWorkoutIndex();
+  }
+
+  /// Index of the workout after the most recently logged one, else 0.
+  int _nextWorkoutIndex() {
+    final plan = _currentPlan;
+    if (plan == null || plan.workouts.isEmpty || _sessionLogs.isEmpty) return 0;
+    final last = _sessionLogs.reduce(
+      (a, b) => b.endTime.isAfter(a.endTime) ? b : a,
+    );
+    final lastIndex = plan.workouts.indexWhere((w) => w.key == last.workoutKey);
+    if (lastIndex == -1) return 0;
+    return (lastIndex + 1) % plan.workouts.length;
+  }
+
+  /// Test hook: sets state that only exists once the backend / business
+  /// features are wired up (all of it starts empty in the app).
+  @visibleForTesting
+  void setStateForTest({
+    List<ConnectedAi>? connectedAis,
+    bool? hasAccount,
+    String? userEmail,
+    String? mcpServerUrl,
+    String? mcpTokenMasked,
+    List<WorkoutSessionLog>? sessionLogs,
+    List<Plan>? otherPlans,
+    List<CoachClient>? coachClients,
+    HeldAiEdit? heldAiEdit,
+    SubscriptionInfo? subscriptionInfo,
+    bool? showAiChangeCard,
+  }) {
+    _connectedAis = connectedAis ?? _connectedAis;
+    _hasAccount = hasAccount ?? _hasAccount;
+    _userEmail = userEmail ?? _userEmail;
+    _mcpServerUrl = mcpServerUrl ?? _mcpServerUrl;
+    _mcpTokenMasked = mcpTokenMasked ?? _mcpTokenMasked;
+    _sessionLogs = sessionLogs ?? _sessionLogs;
+    _otherPlans = otherPlans ?? _otherPlans;
+    _coachClients = coachClients ?? _coachClients;
+    _heldAiEdit = heldAiEdit ?? _heldAiEdit;
+    _subscriptionInfo = subscriptionInfo ?? _subscriptionInfo;
+    _showAiChangeCard = showAiChangeCard ?? _showAiChangeCard;
+    notifyListeners();
   }
 
   bool get isOnboardingComplete => _isOnboardingComplete;
@@ -132,7 +163,9 @@ class WorkoutViewModel extends ChangeNotifier {
   List<ConnectedAi> get connectedAis => _connectedAis;
   String get mcpServerUrl => _mcpServerUrl;
   String get mcpTokenMasked => _mcpTokenMasked;
-  List<PastSession> get pastSessions => _pastSessions;
+
+  /// Calendar / day-log view of [sessionLogs], oldest first.
+  List<PastSession> get pastSessions => PastSession.fromLogs(_sessionLogs);
   DateTime get calendarMonth => _calendarMonth;
   DateTime? get selectedCalendarDate => _selectedCalendarDate;
   bool get isWorkoutActive => _isWorkoutActive;
@@ -180,13 +213,11 @@ class WorkoutViewModel extends ChangeNotifier {
     DateTime? lastDate;
     if (_sessionLogs.isNotEmpty) {
       lastDate = _sessionLogs.last.endTime;
-    } else if (_pastSessions.isNotEmpty) {
-      lastDate = _pastSessions.last.date;
     }
     if (lastDate == null) return false;
     return DomainCalculations.isReturningAfterBreak(
       lastWorkoutDate: lastDate,
-      now: DateTime(2026, 10, 2), // using 2026 app timeline
+      now: DateTime.now(),
     );
   }
 
@@ -449,13 +480,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
     _sessionLogs = svc.getWorkoutSessionLogs();
 
-    final savedAis = svc.getConnectedAis();
-    if (savedAis != null) {
-      _connectedAis = savedAis;
-    } else {
-      _connectedAis = SeedData.createSeedConnectedAis();
-      svc.setConnectedAis(_connectedAis);
-    }
+    _connectedAis = svc.getConnectedAis() ?? [];
 
     _notificationPreferences = svc.getNotificationPreferences();
     _dismissedTipKeys.clear();
@@ -463,19 +488,12 @@ class WorkoutViewModel extends ChangeNotifier {
     _showEarlyRestTip = false;
     _earlyRestTipMessage = null;
 
-    _userEmail = svc.getUserEmail() ?? 'alex@hey.com';
+    _userEmail = svc.getUserEmail() ?? '';
     _hasAccount = svc.hasAccount();
 
     _subscriptionInfo = svc.getSubscriptionInfo();
-    _heldAiEdit = svc.getHeldAiEdit() ?? SeedData.createSeedHeldAiEdit();
-
-    final savedClients = svc.getCoachClients();
-    if (savedClients != null && savedClients.isNotEmpty) {
-      _coachClients = savedClients;
-    } else {
-      _coachClients = SeedData.createSeedCoachClients();
-      svc.setCoachClients(_coachClients);
-    }
+    _heldAiEdit = svc.getHeldAiEdit();
+    _coachClients = svc.getCoachClients() ?? [];
 
     _clientCoachRelationship = svc.getClientCoachRelationship();
 
@@ -616,11 +634,10 @@ class WorkoutViewModel extends ChangeNotifier {
     _hasAccount = false;
     _userEmail = '';
     _sessionLogs = [];
-    _pastSessions = [];
     _otherPlans = [];
     _isOnboardingComplete = false;
     _currentPlan = SeedData.createGalpinFullBodyPlan();
-    _selectedWorkoutIndex = 1;
+    _selectedWorkoutIndex = 0;
     _loggerViewMode = LoggerViewMode.list;
     _preferredUnit = WeightUnit.kg;
     _coachingTipsEnabled = true;
@@ -639,6 +656,10 @@ class WorkoutViewModel extends ChangeNotifier {
     _coachClients = [];
     _clientCoachRelationship = const ClientCoachRelationship();
     _dismissedTrialEndingTodayCard = false;
+    _sessionDurationSeconds = 0;
+    _mcpServerUrl = '';
+    _mcpTokenMasked = '';
+    _showAiChangeCard = false;
     notifyListeners();
   }
 
@@ -679,21 +700,12 @@ class WorkoutViewModel extends ChangeNotifier {
       billingCycle: BillingCycle.monthly,
       renewalDate: DateTime.now().add(const Duration(days: 30)),
     );
-    if (_coachClients.isEmpty) {
-      _coachClients = SeedData.createSeedCoachClients();
-      storageService?.setCoachClients(_coachClients);
-    }
     storageService?.setSubscriptionInfo(_subscriptionInfo);
     notifyListeners();
   }
 
   void cancelSubscriptionToFree() {
     _subscriptionInfo = _subscriptionInfo.copyWith(tier: SubscriptionTier.free);
-    // On free tier: held AI edit appears if AI tried to modify
-    if (_heldAiEdit == null) {
-      _heldAiEdit = SeedData.createSeedHeldAiEdit();
-      storageService?.setHeldAiEdit(_heldAiEdit);
-    }
     storageService?.setSubscriptionInfo(_subscriptionInfo);
     notifyListeners();
   }
@@ -869,16 +881,8 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void connectMockAccount(String email) {
-    _hasAccount = true;
-    _userEmail = email;
-    storageService?.setHasAccount(true);
-    storageService?.setUserEmail(email);
-    if (_connectedAis.isEmpty) {
-      _connectedAis = SeedData.createSeedConnectedAis();
-      storageService?.setConnectedAis(_connectedAis);
-    }
-    notifyListeners();
+  Future<void> connectAi() async {
+    // Phase 2: register device + create token (docs/spec/MVP.md §5)
   }
 
   // Calendar methods
@@ -898,7 +902,7 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   PastSession? getSessionForDate(DateTime date) {
-    for (final s in _pastSessions) {
+    for (final s in pastSessions) {
       if (s.date.year == date.year &&
           s.date.month == date.month &&
           s.date.day == date.day) {
@@ -913,10 +917,13 @@ class WorkoutViewModel extends ChangeNotifier {
     return getSessionForDate(_selectedCalendarDate!);
   }
 
+  /// Persists an edited past day back into its [WorkoutSessionLog].
   void updatePastSession(PastSession updatedSession) {
-    _pastSessions = _pastSessions.map((s) {
-      return s.id == updatedSession.id ? updatedSession : s;
-    }).toList();
+    final index = _sessionLogs.indexWhere((l) => l.id == updatedSession.id);
+    if (index == -1) return;
+    final updatedLog = updatedSession.applyTo(_sessionLogs[index]);
+    _sessionLogs = List.from(_sessionLogs)..[index] = updatedLog;
+    storageService?.updateWorkoutSessionLog(updatedLog);
     notifyListeners();
   }
 
@@ -960,6 +967,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   void startWorkout() {
     _isWorkoutActive = true;
+    _sessionDurationSeconds = 0;
     _workoutStartTime = DateTime.now();
     _startSessionTimer();
     notifyListeners();
@@ -1333,6 +1341,94 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ==========================================
+  // History derived from real session logs
+  // ==========================================
+
+  /// "last: 80×6" for the top set of the latest logged session that included
+  /// [exerciseName] (weight in the preferred unit), or null if never logged.
+  String? lastSessionHint(String exerciseName) {
+    WorkoutSessionLog? latest;
+    for (final log in _sessionLogs) {
+      if (!log.completedSets.any((s) => s.exerciseName == exerciseName)) {
+        continue;
+      }
+      if (latest == null || log.endTime.isAfter(latest.endTime)) latest = log;
+    }
+    if (latest == null) return null;
+    final sets = latest.completedSets
+        .where((s) => s.exerciseName == exerciseName)
+        .toList();
+    sets.sort((a, b) => b.unit.toKg(b.weight).compareTo(a.unit.toKg(a.weight)));
+    final top = sets.first;
+    final kg = top.unit.toKg(top.weight);
+    final w = _preferredUnit == WeightUnit.kg ? kg : WeightUnit.kg.toLb(kg);
+    final weightStr = w % 1 == 0 ? w.toInt().toString() : w.toStringAsFixed(1);
+    return 'last: $weightStr×${top.reps}';
+  }
+
+  /// Working sets per muscle group over the last 7 days.
+  Map<MuscleGroup, int> get weeklySetsByMuscle {
+    final cutoff = DateTime.now().subtract(const Duration(days: 7));
+    final counts = {for (final m in MuscleGroup.values) m: 0};
+    for (final log in _sessionLogs) {
+      if (log.endTime.isBefore(cutoff)) continue;
+      for (final s in log.completedSets) {
+        final group = DomainCalculations.muscleGroupFor(s.exerciseName);
+        if (group != null) counts[group] = counts[group]! + 1;
+      }
+    }
+    return counts;
+  }
+
+  /// Best e1RM per exercise from sets of <=5 reps, highest first. The delta
+  /// compares the latest session with the best of all sessions before it.
+  List<E1rmEntry> get e1rmEntries {
+    final logs = List<WorkoutSessionLog>.from(_sessionLogs)
+      ..sort((a, b) => a.startTime.compareTo(b.startTime));
+    final best = <String, double>{};
+    final previousBest = <String, double>{};
+    for (final log in logs) {
+      final sessionBest = <String, double>{};
+      for (final s in log.completedSets) {
+        if (s.reps > 5) continue;
+        final e1rm = DomainCalculations.calculateE1RM(
+          weight: s.unit.toKg(s.weight),
+          reps: s.reps,
+        );
+        if (e1rm > (sessionBest[s.exerciseName] ?? 0)) {
+          sessionBest[s.exerciseName] = e1rm;
+        }
+      }
+      sessionBest.forEach((name, value) {
+        if (best.containsKey(name)) previousBest[name] = best[name]!;
+        if (value > (best[name] ?? 0)) best[name] = value;
+      });
+    }
+    final entries = best.entries
+        .map(
+          (e) => E1rmEntry(
+            exerciseName: e.key,
+            e1rmKg: e.value,
+            deltaKg: previousBest.containsKey(e.key)
+                ? e.value - previousBest[e.key]!
+                : null,
+          ),
+        )
+        .toList();
+    entries.sort((a, b) => b.e1rmKg.compareTo(a.e1rmKg));
+    return entries;
+  }
+
+  /// 1-based training week: weeks since the first logged session, else 1.
+  int get currentTrainingWeek {
+    if (_sessionLogs.isEmpty) return 1;
+    final first = _sessionLogs
+        .map((l) => l.startTime)
+        .reduce((a, b) => a.isBefore(b) ? a : b);
+    return DateTime.now().difference(first).inDays ~/ 7 + 1;
+  }
+
   List<String> getExerciseHistoryNames() {
     final names = <String>{};
     if (_currentPlan != null) {
@@ -1340,11 +1436,6 @@ class WorkoutViewModel extends ChangeNotifier {
         for (final e in w.exercises) {
           names.add(e.name);
         }
-      }
-    }
-    for (final s in _pastSessions) {
-      for (final e in s.exercises) {
-        names.add(e.name);
       }
     }
     for (final log in _sessionLogs) {

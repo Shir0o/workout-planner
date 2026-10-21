@@ -310,10 +310,11 @@ class CalendarView extends StatelessWidget {
                 dayNumber,
               );
               final session = viewModel.getSessionForDate(cellDate);
+              final now = DateTime.now();
               final isToday =
-                  dayNumber == 30 &&
-                  monthDate.month == 9 &&
-                  monthDate.year == 2026;
+                  dayNumber == now.day &&
+                  monthDate.month == now.month &&
+                  monthDate.year == now.year;
               final isSelected =
                   viewModel.selectedCalendarDate != null &&
                   viewModel.selectedCalendarDate!.year == cellDate.year &&

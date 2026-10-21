@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../config/feature_flags.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
@@ -19,7 +20,14 @@ import 'subscription_view.dart';
 class SettingsView extends StatelessWidget {
   final WorkoutViewModel viewModel;
 
-  const SettingsView({super.key, required this.viewModel});
+  /// Coach / paywall / subscription UI; off in the MVP (see feature_flags.dart).
+  final bool businessFeatures;
+
+  const SettingsView({
+    super.key,
+    required this.viewModel,
+    this.businessFeatures = kBusinessFeatures,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -27,6 +35,10 @@ class SettingsView extends StatelessWidget {
       listenable: viewModel,
       builder: (context, _) {
         final connectedCount = viewModel.connectedAis.length;
+        // Pro gating only exists when business features are on (MVP: off)
+        final proGated =
+            businessFeatures &&
+            viewModel.subscriptionTier == SubscriptionTier.free;
         final sessionsThisMonth = viewModel.pastSessions
             .where(
               (s) =>
@@ -71,36 +83,41 @@ class SettingsView extends StatelessWidget {
                   // Nav Items Group
                   Column(
                     children: [
-                      _buildNavTile(
-                        title: 'Subscription',
-                        subtitle:
-                            viewModel.subscriptionTier == SubscriptionTier.free
-                            ? 'Free · Upgrade to Pro'
-                            : viewModel.subscriptionTier ==
-                                  SubscriptionTier.trial
-                            ? 'Pro trial active · ${viewModel.subscriptionInfo.trialDaysRemaining}d left'
-                            : viewModel.subscriptionTier ==
-                                  SubscriptionTier.coach
-                            ? 'Coach · ${viewModel.activeClientSeatCount}/20 seats'
-                            : 'Pro active · \$${viewModel.subscriptionInfo.billingCycle == BillingCycle.yearly ? "29.99/yr" : "4.99/mo"}',
-                        subtitleColor:
-                            viewModel.subscriptionTier == SubscriptionTier.free
-                            ? AppColors.textMuted
-                            : AppColors.primaryLime,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  SubscriptionView(viewModel: viewModel),
-                            ),
-                          );
-                        },
-                      ),
-                      const SizedBox(height: 8),
-                      if (viewModel.subscriptionTier ==
-                              SubscriptionTier.coach ||
-                          viewModel.coachClients.isNotEmpty) ...[
+                      if (businessFeatures) ...[
+                        _buildNavTile(
+                          title: 'Subscription',
+                          subtitle:
+                              viewModel.subscriptionTier ==
+                                  SubscriptionTier.free
+                              ? 'Free · Upgrade to Pro'
+                              : viewModel.subscriptionTier ==
+                                    SubscriptionTier.trial
+                              ? 'Pro trial active · ${viewModel.subscriptionInfo.trialDaysRemaining}d left'
+                              : viewModel.subscriptionTier ==
+                                    SubscriptionTier.coach
+                              ? 'Coach · ${viewModel.activeClientSeatCount}/20 seats'
+                              : 'Pro active · \$${viewModel.subscriptionInfo.billingCycle == BillingCycle.yearly ? "29.99/yr" : "4.99/mo"}',
+                          subtitleColor:
+                              viewModel.subscriptionTier ==
+                                  SubscriptionTier.free
+                              ? AppColors.textMuted
+                              : AppColors.primaryLime,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    SubscriptionView(viewModel: viewModel),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      if (businessFeatures &&
+                          (viewModel.subscriptionTier ==
+                                  SubscriptionTier.coach ||
+                              viewModel.coachClients.isNotEmpty)) ...[
                         _buildNavTile(
                           title: 'Clients',
                           subtitle:
@@ -123,7 +140,8 @@ class SettingsView extends StatelessWidget {
                         ),
                         const SizedBox(height: 8),
                       ],
-                      if (viewModel.clientCoachRelationship.hasCoach) ...[
+                      if (businessFeatures &&
+                          viewModel.clientCoachRelationship.hasCoach) ...[
                         _buildNavTile(
                           title: 'Your coach',
                           subtitle:
@@ -143,17 +161,14 @@ class SettingsView extends StatelessWidget {
                       ],
                       _buildNavTile(
                         title: 'Connect AI',
-                        subtitle:
-                            viewModel.subscriptionTier == SubscriptionTier.free
+                        subtitle: proGated
                             ? 'Pro required'
                             : '$connectedCount connected',
-                        subtitleColor:
-                            viewModel.subscriptionTier == SubscriptionTier.free
+                        subtitleColor: proGated
                             ? AppColors.textMuted
                             : AppColors.primaryLime,
                         onTap: () {
-                          if (viewModel.subscriptionTier ==
-                              SubscriptionTier.free) {
+                          if (proGated) {
                             PaywallSheet.show(context, viewModel: viewModel);
                           } else {
                             Navigator.push(
@@ -200,7 +215,7 @@ class SettingsView extends StatelessWidget {
                       _buildNavTile(
                         title: 'Plans',
                         subtitle:
-                            '${viewModel.currentPlan?.name ?? "Full Body 3×"} · edit & workouts',
+                            '${viewModel.currentPlan?.name ?? "No plan"} · edit & workouts',
                         subtitleColor: AppColors.primaryLime,
                         onTap: () {
                           Navigator.push(
@@ -215,7 +230,8 @@ class SettingsView extends StatelessWidget {
                       const SizedBox(height: 8),
                       _buildNavTile(
                         title: 'Plan Details',
-                        subtitle: 'Full Body 3× · source + why',
+                        subtitle:
+                            '${viewModel.currentPlan?.name ?? "No plan"} · source + why',
                         subtitleColor: AppColors.textMuted,
                         onTap: () {
                           Navigator.push(

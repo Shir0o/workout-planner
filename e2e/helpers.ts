@@ -15,6 +15,13 @@ export async function waitForFlutterApp(page: Page): Promise<void> {
   // Trigger accessibility so Flutter generates accessible text nodes in DOM
   await placeholder.first().dispatchEvent('click');
 
-  // Verify key root element appears (exact match or first match)
-  await page.getByText('WORKOUT B', { exact: true }).waitFor({ state: 'visible', timeout: 15000 });
+  // Fresh storage starts at onboarding: take the suggested plan.
+  const startSuggested = page.getByText('START SUGGESTED PLAN');
+  await startSuggested.or(page.getByText('WORKOUT A', { exact: true })).first().waitFor({ state: 'visible', timeout: 15000 });
+  if (await startSuggested.isVisible()) {
+    await startSuggested.click();
+  }
+
+  // With no logged sessions the first workout of the plan is selected.
+  await page.getByText('WORKOUT A', { exact: true }).waitFor({ state: 'visible', timeout: 15000 });
 }

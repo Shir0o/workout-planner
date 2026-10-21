@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../config/feature_flags.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
@@ -16,7 +17,14 @@ import 'trial_ending_flow_sheet.dart';
 class TodayView extends StatelessWidget {
   final WorkoutViewModel viewModel;
 
-  const TodayView({super.key, required this.viewModel});
+  /// Coach / paywall / subscription UI; off in the MVP (see feature_flags.dart).
+  final bool businessFeatures;
+
+  const TodayView({
+    super.key,
+    required this.viewModel,
+    this.businessFeatures = kBusinessFeatures,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -209,7 +217,8 @@ class TodayView extends StatelessWidget {
                         ),
 
                         // Turn 7g: Pro trial ending card (2 days left, dismissible)
-                        if (viewModel.subscriptionTier ==
+                        if (businessFeatures &&
+                            viewModel.subscriptionTier ==
                                 SubscriptionTier.trial &&
                             viewModel.subscriptionInfo.trialDaysRemaining <=
                                 2 &&
@@ -338,7 +347,8 @@ class TodayView extends StatelessWidget {
                         ],
 
                         // Turn 8g: Coach changes banner on client's Today view (neutral grey card)
-                        if (viewModel.clientCoachRelationship.hasCoach &&
+                        if (businessFeatures &&
+                            viewModel.clientCoachRelationship.hasCoach &&
                             viewModel
                                 .clientCoachRelationship
                                 .recentCoachActions
@@ -407,7 +417,8 @@ class TodayView extends StatelessWidget {
                         ],
 
                         // Turn 7i: Inactive dashed AI card on Today when on Free tier
-                        if (viewModel.subscriptionTier ==
+                        if (businessFeatures &&
+                            viewModel.subscriptionTier ==
                                 SubscriptionTier.free &&
                             viewModel.heldAiEdit != null) ...[
                           const SizedBox(height: 12),
