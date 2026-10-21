@@ -10,7 +10,7 @@
     {
       "binding": "DB",
       "database_name": "workout-planner-db",
-      "database_id": "placeholder-d1-id",
+      "database_id": "8b724445-af1b-4765-a9e1-6ea404dc979c",
       "migrations_dir": "d1/migrations"
     }
   ],
