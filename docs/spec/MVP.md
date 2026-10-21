@@ -13,13 +13,13 @@ Nothing a user sees may come from `SeedData` except the suggested Galpin plan of
 
 | # | Decision | MVP choice | Later (GitHub issue) |
 |---|---|---|---|
-| D1 | AI connector auth | Secret token in the URL path: `https://<host>/mcp/<token>`. `Authorization: Bearer <token>` on `/mcp` is also accepted. | OAuth 2.1 + dynamic client registration |
-| D2 | Account | Anonymous device account, created the first time the user taps Connect AI. No email, no sign-in providers. | Apple / Google / passkey / magic link, multi-device restore |
-| D3 | Sync conflicts | Server is the source of truth for the plan. Whole-plan document with an integer `version`. Stale push → 409 + server copy; app replaces its local plan and re-applies nothing (last server write wins). | Field-level merge |
-| D4 | New plan from AI | `create_plan` replaces the active plan immediately, with Undo. | Card + "start after current block" (turn 9k) |
-| D5 | Local storage | Keep `shared_preferences` JSON (deviation from ADR 0004, fine at personal scale). | SQLite |
+| D1 | AI connector auth | Secret token in the URL path: `https://<host>/mcp/<token>`. `Authorization: Bearer <token>` on `/mcp` is also accepted. | OAuth 2.1 + dynamic client registration (#33) |
+| D2 | Account | Anonymous device account, created the first time the user taps Connect AI. No email, no sign-in providers. | Apple / Google / passkey / magic link, multi-device restore (#34) |
+| D3 | Sync conflicts | Server is the source of truth for the plan. Whole-plan document with an integer `version`. Stale push → 409 + server copy; app replaces its local plan and re-applies nothing (last server write wins). | Field-level merge (#42) |
+| D4 | New plan from AI | `create_plan` replaces the active plan immediately, with Undo. | Card + "start after current block" (turn 9k) (#38) |
+| D5 | Local storage | Keep `shared_preferences` JSON (deviation from ADR 0004, fine at personal scale). | SQLite (#39) |
 
-Out of MVP (hidden, not deleted, each tracked by an issue): coach (turn 8), paywall / subscriptions / trial / held AI edit (turn 7), push notifications and Live Activity (turn 11), share extension (9j).
+Out of MVP (hidden, not deleted, each tracked by an issue): coach (turn 8, #36), paywall / subscriptions / trial / held AI edit (turn 7, #37), push notifications and Live Activity (turn 11, #35), share extension (9j, #43). Also deferred: Cloudflare provisioning + deploy (#40, needs the owner's account), rate limiting (#41).
 
 ## 3. Phase 0 — Flutter: strip mocks (no network)
 
@@ -86,7 +86,7 @@ Write tools (scope `write`; each bumps `version`, writes a `plan_changes` row wi
 Unknown ids → tool result with `isError:true` and a message listing valid ids. A user with no plan gets a clear error from edit tools ("open the app once to sync your plan, or call create_plan").
 
 ### 4.5 Ops
-`wrangler.jsonc` keeps placeholder ids (owner provisions; tracked by an issue). Add `npm run typecheck`, tests (vitest + `@cloudflare/vitest-pool-workers` against local D1) covering auth, every `/v1` route, every MCP tool, scope enforcement and 409 paths. Add a `backend` job to `.github/workflows/ci.yml` (install, typecheck, test).
+`wrangler.jsonc` keeps placeholder ids (owner provisions; #40). Add `npm run typecheck`, tests (vitest + `@cloudflare/vitest-pool-workers` against local D1) covering auth, every `/v1` route, every MCP tool, scope enforcement and 409 paths. Add a `backend` job to `.github/workflows/ci.yml` (install, typecheck, test).
 
 ## 5. Phase 2 — Flutter ↔ backend
 
