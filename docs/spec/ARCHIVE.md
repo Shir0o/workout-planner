@@ -141,6 +141,9 @@ Weekly sets: chest 7 · back 9 · shoulders 4 · quads 10 · hams/glutes 10 · r
 - 2b overlap fixed (numbers shrunk to 120px, moved up). 2a bottom fade is intentional.
 - The YouTube link wasn't checked directly (couldn't fetch it); the episode itself is confirmed from the transcript.
 
+## 9b. MVP build decisions (2026-10-21)
+Plan to remove mocks and ship a working v1 lives in `MVP.md`. Owner approved: AI connects via a secret token in the MCP URL (OAuth later) · anonymous device account on Connect AI (sign-in providers later) · server holds the plan with a version number, stale app pushes take the server copy · a new AI plan replaces the active one with Undo (after-current-block card later) · local storage stays shared_preferences JSON (SQLite later). Coach, paywall, push notifications, Live Activity and share extension are hidden behind a flag; each deferred item has a GitHub issue labelled `post-mvp`.
+
 ## 10. Next steps (updated 2026-10-01)
 Done: turn 12 (e privacy, awaiting review) · turn 11 (d push notifications, awaiting review) · turn 10 (f + g) · turn 9 (a, b, c: onboarding, plans editor, Share to AI; awaiting owner review) · turn 5 core screens · turn 6 Calendar + day log · turn 7 business · turn 8 coach (owner approved all 8a–8k and the designer's default choices, 2026-10-01).
 
