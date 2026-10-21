@@ -56,21 +56,21 @@ The Worker stores the Flutter `Plan.toJson()` shape (see `lib/domain/models/mode
 |---|---|
 | `POST /v1/register` (no auth) | `{}` → `201 {userId, deviceSecret}` |
 | `GET /v1/plan` | → `{plan \| null, version}` (version 0 when none) |
-| `PUT /v1/plan` | `{plan, baseVersion}` → `200 {version}`; `409 {plan, version}` if `baseVersion` ≠ current. Records a `plan_changes` row with `source:'app'`. |
-| `POST /v1/sessions` | `WorkoutSessionLog` JSON → `200 {}`; idempotent on `id` |
-| `GET /v1/changes?sinceVersion=N` | → `{version, plan, changes: PlanChange[]}` — changes with `source:'ai'` and `version > N`, oldest first |
-| `POST /v1/changes/:id/undo` | → `200 {version, plan}` (writes `before_json` as a new version, sets `undone_at`); `409` if a later version exists |
+| `PUT /v1/plan` | `{plan, baseVersion}` → `200 {version}`; `409 {error, plan, version}` if `baseVersion` ≠ current. Records a `plan_changes` row with `source:'app'`. The server clears set completion fields before storing. |
+| `POST /v1/sessions` | `WorkoutSessionLog` JSON → `200 {}`; idempotent upsert on `id` (re-posting an edited past session replaces it) |
+| `GET /v1/changes?sinceVersion=N` | → `{version, plan, changes: PlanChange[]}` — changes with `source:'ai'` and `version > N` (N defaults to 0), oldest first, at most the latest 50. Each change: `{id, source, clientName, summary, rationale, before, after, version, createdAt, undoneAt}`; `before`/`after` are plan objects, `before` is `null` only when the change created the user's first plan |
+| `POST /v1/changes/:id/undo` | → `200 {version, plan}` (writes `before_json` as a new version, sets `undone_at`, records the undo as an `'app'` change); `409 {error, plan, version}` if a later version exists (so a second undo is also 409); `400` if `before` is `null`; `404` for unknown ids |
 | `GET /v1/tokens` | → `[{id, clientName, scopes, createdAt, lastUsedAt, revoked}]` |
 | `POST /v1/tokens` | `{clientName, scopes:['read']\|['read','write']}` → `201 {id, token, mcpUrl}` (token shown once) |
-| `PATCH /v1/tokens/:id` | `{scopes}` → `200` |
+| `PATCH /v1/tokens/:id` | `{scopes}` → `200` with the updated token (same shape as the list items); `403` if revoked |
 | `DELETE /v1/tokens/:id` · `DELETE /v1/tokens` | revoke one / all → `204` |
 | `DELETE /v1/account` | deletes the user and all rows → `204` |
 
-Errors: `{error: string}` with 400 (validation), 401 (missing/bad auth), 403 (revoked / scope), 404, 409, 500.
+Errors: `{error: string}` with 400 (validation), 401 (missing/bad auth), 403 (revoked / scope), 404, 405, 409, 500. A device secret is not accepted on `/mcp` and an AI token is not accepted on `/v1` (both 401).
 
 ### 4.4 MCP (`/mcp/:token` and `/mcp` + Bearer)
 
-Stateless **Streamable HTTP** transport (upgrade `@modelcontextprotocol/sdk`; use its web-standard transport, one server instance per request, no in-memory session map). Remove the SSE endpoints and the `/u/:userId/*` routes.
+Stateless **Streamable HTTP** transport (upgrade `@modelcontextprotocol/sdk`; use its web-standard transport, one server instance per request, no in-memory session map). Remove the SSE endpoints and the `/u/:userId/*` routes. JSON responses only: `POST` carries JSON-RPC, `GET`/`DELETE` return 405. Unknown token → 401, revoked → 403.
 
 Read tools (scope `read`):
 - `get_plan {}` → `{version, plan}`
@@ -83,10 +83,10 @@ Write tools (scope `write`; each bumps `version`, writes a `plan_changes` row wi
 - `swap_exercise {workoutKey, exerciseId, newName, rationale}` → applies the swap and returns guardrail tips from `guardrails.ts` (non-blocking)
 - `create_plan {plan:{name, sourceCitation, totalWeeks, workouts:[{key, title, exercises:[…as add_exercise]}]}, rationale}` → replaces the active plan (D4)
 
-Unknown ids → tool result with `isError:true` and a message listing valid ids. A user with no plan gets a clear error from edit tools ("open the app once to sync your plan, or call create_plan").
+Unknown ids → tool result with `isError:true` and a message listing valid ids. A user with no plan gets a clear error from edit tools ("open the app once to sync your plan, or call create_plan"). Write tools stay listed for read-only tokens and return an `isError` result telling the user to grant write access in the app. Weights use the unit already in the plan (kg if none). `create_plan` sets `currentWeek: 1` and stores the rationale as `whyFullBody`.
 
 ### 4.5 Ops
-`wrangler.jsonc` keeps placeholder ids (owner provisions; #40). Add `npm run typecheck`, tests (vitest + `@cloudflare/vitest-pool-workers` against local D1) covering auth, every `/v1` route, every MCP tool, scope enforcement and 409 paths. Add a `backend` job to `.github/workflows/ci.yml` (install, typecheck, test).
+`wrangler.jsonc` keeps placeholder ids (owner provisions; #40). Add `npm run typecheck`, tests (vitest + `@cloudflare/vitest-plugin`, the renamed successor of the deprecated `@cloudflare/vitest-pool-workers`, against local D1) covering auth, every `/v1` route, every MCP tool, scope enforcement and 409 paths. Add a `backend` job to `.github/workflows/ci.yml` (install, typecheck, test).
 
 ## 5. Phase 2 — Flutter ↔ backend
 

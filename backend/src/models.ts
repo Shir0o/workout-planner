@@ -1,79 +1,34 @@
-/**
- * TypeScript domain model contracts matching the Flutter client domain models:
- * See: lib/domain/models/models.dart
- */
-
-export type ExerciseRole = 'str' | 'hyp' | 'rot' | 'wu';
-
-export type WeightUnit = 'kg' | 'lb';
-
-export interface WorkoutSet {
-  id: string;
-  setNumber: number;
-  targetWeight: number;
-  targetReps: number;
-  unit: WeightUnit;
-  isCompleted: boolean;
-  actualWeight?: number;
-  actualReps?: number;
+export interface Env {
+  DB: D1Database;
 }
 
-export interface Exercise {
-  id: string;
-  name: string;
-  role: ExerciseRole;
-  meta: string; // e.g. "4×4 · 120"
-  restTargetSeconds: number; // e.g. 180 (3 min) or 120
-  sets: WorkoutSet[];
-  changedByAi?: boolean;
-  aiChangeDescription?: string;
-  lastSessionMeta?: string;
-}
+export type Scope = 'read' | 'write';
 
-export interface Workout {
-  id: string;
-  key: 'A' | 'B' | 'C' | string;
-  title: string;
-  subtitle: string;
-  estimatedMinutes: number;
-  exercises: Exercise[];
-}
-
-export interface Plan {
-  id: string;
-  name: string;
-  sourceCitation: string;
-  whyFullBody: string;
-  currentWeek: number;
-  totalWeeks: number;
-  workouts: Workout[];
-}
-
-export interface WorkoutSession {
-  id: string;
-  workoutKey: string;
-  completedAt: string; // ISO 8601 string
-  durationMinutes: number;
-  volumeKg: number;
-  completedSets: number;
-  totalSets: number;
-  sessionJson: string;
-}
-
-export interface AiChangeLogEntry {
-  id: string;
+/** Caller of the `/v1/*` app API, identified by a device secret. */
+export interface DeviceContext {
   userId: string;
-  tokenClient: string;
-  exerciseId: string;
-  beforeJson: string;
-  afterJson: string;
-  citationOrRationale: string;
-  createdAt: string;
-  isUndone: boolean;
 }
 
-export interface TokenAuthContext {
+/** Caller of `/mcp`, identified by a per-AI token. */
+export interface AiTokenContext {
   userId: string;
+  tokenId: string;
   clientName: string;
-  scopes: ('read' | 'write')[];
+  scopes: Scope[];
+}
+
+export interface SuggestSwapInput {
+  currentExercise: string;
+  proposedExercise: string;
+  weekOfBlock: number;
+  reason?: string;
+}
+
+export interface SuggestSwapResponse {
+  allowed: boolean;
+  isMicroVariation: boolean;
+  guardrailTriggered?: string;
+  recommendation: string;
+  suggestedMeta?: string;
+  restTargetSeconds?: number;
 }
