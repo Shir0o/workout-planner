@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workout_planner/data/services/local_storage_service.dart';
 import 'package:workout_planner/domain/models/models.dart';
+import 'package:workout_planner/ui/view_models/sync_delegate.dart';
 import 'package:workout_planner/ui/view_models/workout_view_model.dart';
 import 'package:workout_planner/ui/views/logger_view.dart';
 
@@ -24,6 +27,23 @@ PlanChange _aiChange(Plan before) {
     version: 2,
     createdAt: DateTime.now(),
   );
+}
+
+/// Counts plan pushes and session uploads; nothing else is used here.
+class _RecordingSync implements SyncDelegate {
+  int planPushes = 0;
+  final sessions = <WorkoutSessionLog>[];
+
+  @override
+  bool get isConfigured => true;
+  @override
+  bool get isRegistered => true;
+  @override
+  void planEdited() => planPushes++;
+  @override
+  void sessionSaved(WorkoutSessionLog log) => sessions.add(log);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 bool _hasProgress(Workout w) => w.exercises.any(
@@ -232,6 +252,91 @@ void main() {
       expect(vm.isWorkoutActive, isFalse);
       expect(vm.sessionLogs.single.completedSets, hasLength(1));
       expect(vm.selectedWorkout!.completedSets, 0);
+    });
+  });
+  group('short on time', () {
+    late _RecordingSync sync;
+    late String savedPlanJson;
+
+    setUp(() {
+      sync = _RecordingSync();
+      vm.syncDelegate = sync;
+      savedPlanJson = jsonEncode(vm.currentPlan!.toJson());
+      vm.startShortOnTimeWorkout();
+    });
+
+    void expectSavedPlanUntouched() {
+      expect(jsonEncode(vm.currentPlan!.toJson()), savedPlanJson);
+      expect(jsonEncode(storage.getActivePlan()!.toJson()), savedPlanJson);
+      expect(sync.planPushes, 0);
+    }
+
+    test('ticks and edits show on the short workout only', () {
+      final full = vm.currentPlan!.workouts[vm.selectedWorkoutIndex];
+      expect(vm.selectedWorkout!.title, '${full.title} (Short)');
+      expect(vm.selectedWorkout!.totalSets, lessThan(full.totalSets));
+
+      tickFirstSet();
+      final ex = vm.selectedWorkout!.exercises.first;
+      expect(ex.sets.first.isCompleted, isTrue);
+      expect(vm.selectedWorkout!.completedSets, 1);
+      expect(vm.restTargetSeconds, ex.restTargetSeconds);
+
+      final hyp = vm.selectedWorkout!.exercises.firstWhere(
+        (e) => e.role == ExerciseRole.hyp,
+      );
+      vm.updateSetDetails(
+        exerciseId: hyp.id,
+        setId: hyp.sets.first.id,
+        weight: 30,
+        reps: 10,
+        markCompleted: true,
+      );
+      final logged = vm.selectedWorkout!.exercises
+          .firstWhere((e) => e.id == hyp.id)
+          .sets
+          .first;
+      expect(logged.isCompleted, isTrue);
+      expect(logged.actualWeight, 30);
+      expect(vm.restTargetSeconds, 60);
+      expect(vm.selectedWorkout!.completedSets, 2);
+
+      vm.completeCurrentFocusSet();
+      expect(vm.selectedWorkout!.completedSets, 3);
+
+      expectSavedPlanUntouched();
+    });
+
+    test('finish logs the short session and leaves short mode', () {
+      final full = vm.currentPlan!.workouts[vm.selectedWorkoutIndex];
+      tickFirstSet();
+      final short = vm.selectedWorkout!;
+      vm.finishWorkout();
+
+      final log = vm.sessionLogs.single;
+      expect(log.workoutKey, full.key);
+      expect(log.workoutTitle, short.title);
+      expect(log.completedSets.single.setId, short.exercises.first.sets[0].id);
+      expect(sync.sessions.single.id, log.id);
+
+      expect(vm.isShortOnTimeMode, isFalse);
+      expect(vm.isWorkoutActive, isFalse);
+      expect(vm.selectedWorkout!.title, full.title);
+      expect(vm.selectedWorkout!.totalSets, full.totalSets);
+      expect(_hasProgress(vm.selectedWorkout!), isFalse);
+      expectSavedPlanUntouched();
+    });
+
+    test('discard leaves short mode without logging', () {
+      tickFirstSet();
+      vm.discardWorkout();
+
+      expect(vm.isShortOnTimeMode, isFalse);
+      expect(vm.isWorkoutActive, isFalse);
+      expect(vm.sessionLogs, isEmpty);
+      expect(vm.selectedWorkout!.title, isNot(endsWith('(Short)')));
+      expect(_hasProgress(vm.selectedWorkout!), isFalse);
+      expectSavedPlanUntouched();
     });
   });
 }

@@ -1351,6 +1351,7 @@ class WorkoutViewModel extends ChangeNotifier {
     _applyHeldPlan();
     // The log has the sets; the plan goes back to its template.
     if (workout != null) _resetSetProgress(workout.id);
+    _clearShortOnTimeSession();
     notifyListeners();
   }
 
@@ -1363,7 +1364,14 @@ class WorkoutViewModel extends ChangeNotifier {
     final workout = selectedWorkout;
     _applyHeldPlan();
     if (workout != null) _resetSetProgress(workout.id);
+    _clearShortOnTimeSession();
     notifyListeners();
+  }
+
+  /// A short-on-time variant lasts one session.
+  void _clearShortOnTimeSession() {
+    _isShortOnTimeMode = false;
+    _activeShortWorkout = null;
   }
 
   void _endSession() {
@@ -1495,7 +1503,7 @@ class WorkoutViewModel extends ChangeNotifier {
       return ex;
     }).toList();
 
-    _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+    _updateSessionWorkout(workout.copyWith(exercises: updatedExercises));
     _advanceFocusIndexIfNeeded();
     notifyListeners();
   }
@@ -1531,7 +1539,7 @@ class WorkoutViewModel extends ChangeNotifier {
       return ex;
     }).toList();
 
-    _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+    _updateSessionWorkout(workout.copyWith(exercises: updatedExercises));
     if (markCompleted) {
       _advanceFocusIndexIfNeeded();
     }
@@ -1572,6 +1580,17 @@ class WorkoutViewModel extends ChangeNotifier {
   void _planEdited() {
     if (isHoldingRemotePlan) _editedWhileHolding = true;
     syncDelegate?.planEdited();
+  }
+
+  /// Set progress for the workout being trained. A short-on-time session is a
+  /// one-off variant: its progress lives on [_activeShortWorkout] only and
+  /// never touches the saved plan (or triggers a plan push).
+  void _updateSessionWorkout(Workout updatedWorkout) {
+    if (_isShortOnTimeMode && _activeShortWorkout != null) {
+      _activeShortWorkout = updatedWorkout;
+      return;
+    }
+    _updateCurrentWorkout(updatedWorkout);
   }
 
   void _updateCurrentWorkout(Workout updatedWorkout) {
