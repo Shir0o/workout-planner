@@ -8,8 +8,15 @@ import '../../domain/models/models.dart';
 
 enum LoggerViewMode { list, chips, focus }
 
+/// Undoes [change] on the server and returns the resulting plan (null = use
+/// `change.before`). Phase 2 wires this to `POST /v1/changes/:id/undo`.
+typedef RemoteUndo = Future<Plan?> Function(PlanChange change);
+
 class WorkoutViewModel extends ChangeNotifier {
   final LocalStorageService? storageService;
+
+  /// Server-side undo hook; when null, [undoChange] only restores locally.
+  RemoteUndo? remoteUndo;
 
   Plan? _currentPlan;
   int _selectedWorkoutIndex = 0;
@@ -49,8 +56,9 @@ class WorkoutViewModel extends ChangeNotifier {
   int _focusExerciseIndex = 0;
   int _focusSetIndex = 0;
 
-  // AI Change Card state for TodayView
-  bool _showAiChangeCard = false;
+  // Plan changes for the AI change card + Undo (docs/spec/MVP.md §3.5)
+  List<PlanChange> _planChanges = [];
+  PlanChange? _pendingRemoteChange; // held until the workout finishes (§5.5)
 
   // Short on time mode (Turn 4e)
   bool _isShortOnTimeMode = false;
@@ -84,7 +92,7 @@ class WorkoutViewModel extends ChangeNotifier {
   bool _showEarlyRestTip = false;
   String? _earlyRestTipMessage;
 
-  WorkoutViewModel({this.storageService}) {
+  WorkoutViewModel({this.storageService, this.remoteUndo}) {
     if (storageService != null) {
       _loadFromStorage();
     } else {
@@ -122,7 +130,6 @@ class WorkoutViewModel extends ChangeNotifier {
     List<CoachClient>? coachClients,
     HeldAiEdit? heldAiEdit,
     SubscriptionInfo? subscriptionInfo,
-    bool? showAiChangeCard,
   }) {
     _connectedAis = connectedAis ?? _connectedAis;
     _hasAccount = hasAccount ?? _hasAccount;
@@ -134,7 +141,6 @@ class WorkoutViewModel extends ChangeNotifier {
     _coachClients = coachClients ?? _coachClients;
     _heldAiEdit = heldAiEdit ?? _heldAiEdit;
     _subscriptionInfo = subscriptionInfo ?? _subscriptionInfo;
-    _showAiChangeCard = showAiChangeCard ?? _showAiChangeCard;
     notifyListeners();
   }
 
@@ -176,7 +182,19 @@ class WorkoutViewModel extends ChangeNotifier {
   int get restTargetSeconds => _restTargetSeconds;
   int get focusExerciseIndex => _focusExerciseIndex;
   int get focusSetIndex => _focusSetIndex;
-  bool get showAiChangeCard => _showAiChangeCard;
+  List<PlanChange> get planChanges => List.unmodifiable(_planChanges);
+  PlanChange? get pendingRemoteChange => _pendingRemoteChange;
+
+  /// Latest AI change that is neither undone nor dismissed; drives the card.
+  PlanChange? get latestAiChange {
+    for (final c in _planChanges.reversed) {
+      if (c.source == PlanChangeSource.ai && !c.undone && !c.dismissed) {
+        return c;
+      }
+    }
+    return null;
+  }
+
   bool get isShortOnTimeMode => _isShortOnTimeMode;
 
   // Turn 11 getters
@@ -480,6 +498,19 @@ class WorkoutViewModel extends ChangeNotifier {
 
     _sessionLogs = svc.getWorkoutSessionLogs();
 
+    // A change held for a workout that never finished applies on next launch.
+    _planChanges = svc.getPlanChanges();
+    _pendingRemoteChange = null;
+    final pendingId = svc.getPendingPlanChangeId();
+    if (pendingId != null) {
+      final pending = _findPlanChange(pendingId);
+      if (pending != null && !pending.undone) {
+        _currentPlan = pending.after;
+        svc.setActivePlan(pending.after);
+      }
+      svc.setPendingPlanChangeId(null);
+    }
+
     _connectedAis = svc.getConnectedAis() ?? [];
 
     _notificationPreferences = svc.getNotificationPreferences();
@@ -659,7 +690,8 @@ class WorkoutViewModel extends ChangeNotifier {
     _sessionDurationSeconds = 0;
     _mcpServerUrl = '';
     _mcpTokenMasked = '';
-    _showAiChangeCard = false;
+    _planChanges = [];
+    _pendingRemoteChange = null;
     notifyListeners();
   }
 
@@ -927,42 +959,118 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void dismissAiChangeCard() {
-    _showAiChangeCard = false;
+  // ==========================================
+  // Plan changes & Undo (docs/spec/MVP.md §3.5, §5.4)
+  // ==========================================
+
+  /// Entry point for sync: adopts `change.after` as the active plan and
+  /// records [change]. During a workout the plan swap is held until
+  /// [finishWorkout]. Re-delivering a known change id is a no-op.
+  void applyRemoteChange(PlanChange change) {
+    if (_planChanges.any((c) => c.id == change.id)) return;
+    _recordPlanChange(change);
+    if (_isWorkoutActive) {
+      _pendingRemoteChange = change;
+      storageService?.setPendingPlanChangeId(change.id);
+    } else {
+      _setActivePlan(change.after);
+    }
     notifyListeners();
   }
 
-  void undoAiChange() {
-    final workout = selectedWorkout;
-    if (workout == null) return;
-
-    final updatedExercises = workout.exercises.map((ex) {
-      if (ex.id == 'b-ohp' && ex.changedByAi) {
-        return Exercise(
-          id: 'b-ohp',
-          name: 'Overhead press',
-          role: ExerciseRole.str,
-          meta: '4×4 · 50 kg',
-          restTargetSeconds: 180,
-          changedByAi: false,
-          sets: List.generate(
-            4,
-            (i) => WorkoutSet(
-              id: 'b-ohp-$i',
-              setNumber: i + 1,
-              targetWeight: 50.0,
-              targetReps: 4,
-            ),
-          ),
-          lastSessionMeta: 'last: 47.5×4',
-        );
-      }
-      return ex;
-    }).toList();
-
-    _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
-    _showAiChangeCard = false;
+  /// Restores `before` and marks the change undone. If [remoteUndo] is set it
+  /// runs first and a plan it returns wins; if it throws nothing changes.
+  Future<void> undoChange(String changeId) async {
+    final change = _findPlanChange(changeId);
+    if (change == null || change.undone) return;
+    final remotePlan = await remoteUndo?.call(change);
+    if (_pendingRemoteChange?.id == changeId) {
+      // Never applied locally, so the active plan already matches `before`.
+      _clearPendingRemoteChange();
+    } else {
+      final restored = remotePlan ?? change.before;
+      _setActivePlan(
+        _isWorkoutActive ? _withSetProgress(restored, _currentPlan) : restored,
+      );
+    }
+    _replacePlanChange(change.copyWith(undone: true));
     notifyListeners();
+  }
+
+  void dismissChange(String changeId) {
+    final change = _findPlanChange(changeId);
+    if (change == null) return;
+    _replacePlanChange(change.copyWith(dismissed: true));
+    notifyListeners();
+  }
+
+  PlanChange? _findPlanChange(String id) {
+    for (final c in _planChanges) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  void _recordPlanChange(PlanChange change) {
+    _planChanges = [..._planChanges, change];
+    const max = LocalStorageService.maxPlanChanges;
+    if (_planChanges.length > max) {
+      _planChanges = _planChanges.sublist(_planChanges.length - max);
+    }
+    storageService?.setPlanChanges(_planChanges);
+  }
+
+  void _replacePlanChange(PlanChange change) {
+    _planChanges = _planChanges
+        .map((c) => c.id == change.id ? change : c)
+        .toList();
+    storageService?.setPlanChanges(_planChanges);
+  }
+
+  void _clearPendingRemoteChange() {
+    _pendingRemoteChange = null;
+    storageService?.setPendingPlanChangeId(null);
+  }
+
+  /// Replaces the whole active plan (remote change or undo) and persists it.
+  void _setActivePlan(Plan plan) {
+    _currentPlan = plan;
+    if (_selectedWorkoutIndex >= plan.workouts.length) {
+      _selectedWorkoutIndex = 0;
+    }
+    storageService?.setActivePlan(plan);
+  }
+
+  /// [plan] with set progress copied from [from] by set id, so replacing the
+  /// plan mid-workout keeps the sets already logged.
+  Plan _withSetProgress(Plan plan, Plan? from) {
+    if (from == null) return plan;
+    final progress = <String, WorkoutSet>{
+      for (final w in from.workouts)
+        for (final e in w.exercises)
+          for (final s in e.sets)
+            if (s.isCompleted) s.id: s,
+    };
+    if (progress.isEmpty) return plan;
+    return plan.copyWith(
+      workouts: plan.workouts.map((w) {
+        return w.copyWith(
+          exercises: w.exercises.map((e) {
+            return e.copyWith(
+              sets: e.sets.map((s) {
+                final p = progress[s.id];
+                if (p == null) return s;
+                return s.copyWith(
+                  isCompleted: true,
+                  actualWeight: p.actualWeight,
+                  actualReps: p.actualReps,
+                );
+              }).toList(),
+            );
+          }).toList(),
+        );
+      }).toList(),
+    );
   }
 
   void startWorkout() {
@@ -1024,6 +1132,13 @@ class WorkoutViewModel extends ChangeNotifier {
 
       _sessionLogs.add(sessionLog);
       storageService?.saveWorkoutSessionLog(sessionLog);
+    }
+
+    // A remote plan that arrived mid-workout applies now (§5.5)
+    final pending = _pendingRemoteChange;
+    if (pending != null) {
+      _clearPendingRemoteChange();
+      _setActivePlan(pending.after);
     }
 
     notifyListeners();
@@ -1450,6 +1565,15 @@ class WorkoutViewModel extends ChangeNotifier {
     final minutes = totalSeconds ~/ 60;
     final seconds = totalSeconds % 60;
     return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
+  }
+
+  /// "JUST NOW", "2 MIN AGO", "3 H AGO", "4 D AGO" (AI change card header).
+  String relativeTimeLabel(DateTime time, {DateTime? now}) {
+    final diff = (now ?? DateTime.now()).difference(time);
+    if (diff.inMinutes < 1) return 'JUST NOW';
+    if (diff.inHours < 1) return '${diff.inMinutes} MIN AGO';
+    if (diff.inDays < 1) return '${diff.inHours} H AGO';
+    return '${diff.inDays} D AGO';
   }
 
   String get restTimerDisplay {

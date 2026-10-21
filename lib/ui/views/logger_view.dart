@@ -417,6 +417,7 @@ class LoggerView extends StatelessWidget {
 
   // --- 1. LIST VIEW ---
   Widget _buildListView(BuildContext context, Workout workout) {
+    final aiChange = viewModel.latestAiChange;
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(20, 10, 20, 120),
       itemCount: workout.exercises.length,
@@ -491,7 +492,7 @@ class LoggerView extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      'CHANGED BY CLAUDE',
+                      'CHANGED BY ${(aiChange?.clientName ?? 'AI').toUpperCase()}',
                       style: AppTypography.mono(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w600,
@@ -499,18 +500,22 @@ class LoggerView extends StatelessWidget {
                         letterSpacing: 0.4,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    InkWell(
-                      onTap: () => viewModel.undoAiChange(),
-                      child: Text(
-                        'Undo',
-                        style: AppTypography.mono(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primaryLime,
-                        ).copyWith(decoration: TextDecoration.underline),
+                    // Undo only for a change already applied to this plan
+                    if (aiChange != null &&
+                        viewModel.pendingRemoteChange?.id != aiChange.id) ...[
+                      const SizedBox(width: 10),
+                      InkWell(
+                        onTap: () => viewModel.undoChange(aiChange.id),
+                        child: Text(
+                          'Undo',
+                          style: AppTypography.mono(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primaryLime,
+                          ).copyWith(decoration: TextDecoration.underline),
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ],

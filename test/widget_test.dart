@@ -46,7 +46,8 @@ WorkoutSessionLog _todayLog() {
   );
 }
 
-/// View model on Workout B whose Overhead press was changed by an AI.
+/// View model on Workout B whose Overhead press was changed by an AI
+/// two minutes ago (delivered through [WorkoutViewModel.applyRemoteChange]).
 WorkoutViewModel _viewModelWithAiChange() {
   final viewModel = WorkoutViewModel();
   final plan = SeedData.createGalpinFullBodyPlan();
@@ -60,9 +61,20 @@ WorkoutViewModel _viewModelWithAiChange() {
   );
   final workouts = List<Workout>.from(plan.workouts)
     ..[1] = workoutB.copyWith(exercises: exercises);
-  viewModel.completeOnboarding(chosenPlan: plan.copyWith(workouts: workouts));
+  viewModel.completeOnboarding(chosenPlan: plan);
   viewModel.selectWorkout(1);
-  viewModel.setStateForTest(showAiChangeCard: true);
+  viewModel.applyRemoteChange(
+    PlanChange(
+      id: 'change-1',
+      source: PlanChangeSource.ai,
+      clientName: 'Claude',
+      summary: 'Overhead press 4×4 → close-grip press 4×4. Same weight, 50 kg.',
+      before: plan,
+      after: plan.copyWith(workouts: workouts),
+      version: 2,
+      createdAt: DateTime.now().subtract(const Duration(minutes: 2)),
+    ),
+  );
   return viewModel;
 }
 
@@ -121,7 +133,7 @@ void main() {
       expect(viewModel.currentPlan, isNotNull);
       expect(viewModel.selectedWorkoutIndex, 0);
       expect(viewModel.selectedWorkout?.key, 'A');
-      expect(viewModel.showAiChangeCard, isFalse);
+      expect(viewModel.latestAiChange, isNull);
       expect(viewModel.sessionLogs, isEmpty);
       expect(viewModel.connectedAis, isEmpty);
       expect(viewModel.hasAccount, isFalse);
@@ -173,7 +185,7 @@ void main() {
       expect(viewModel.loggerViewMode, LoggerViewMode.focus);
     });
 
-    test('Undo AI change reverts Close-grip press to Overhead press', () {
+    test('Undo AI change reverts Close-grip press to Overhead press', () async {
       viewModel.dispose();
       viewModel = _viewModelWithAiChange();
       expect(
@@ -182,14 +194,14 @@ void main() {
         ),
         isTrue,
       );
-      viewModel.undoAiChange();
+      await viewModel.undoChange('change-1');
       expect(
         viewModel.selectedWorkout!.exercises.any(
           (e) => e.name == 'Overhead press',
         ),
         isTrue,
       );
-      expect(viewModel.showAiChangeCard, isFalse);
+      expect(viewModel.latestAiChange, isNull);
     });
 
     test('Completing sets updates progress and triggers rest timer', () {
@@ -322,10 +334,18 @@ void main() {
         expect(find.text('Trap-bar deadlift'), findsOneWidget);
         expect(find.text('Close-grip press'), findsOneWidget);
 
+        expect(
+          find.text(
+            'Overhead press 4×4 → close-grip press 4×4. Same weight, 50 kg.',
+          ),
+          findsOneWidget,
+        );
+
         // Tap Undo
-        await tester.tap(find.text('Undo'));
+        await tester.tap(find.byKey(const Key('ai-change-undo')));
         await tester.pump();
         expect(find.text('Overhead press'), findsOneWidget);
+        expect(find.byKey(const Key('ai-change-card')), findsNothing);
 
         viewModel.dispose();
       },

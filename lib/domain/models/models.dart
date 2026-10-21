@@ -358,6 +358,106 @@ class Plan {
   }
 }
 
+/// Who made a [PlanChange]: a connected AI (via MCP) or the app itself.
+/// Serialises as 'ai' / 'app' to match `plan_changes.source` on the server.
+enum PlanChangeSource { ai, app }
+
+extension PlanChangeSourceExtension on PlanChangeSource {
+  static PlanChangeSource fromString(String val) {
+    return PlanChangeSource.values.firstWhere(
+      (e) => e.name == val.toLowerCase(),
+      orElse: () => PlanChangeSource.app,
+    );
+  }
+}
+
+/// One whole-plan edit with enough state to undo it (docs/spec/MVP.md §3.5).
+/// Phase 2 builds these from `GET /v1/changes`; [dismissed] is local only.
+class PlanChange {
+  final String id;
+  final PlanChangeSource source;
+  final String clientName; // e.g. "Claude"
+  final String summary; // human summary shown on the AI change card
+  final Plan before;
+  final Plan after;
+  final int? version; // server plan version this change produced
+  final DateTime createdAt;
+  final bool undone;
+  final bool dismissed;
+
+  const PlanChange({
+    required this.id,
+    required this.source,
+    required this.clientName,
+    required this.summary,
+    required this.before,
+    required this.after,
+    this.version,
+    required this.createdAt,
+    this.undone = false,
+    this.dismissed = false,
+  });
+
+  PlanChange copyWith({
+    String? id,
+    PlanChangeSource? source,
+    String? clientName,
+    String? summary,
+    Plan? before,
+    Plan? after,
+    int? version,
+    DateTime? createdAt,
+    bool? undone,
+    bool? dismissed,
+  }) {
+    return PlanChange(
+      id: id ?? this.id,
+      source: source ?? this.source,
+      clientName: clientName ?? this.clientName,
+      summary: summary ?? this.summary,
+      before: before ?? this.before,
+      after: after ?? this.after,
+      version: version ?? this.version,
+      createdAt: createdAt ?? this.createdAt,
+      undone: undone ?? this.undone,
+      dismissed: dismissed ?? this.dismissed,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'source': source.name,
+      'clientName': clientName,
+      'summary': summary,
+      'before': before.toJson(),
+      'after': after.toJson(),
+      'version': version,
+      'createdAt': createdAt.toIso8601String(),
+      'undone': undone,
+      'dismissed': dismissed,
+    };
+  }
+
+  factory PlanChange.fromJson(Map<String, dynamic> json) {
+    return PlanChange(
+      id: json['id'] as String,
+      source: PlanChangeSourceExtension.fromString(
+        json['source'] as String? ?? 'app',
+      ),
+      clientName: json['clientName'] as String? ?? '',
+      summary: json['summary'] as String? ?? '',
+      before: Plan.fromJson(json['before'] as Map<String, dynamic>),
+      after: Plan.fromJson(json['after'] as Map<String, dynamic>),
+      version: json['version'] as int?,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+      // The server reports `undoneAt` rather than a bool.
+      undone: json['undone'] as bool? ?? json['undoneAt'] != null,
+      dismissed: json['dismissed'] as bool? ?? false,
+    );
+  }
+}
+
 class CompletedSetLog {
   final String setId;
   final String exerciseId;

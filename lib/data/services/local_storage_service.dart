@@ -118,6 +118,48 @@ class LocalStorageService {
     return _prefs.setStringList(keySessionLogs, rawList);
   }
 
+  static const String keyPlanChanges = 'plan_changes';
+  static const String keyPendingPlanChangeId = 'pending_plan_change_id';
+
+  /// How many recent [PlanChange]s are kept (oldest are dropped first).
+  static const int maxPlanChanges = 20;
+
+  // Recent plan changes (AI change card + Undo), oldest first
+  List<PlanChange> getPlanChanges() {
+    final rawList = _prefs.getStringList(keyPlanChanges);
+    if (rawList == null) return [];
+    final changes = <PlanChange>[];
+    for (final raw in rawList) {
+      try {
+        final jsonMap = jsonDecode(raw) as Map<String, dynamic>;
+        changes.add(PlanChange.fromJson(jsonMap));
+      } catch (_) {
+        // Skip malformed
+      }
+    }
+    return changes;
+  }
+
+  Future<bool> setPlanChanges(List<PlanChange> changes) async {
+    final kept = changes.length > maxPlanChanges
+        ? changes.sublist(changes.length - maxPlanChanges)
+        : changes;
+    final rawList = kept.map((c) => jsonEncode(c.toJson())).toList();
+    return _prefs.setStringList(keyPlanChanges, rawList);
+  }
+
+  // Id of a remote change held until the active workout finishes (§5.5)
+  String? getPendingPlanChangeId() {
+    return _prefs.getString(keyPendingPlanChangeId);
+  }
+
+  Future<bool> setPendingPlanChangeId(String? id) async {
+    if (id == null) {
+      return _prefs.remove(keyPendingPlanChangeId);
+    }
+    return _prefs.setString(keyPendingPlanChangeId, id);
+  }
+
   static const String keyConnectedAis = 'connected_ais';
   static const String keyUserEmail = 'user_email';
   static const String keyHasAccount = 'has_account';

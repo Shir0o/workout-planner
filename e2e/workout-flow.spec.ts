@@ -30,7 +30,7 @@ test.describe('Mobile E2E: Workout Planner Suite', () => {
   });
 
   test('No AI change card without a connected AI', async ({ page }) => {
-    await expect(page.getByText('CLAUDE CHANGED THIS · 2 MIN AGO')).not.toBeVisible();
+    await expect(page.getByText(/CHANGED THIS/)).not.toBeVisible();
     await expect(page.getByText('Undo', { exact: true })).not.toBeVisible();
   });
 
