@@ -378,7 +378,7 @@ class PlanChange {
   final PlanChangeSource source;
   final String clientName; // e.g. "Claude"
   final String summary; // human summary shown on the AI change card
-  final Plan before;
+  final Plan? before; // null when the change created the first plan (no undo)
   final Plan after;
   final int? version; // server plan version this change produced
   final DateTime createdAt;
@@ -430,7 +430,7 @@ class PlanChange {
       'source': source.name,
       'clientName': clientName,
       'summary': summary,
-      'before': before.toJson(),
+      'before': before?.toJson(),
       'after': after.toJson(),
       'version': version,
       'createdAt': createdAt.toIso8601String(),
@@ -447,7 +447,9 @@ class PlanChange {
       ),
       clientName: json['clientName'] as String? ?? '',
       summary: json['summary'] as String? ?? '',
-      before: Plan.fromJson(json['before'] as Map<String, dynamic>),
+      before: json['before'] == null
+          ? null
+          : Plan.fromJson(json['before'] as Map<String, dynamic>),
       after: Plan.fromJson(json['after'] as Map<String, dynamic>),
       version: json['version'] as int?,
       createdAt: DateTime.parse(json['createdAt'] as String),

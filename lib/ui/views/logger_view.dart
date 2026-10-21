@@ -502,6 +502,7 @@ class LoggerView extends StatelessWidget {
                     ),
                     // Undo only for a change already applied to this plan
                     if (aiChange != null &&
+                        aiChange.before != null &&
                         viewModel.pendingRemoteChange?.id != aiChange.id) ...[
                       const SizedBox(width: 10),
                       InkWell(

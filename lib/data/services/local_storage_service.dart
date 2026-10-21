@@ -205,6 +205,53 @@ class LocalStorageService {
     return _prefs.setStringList(keyConnectedAis, rawList);
   }
 
+  static const String keyUserId = 'sync_user_id';
+  static const String keyPlanVersion = 'sync_plan_version';
+  static const String keyOutbox = 'sync_outbox';
+
+  // Sync state (docs/spec/MVP.md §5.2); the device secret is in secure storage
+  String? getUserId() {
+    return _prefs.getString(keyUserId);
+  }
+
+  Future<bool> setUserId(String? userId) async {
+    if (userId == null) {
+      return _prefs.remove(keyUserId);
+    }
+    return _prefs.setString(keyUserId, userId);
+  }
+
+  /// Server plan version the local plan is based on; 0 before the first sync.
+  int getPlanVersion() {
+    return _prefs.getInt(keyPlanVersion) ?? 0;
+  }
+
+  Future<bool> setPlanVersion(int version) async {
+    return _prefs.setInt(keyPlanVersion, version);
+  }
+
+  /// Pending sync operations, oldest first.
+  List<Map<String, dynamic>> getOutbox() {
+    final rawList = _prefs.getStringList(keyOutbox);
+    if (rawList == null) return [];
+    final ops = <Map<String, dynamic>>[];
+    for (final raw in rawList) {
+      try {
+        ops.add(jsonDecode(raw) as Map<String, dynamic>);
+      } catch (_) {
+        // Skip malformed
+      }
+    }
+    return ops;
+  }
+
+  Future<bool> setOutbox(List<Map<String, dynamic>> ops) async {
+    if (ops.isEmpty) {
+      return _prefs.remove(keyOutbox);
+    }
+    return _prefs.setStringList(keyOutbox, ops.map(jsonEncode).toList());
+  }
+
   static const String keyNotificationPrefs = 'notification_preferences';
   static const String keyDismissedTips = 'dismissed_tips';
 

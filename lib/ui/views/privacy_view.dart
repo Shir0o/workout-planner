@@ -45,13 +45,19 @@ class PrivacyView extends StatelessWidget {
             ),
             TextButton(
               key: const Key('revoke-all-confirm-btn'),
-              onPressed: () {
-                viewModel.revokeAllAis();
+              onPressed: () async {
                 Navigator.of(dialogContext).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('All AI access revoked'),
-                    duration: Duration(seconds: 2),
+                final messenger = ScaffoldMessenger.of(context);
+                String text = 'All AI access revoked';
+                try {
+                  await viewModel.revokeAllAis();
+                } catch (e) {
+                  text = "Couldn't revoke: $e";
+                }
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(text),
+                    duration: const Duration(seconds: 2),
                   ),
                 );
               },

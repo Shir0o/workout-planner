@@ -5,11 +5,12 @@ import 'package:flutter/foundation.dart';
 import '../../data/services/local_storage_service.dart';
 import '../../domain/data/seed_data.dart';
 import '../../domain/models/models.dart';
+import 'sync_delegate.dart';
 
 enum LoggerViewMode { list, chips, focus }
 
 /// Undoes [change] on the server and returns the resulting plan (null = use
-/// `change.before`). Phase 2 wires this to `POST /v1/changes/:id/undo`.
+/// `change.before`). `SyncService` wires this to `POST /v1/changes/:id/undo`.
 typedef RemoteUndo = Future<Plan?> Function(PlanChange change);
 
 class WorkoutViewModel extends ChangeNotifier {
@@ -17,6 +18,9 @@ class WorkoutViewModel extends ChangeNotifier {
 
   /// Server-side undo hook; when null, [undoChange] only restores locally.
   RemoteUndo? remoteUndo;
+
+  /// Backend sync and account calls; null when running without a server.
+  SyncDelegate? syncDelegate;
 
   Plan? _currentPlan;
   int _selectedWorkoutIndex = 0;
@@ -59,6 +63,10 @@ class WorkoutViewModel extends ChangeNotifier {
   // Plan changes for the AI change card + Undo (docs/spec/MVP.md §3.5)
   List<PlanChange> _planChanges = [];
   PlanChange? _pendingRemoteChange; // held until the workout finishes (§5.5)
+  Plan? _heldServerPlan; // server plan (not an AI change) held the same way
+
+  // One-shot note for a SnackBar, e.g. "Plan updated from server"
+  String? _pendingMessage;
 
   // Short on time mode (Turn 4e)
   bool _isShortOnTimeMode = false;
@@ -92,7 +100,7 @@ class WorkoutViewModel extends ChangeNotifier {
   bool _showEarlyRestTip = false;
   String? _earlyRestTipMessage;
 
-  WorkoutViewModel({this.storageService, this.remoteUndo}) {
+  WorkoutViewModel({this.storageService, this.remoteUndo, this.syncDelegate}) {
     if (storageService != null) {
       _loadFromStorage();
     } else {
@@ -184,6 +192,29 @@ class WorkoutViewModel extends ChangeNotifier {
   int get focusSetIndex => _focusSetIndex;
   List<PlanChange> get planChanges => List.unmodifiable(_planChanges);
   PlanChange? get pendingRemoteChange => _pendingRemoteChange;
+
+  /// True while a server plan waits for the active workout to finish.
+  bool get isHoldingRemotePlan =>
+      _pendingRemoteChange != null || _heldServerPlan != null;
+
+  /// The plan this device will show once nothing is held: what sync compares
+  /// against the server copy.
+  Plan? get planForSync =>
+      _heldServerPlan ?? _pendingRemoteChange?.after ?? _currentPlan;
+
+  bool get isServerConfigured => syncDelegate?.isConfigured ?? false;
+
+  void showMessage(String message) {
+    _pendingMessage = message;
+    notifyListeners();
+  }
+
+  /// Returns and clears the pending message (without notifying).
+  String? takeMessage() {
+    final message = _pendingMessage;
+    _pendingMessage = null;
+    return message;
+  }
 
   /// Latest AI change that is neither undone nor dismissed; drives the card.
   PlanChange? get latestAiChange {
@@ -422,6 +453,7 @@ class WorkoutViewModel extends ChangeNotifier {
       );
     } else {
       _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+      _planEdited();
     }
     notifyListeners();
   }
@@ -458,6 +490,7 @@ class WorkoutViewModel extends ChangeNotifier {
       );
     } else {
       _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+      _planEdited();
     }
     notifyListeners();
   }
@@ -617,50 +650,142 @@ class WorkoutViewModel extends ChangeNotifier {
 
   void setCoachingTipsEnabled(bool enabled) => setCoachingTips(enabled);
 
-  // Connect AI methods
-  void toggleAiPermission({required String aiId, required bool isRead}) {
-    _connectedAis = _connectedAis.map((ai) {
-      if (ai.id == aiId) {
-        if (isRead) {
-          return ai.copyWith(canRead: !ai.canRead);
-        } else {
-          return ai.copyWith(canWrite: !ai.canWrite);
-        }
+  // Connect AI methods (docs/spec/MVP.md §5.3)
+
+  /// Registers the device if needed and creates an MCP URL for [clientName].
+  /// The URL is kept in memory only, so it is shown once. Throws on failure.
+  Future<void> connectAi({
+    required String clientName,
+    required bool canWrite,
+  }) async {
+    final delegate = syncDelegate;
+    if (delegate == null || !delegate.isConfigured) {
+      throw StateError('Server not configured');
+    }
+    try {
+      final connection = await delegate.connectAi(
+        clientName: clientName,
+        canWrite: canWrite,
+      );
+      _mcpServerUrl = connection.mcpUrl;
+      _mcpTokenMasked = _maskMcpUrl(connection.mcpUrl);
+      _connectedAis = [
+        ..._connectedAis.where((ai) => ai.id != connection.ai.id),
+        connection.ai,
+      ];
+      await storageService?.setConnectedAis(_connectedAis);
+    } finally {
+      if (delegate.isRegistered && !_hasAccount) {
+        _hasAccount = true;
+        await storageService?.setHasAccount(true);
       }
-      return ai;
-    }).toList();
+      notifyListeners();
+    }
+  }
+
+  /// ".../mcp/wp_••••••••3a9c": safe to show after the one-time reveal.
+  static String _maskMcpUrl(String url) {
+    final slash = url.lastIndexOf('/');
+    final token = url.substring(slash + 1);
+    final prefix = url.substring(0, slash + 1);
+    if (token.length <= 7) return '$prefix••••••••';
+    return '$prefix${token.substring(0, 3)}••••••••${token.substring(token.length - 4)}';
+  }
+
+  /// Hides the one-time MCP URL (the masked form stays visible).
+  void clearNewMcpUrl({bool notify = true}) {
+    if (_mcpServerUrl.isEmpty) return;
+    _mcpServerUrl = '';
+    if (notify) notifyListeners();
+  }
+
+  /// Reloads the AI list from the server; keeps the cached list on failure.
+  Future<void> refreshConnectedAis() async {
+    final delegate = syncDelegate;
+    if (delegate == null || !_hasAccount || !delegate.isRegistered) return;
+    try {
+      _connectedAis = await delegate.listAis();
+      await storageService?.setConnectedAis(_connectedAis);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('refreshConnectedAis: $e');
+    }
+  }
+
+  /// Read access is part of every token, so only write toggles. Throws if
+  /// the server rejects the change.
+  Future<void> toggleAiPermission({
+    required String aiId,
+    required bool isRead,
+  }) async {
+    if (isRead) return;
+    final index = _connectedAis.indexWhere((ai) => ai.id == aiId);
+    if (index == -1) return;
+    final ai = _connectedAis[index];
+    var updated = ai.copyWith(canWrite: !ai.canWrite);
+    final delegate = syncDelegate;
+    if (delegate != null && delegate.isRegistered) {
+      final remote = await delegate.setAiWriteAccess(aiId, updated.canWrite);
+      updated = remote.copyWith(lastUsed: ai.lastUsed);
+    }
+    _connectedAis = _connectedAis
+        .map((a) => a.id == aiId ? updated : a)
+        .toList();
+    await storageService?.setConnectedAis(_connectedAis);
     notifyListeners();
   }
 
-  void revokeAi(String aiId) {
+  Future<void> revokeAi(String aiId) async {
+    final delegate = syncDelegate;
+    if (delegate != null && delegate.isRegistered) {
+      await delegate.revokeAi(aiId);
+    }
     _connectedAis = _connectedAis.where((ai) => ai.id != aiId).toList();
-    storageService?.setConnectedAis(_connectedAis);
+    await storageService?.setConnectedAis(_connectedAis);
     notifyListeners();
   }
 
-  void revokeAllAis() {
+  Future<void> revokeAllAis() async {
+    final delegate = syncDelegate;
+    if (delegate != null && delegate.isRegistered) {
+      await delegate.revokeAllAis();
+    }
     _connectedAis = [];
-    storageService?.setConnectedAis(_connectedAis);
+    _mcpServerUrl = '';
+    _mcpTokenMasked = '';
+    await storageService?.setConnectedAis(_connectedAis);
     notifyListeners();
   }
 
-  /// Turn 12c option 1 (default): "Keep data on phone"
-  /// Erases remote account, server records, and unlinks MCP tokens/connected AIs,
-  /// but keeps all local offline history, plans, and preferences intact.
-  Future<void> deleteRemoteAccountOnly() async {
+  /// The server account is gone (deleted, or the server no longer knows this
+  /// device): back to no account, local plan and logs untouched.
+  Future<void> accountRemoved() async {
     _connectedAis = [];
     _hasAccount = false;
     _userEmail = '';
+    _mcpServerUrl = '';
+    _mcpTokenMasked = '';
     await storageService?.setConnectedAis([]);
     await storageService?.setHasAccount(false);
     await storageService?.setUserEmail(null);
     notifyListeners();
   }
 
+  /// Turn 12c option 1 (default): "Keep data on phone"
+  /// Erases remote account, server records, and unlinks MCP tokens/connected AIs,
+  /// but keeps all local offline history, plans, and preferences intact.
+  /// Offline, the server delete is queued (§5.6).
+  Future<void> deleteRemoteAccountOnly() async {
+    await syncDelegate?.deleteAccount();
+    await accountRemoved();
+  }
+
   /// Turn 12c option 2: "Erase everything"
   /// Erases remote server data and wipes all local storage, resetting app to fresh state.
   Future<void> wipeAllData() async {
     await storageService?.wipeData();
+    // After the wipe, so a delete queued while offline is kept.
+    await syncDelegate?.deleteAccount();
     _connectedAis = [];
     _hasAccount = false;
     _userEmail = '';
@@ -692,6 +817,7 @@ class WorkoutViewModel extends ChangeNotifier {
     _mcpTokenMasked = '';
     _planChanges = [];
     _pendingRemoteChange = null;
+    _heldServerPlan = null;
     notifyListeners();
   }
 
@@ -913,10 +1039,6 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> connectAi() async {
-    // Phase 2: register device + create token (docs/spec/MVP.md §5)
-  }
-
   // Calendar methods
   void selectCalendarDate(DateTime date) {
     _selectedCalendarDate = date;
@@ -956,6 +1078,7 @@ class WorkoutViewModel extends ChangeNotifier {
     final updatedLog = updatedSession.applyTo(_sessionLogs[index]);
     _sessionLogs = List.from(_sessionLogs)..[index] = updatedLog;
     storageService?.updateWorkoutSessionLog(updatedLog);
+    syncDelegate?.sessionSaved(updatedLog);
     notifyListeners();
   }
 
@@ -971,6 +1094,7 @@ class WorkoutViewModel extends ChangeNotifier {
     _recordPlanChange(change);
     if (_isWorkoutActive) {
       _pendingRemoteChange = change;
+      _heldServerPlan = null;
       storageService?.setPendingPlanChangeId(change.id);
     } else {
       _setActivePlan(change.after);
@@ -978,23 +1102,43 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Replaces the plan with the server copy (sync conflict, or a server-side
+  /// change that is not an AI edit). Held until the workout finishes.
+  void adoptServerPlan(Plan plan) {
+    if (_isWorkoutActive) {
+      _heldServerPlan = plan;
+    } else {
+      _setActivePlan(plan);
+    }
+    notifyListeners();
+  }
+
   /// Restores `before` and marks the change undone. If [remoteUndo] is set it
-  /// runs first and a plan it returns wins; if it throws nothing changes.
-  Future<void> undoChange(String changeId) async {
+  /// runs first and a plan it returns wins; if it throws nothing changes and
+  /// this returns false (the hook reports the error to the user).
+  Future<bool> undoChange(String changeId) async {
     final change = _findPlanChange(changeId);
-    if (change == null || change.undone) return;
-    final remotePlan = await remoteUndo?.call(change);
+    // A change that created the first plan has nothing to restore.
+    if (change == null || change.undone || change.before == null) return false;
+    final Plan? remotePlan;
+    try {
+      remotePlan = await remoteUndo?.call(change);
+    } catch (e) {
+      debugPrint('undoChange: $e');
+      return false;
+    }
     if (_pendingRemoteChange?.id == changeId) {
       // Never applied locally, so the active plan already matches `before`.
       _clearPendingRemoteChange();
     } else {
-      final restored = remotePlan ?? change.before;
+      final restored = remotePlan ?? change.before!;
       _setActivePlan(
         _isWorkoutActive ? _withSetProgress(restored, _currentPlan) : restored,
       );
     }
     _replacePlanChange(change.copyWith(undone: true));
     notifyListeners();
+    return true;
   }
 
   void dismissChange(String changeId) {
@@ -1132,6 +1276,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
       _sessionLogs.add(sessionLog);
       storageService?.saveWorkoutSessionLog(sessionLog);
+      syncDelegate?.sessionSaved(sessionLog);
     }
 
     // A remote plan that arrived mid-workout applies now (§5.5)
@@ -1139,6 +1284,11 @@ class WorkoutViewModel extends ChangeNotifier {
     if (pending != null) {
       _clearPendingRemoteChange();
       _setActivePlan(pending.after);
+    }
+    final held = _heldServerPlan;
+    if (held != null) {
+      _heldServerPlan = null;
+      _setActivePlan(held);
     }
 
     notifyListeners();
@@ -1289,6 +1439,11 @@ class WorkoutViewModel extends ChangeNotifier {
     }
   }
 
+  /// A local edit to the plan template (not set progress): push it.
+  void _planEdited() {
+    syncDelegate?.planEdited();
+  }
+
   void _updateCurrentWorkout(Workout updatedWorkout) {
     if (_currentPlan == null) return;
 
@@ -1309,6 +1464,7 @@ class WorkoutViewModel extends ChangeNotifier {
       _currentPlan = chosenPlan;
       _selectedWorkoutIndex = 0;
       storageService?.setActivePlan(chosenPlan);
+      _planEdited();
     }
     storageService?.setOnboardingComplete(true);
     notifyListeners();
@@ -1339,6 +1495,7 @@ class WorkoutViewModel extends ChangeNotifier {
     }).toList();
     _currentPlan = _currentPlan!.copyWith(workouts: updatedWorkouts);
     storageService?.setActivePlan(_currentPlan!);
+    _planEdited();
     notifyListeners();
   }
 
@@ -1357,6 +1514,7 @@ class WorkoutViewModel extends ChangeNotifier {
     exercises.insert(newIndex, item);
 
     _updateCurrentWorkout(workout.copyWith(exercises: exercises));
+    _planEdited();
     notifyListeners();
   }
 
@@ -1370,6 +1528,7 @@ class WorkoutViewModel extends ChangeNotifier {
         .where((e) => e.id != exerciseId)
         .toList();
     _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+    _planEdited();
     notifyListeners();
   }
 
@@ -1386,6 +1545,7 @@ class WorkoutViewModel extends ChangeNotifier {
       updatedExercises.add(exercise);
     }
     _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+    _planEdited();
     notifyListeners();
   }
 
@@ -1432,6 +1592,7 @@ class WorkoutViewModel extends ChangeNotifier {
     final updatedExercises = List<Exercise>.from(workout.exercises)
       ..add(newExercise);
     _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
+    _planEdited();
     notifyListeners();
   }
 
@@ -1453,6 +1614,7 @@ class WorkoutViewModel extends ChangeNotifier {
       ..add(newWorkout);
     _currentPlan = _currentPlan!.copyWith(workouts: updatedWorkouts);
     storageService?.setActivePlan(_currentPlan!);
+    _planEdited();
     notifyListeners();
   }
 

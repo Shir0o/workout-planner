@@ -92,7 +92,7 @@ Unknown ids → tool result with `isError:true` and a message listing valid ids.
 
 1. Deps: `http`, `flutter_secure_storage`. Base URL from `--dart-define=API_BASE_URL`, single constant in `lib/config/`. Empty → Connect AI shows "Server not configured".
 2. `lib/data/services/api_client.dart` (typed calls for §4.3) and `sync_service.dart`. Device secret in secure storage; `userId`, `planVersion`, outbox in `LocalStorageService`.
-3. **Connect AI:** register if needed → `POST /v1/tokens` with chosen name + scopes → show `mcpUrl` with copy button (shown once; afterwards masked). Per-AI read/write toggles → `PATCH`; revoke → `DELETE`; list from `GET /v1/tokens`.
+3. **Connect AI:** register if needed → `POST /v1/tokens` with chosen name + scopes → show `mcpUrl` with copy button (shown once; afterwards masked). Per-AI write toggle → `PATCH` (read is part of every token, so it shows as always on; revoke removes it); revoke → `DELETE`; list from `GET /v1/tokens` (revoked tokens hidden).
 4. **Sync:** only once registered. Local plan edits → `PUT /v1/plan` (409 → adopt server plan, show a small "Plan updated from server" note). Finished sessions → `POST /v1/sessions`. Failed calls go to a persisted outbox, retried on next sync. Pull (`GET /v1/changes`) on app start, on resume, every 60 s while foregrounded, and after each push. New AI changes become `PlanChange`s → AI change card; Undo → `POST /v1/changes/:id/undo`.
 5. **Active workout:** a remote plan arriving mid-workout is held and applied when the workout finishes (card says so).
 6. **Delete account:** "keep data on phone" → `DELETE /v1/account`, clear device secret/userId/tokens, keep local data. "Erase everything" → same plus wipe local storage. Offline → queue in outbox (ARCHIVE turn 12).

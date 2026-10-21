@@ -26,6 +26,22 @@ class TodayView extends StatelessWidget {
     this.businessFeatures = kBusinessFeatures,
   });
 
+  /// Sync notes such as "Plan updated from server" as a SnackBar.
+  void _showPendingMessage(BuildContext context) {
+    final message = viewModel.takeMessage();
+    if (message == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          key: const Key('sync-message-snackbar'),
+          content: Text(message),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -34,6 +50,7 @@ class TodayView extends StatelessWidget {
         final workout = viewModel.selectedWorkout;
         final plan = viewModel.currentPlan;
         final aiChange = viewModel.latestAiChange;
+        _showPendingMessage(context);
 
         if (workout == null || plan == null) {
           return _buildEmptyState(context);
@@ -703,24 +720,27 @@ class TodayView extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                    InkWell(
-                                      key: const Key('ai-change-undo'),
-                                      onTap: () =>
-                                          viewModel.undoChange(aiChange.id),
-                                      child: Text(
-                                        'Undo',
-                                        style:
-                                            AppTypography.mono(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.primaryLime,
-                                            ).copyWith(
-                                              decoration:
-                                                  TextDecoration.underline,
-                                            ),
+                                    // No earlier plan to restore for a first plan
+                                    if (aiChange.before != null) ...[
+                                      InkWell(
+                                        key: const Key('ai-change-undo'),
+                                        onTap: () =>
+                                            viewModel.undoChange(aiChange.id),
+                                        child: Text(
+                                          'Undo',
+                                          style:
+                                              AppTypography.mono(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.primaryLime,
+                                              ).copyWith(
+                                                decoration:
+                                                    TextDecoration.underline,
+                                              ),
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 12),
+                                      const SizedBox(width: 12),
+                                    ],
                                     InkWell(
                                       key: const Key('ai-change-dismiss'),
                                       onTap: () =>

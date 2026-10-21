@@ -469,13 +469,12 @@ void main() {
     );
 
     testWidgets(
-      'ConnectAiView: displays MCP URL, token, connected AIs and toggle permissions',
+      'ConnectAiView: lists connected AIs with write toggle and revoke',
       (tester) async {
         final viewModel = WorkoutViewModel();
         viewModel.setStateForTest(
           hasAccount: true,
-          mcpServerUrl: 'mcp.workoutplanner.app/u/k7f2',
-          mcpTokenMasked: 'wp_••••••••••••3a9c',
+          mcpTokenMasked: 'https://api.test/mcp/wp_••••••••3a9c',
           connectedAis: SeedData.createSeedConnectedAis(),
         );
 
@@ -485,16 +484,22 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('CONNECT AI'), findsOneWidget);
-        expect(find.text('mcp.workoutplanner.app/u/k7f2'), findsOneWidget);
-        expect(find.text('wp_••••••••••••3a9c'), findsOneWidget);
+        expect(find.byKey(const Key('copy-server-url-btn')), findsNothing);
+        expect(
+          find.text('https://api.test/mcp/wp_••••••••3a9c'),
+          findsOneWidget,
+        );
         expect(find.text('Claude'), findsOneWidget);
         expect(find.text('ChatGPT'), findsOneWidget);
 
-        // Toggle read permission for Claude
-        final initialRead = viewModel.connectedAis.first.canRead;
+        // Read is always on; only write toggles
+        final claude = viewModel.connectedAis.first;
         await tester.tap(find.byKey(const Key('ai-claude-read-toggle')));
         await tester.pump();
-        expect(viewModel.connectedAis.first.canRead, !initialRead);
+        expect(viewModel.connectedAis.first.canRead, isTrue);
+        await tester.tap(find.byKey(const Key('ai-claude-write-toggle')));
+        await tester.pump();
+        expect(viewModel.connectedAis.first.canWrite, !claude.canWrite);
 
         // Revoke ChatGPT
         expect(viewModel.connectedAis.length, 2);
@@ -512,7 +517,7 @@ void main() {
     );
 
     testWidgets(
-      'ConnectAiView: no account shows Connect button and empty list',
+      'ConnectAiView: without a server shows "Server not configured"',
       (tester) async {
         final viewModel = WorkoutViewModel();
 
@@ -521,7 +526,12 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('connect-ai-connect-btn')), findsOneWidget);
+        expect(
+          find.byKey(const Key('connect-ai-server-not-configured')),
+          findsOneWidget,
+        );
+        expect(find.text('Server not configured'), findsOneWidget);
+        expect(find.byKey(const Key('connect-ai-connect-btn')), findsNothing);
         expect(find.byKey(const Key('copy-server-url-btn')), findsNothing);
         expect(find.byKey(const Key('connect-ai-empty-state')), findsOneWidget);
         expect(find.text('CONNECTED · 0'), findsOneWidget);

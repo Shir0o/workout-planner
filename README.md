@@ -37,3 +37,12 @@ dart format --output=none --set-exit-if-changed .
 # Unit and widget tests
 flutter test --coverage
 ```
+
+### Run against a local backend
+The app syncs with the Cloudflare Worker in `backend/` when built with `API_BASE_URL`; without it, Connect AI shows "Server not configured" and everything stays on the device.
+```bash
+cd backend && npm ci && npx wrangler d1 migrations apply workout-planner-db --local && npx wrangler dev
+# in another terminal, from the repo root
+flutter run --dart-define=API_BASE_URL=http://localhost:8787
+```
+On the Android emulator use `http://10.0.2.2:8787` (debug builds allow plain http). Connect AI then hands out an MCP URL (`http://localhost:8787/mcp/wp_…`) you can paste into an MCP client.

@@ -163,7 +163,7 @@ void main() {
       viewModel.remoteUndo = (_) async => throw StateError('409');
       viewModel.applyRemoteChange(_aiChange(basePlan));
 
-      await expectLater(viewModel.undoChange('chg-1'), throwsStateError);
+      expect(await viewModel.undoChange('chg-1'), isFalse);
       expect(_firstExerciseName(viewModel), 'Front squat');
       expect(viewModel.latestAiChange?.id, 'chg-1');
     });
@@ -300,6 +300,43 @@ void main() {
       viewModel.finishWorkout();
       await tester.pump();
       expect(find.text('Applies after this workout.'), findsNothing);
+    });
+
+    testWidgets('hides Undo when the change created the first plan', (
+      tester,
+    ) async {
+      final change = _aiChange(basePlan);
+      viewModel.applyRemoteChange(
+        PlanChange(
+          id: change.id,
+          source: change.source,
+          clientName: change.clientName,
+          summary: 'Created Upper/Lower 4×',
+          before: null,
+          after: change.after,
+          createdAt: change.createdAt,
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(home: TodayView(viewModel: viewModel)),
+      );
+      await tester.pump();
+
+      expect(find.byKey(const Key('ai-change-card')), findsOneWidget);
+      expect(find.byKey(const Key('ai-change-undo')), findsNothing);
+      expect(find.byKey(const Key('ai-change-dismiss')), findsOneWidget);
+    });
+
+    testWidgets('sync messages show as a SnackBar once', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(home: TodayView(viewModel: viewModel)),
+      );
+      viewModel.showMessage('Plan updated from server');
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Plan updated from server'), findsOneWidget);
+      expect(viewModel.takeMessage(), isNull);
     });
   });
 }
