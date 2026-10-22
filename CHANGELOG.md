@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2](https://github.com/Shir0o/workout-planner/compare/v1.0.1...v1.0.2) (2026-10-22)
+
+
+### Bug Fixes
+
+* **ci:** handle unset API_BASE_URL gracefully in release builds ([#50](https://github.com/Shir0o/workout-planner/issues/50)) ([dd8f308](https://github.com/Shir0o/workout-planner/commit/dd8f308304e93694eee55dd447fd81b64b0d314f))
+
 ## [1.0.1](https://github.com/Shir0o/workout-planner/compare/v1.0.0...v1.0.1) (2026-10-21)
 
 
