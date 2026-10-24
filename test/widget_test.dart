@@ -859,6 +859,9 @@ void main() {
         );
 
         // Tap submit
+        await tester.ensureVisible(
+          find.byKey(const Key('add-exercise-submit-btn')),
+        );
         await tester.tap(find.byKey(const Key('add-exercise-submit-btn')));
         await tester.pumpAndSettle();
 

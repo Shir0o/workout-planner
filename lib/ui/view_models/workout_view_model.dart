@@ -30,6 +30,7 @@ class WorkoutViewModel extends ChangeNotifier {
   WeightUnit _preferredUnit = WeightUnit.kg;
   bool _isOnboardingComplete = false;
   List<Plan> _otherPlans = [];
+  int _planSequence = 0;
 
   // Preferences (Turn 6a)
   String _progressionReminder = 'every 2 wks';
@@ -553,6 +554,8 @@ class WorkoutViewModel extends ChangeNotifier {
       _currentPlan = SeedData.createGalpinFullBodyPlan();
       svc.setActivePlan(_currentPlan!);
     }
+
+    _otherPlans = svc.getOtherPlans();
 
     _sessionLogs = svc.getWorkoutSessionLogs();
 
@@ -1728,6 +1731,69 @@ class WorkoutViewModel extends ChangeNotifier {
     completeOnboarding(chosenPlan: SeedData.createBlankPlan());
   }
 
+  /// Starts a blank plan. A plan with exercises moves to Other plans first;
+  /// the caller decides whether to ask before calling this.
+  void startNewPlan() {
+    final current = _currentPlan;
+    if (current != null &&
+        current.workouts.any((w) => w.exercises.isNotEmpty)) {
+      _archivePlan(current);
+    }
+    // A fresh id keeps a blank plan archived earlier from colliding with this
+    // one, so activating the old plan cannot drop the new one.
+    _currentPlan = SeedData.createBlankPlan().copyWith(
+      id: 'plan-${_now().microsecondsSinceEpoch}-${_planSequence++}',
+    );
+    _selectedWorkoutIndex = 0;
+    _focusExerciseIndex = 0;
+    _focusSetIndex = 0;
+    storageService?.setActivePlan(_currentPlan!);
+    _planEdited();
+    notifyListeners();
+  }
+
+  /// Swaps [plan] in from Other plans and re-archives the plan it replaces.
+  void activatePlan(Plan plan) {
+    final current = _currentPlan;
+    final remaining = _otherPlans.where((p) => p.id != plan.id).toList();
+    if (current != null && current.id != plan.id) {
+      remaining.removeWhere((p) => p.id == current.id);
+      remaining.add(current);
+    }
+    _currentPlan = plan;
+    _otherPlans = remaining;
+    _selectedWorkoutIndex = 0;
+    _focusExerciseIndex = 0;
+    _focusSetIndex = 0;
+    storageService?.setActivePlan(plan);
+    storageService?.setOtherPlans(_otherPlans);
+    _planEdited();
+    notifyListeners();
+  }
+
+  /// Removes one workout, refusing to leave the plan with none.
+  bool deleteWorkout(String workoutId) {
+    final plan = _currentPlan;
+    if (plan == null || plan.workouts.length <= 1) return false;
+    final workouts = plan.workouts.where((w) => w.id != workoutId).toList();
+    if (workouts.length == plan.workouts.length) return false;
+    _currentPlan = plan.copyWith(workouts: workouts);
+    if (_selectedWorkoutIndex >= workouts.length) {
+      _selectedWorkoutIndex = workouts.length - 1;
+    }
+    _focusExerciseIndex = 0;
+    _focusSetIndex = 0;
+    storageService?.setActivePlan(_currentPlan!);
+    _planEdited();
+    notifyListeners();
+    return true;
+  }
+
+  void _archivePlan(Plan plan) {
+    _otherPlans = [..._otherPlans.where((p) => p.id != plan.id), plan];
+    storageService?.setOtherPlans(_otherPlans);
+  }
+
   void startSuggestedPlan() {
     completeOnboarding(chosenPlan: SeedData.createGalpinFullBodyPlan());
   }
@@ -1805,6 +1871,7 @@ class WorkoutViewModel extends ChangeNotifier {
     required int setsCount,
     required int repsCount,
     required int restSeconds,
+    double weightKg = 0,
   }) {
     if (_currentPlan == null) return;
     final workout = _currentPlan!.workouts.firstWhere(
@@ -1813,17 +1880,20 @@ class WorkoutViewModel extends ChangeNotifier {
     );
 
     final exerciseId = 'ex-${DateTime.now().millisecondsSinceEpoch}';
-    final restFormatted = formatDuration(restSeconds);
-    final meta = '$setsCount×$repsCount · $restFormatted';
+    final meta = _exerciseMeta(
+      sets: setsCount,
+      reps: repsCount,
+      weightKg: weightKg,
+      restSeconds: restSeconds,
+    );
 
     final sets = List.generate(
       setsCount,
-      (i) => WorkoutSet(
+      (i) => _targetSet(
         id: '$exerciseId-s$i',
         setNumber: i + 1,
-        targetWeight: 0.0,
-        targetReps: repsCount,
-        unit: _preferredUnit,
+        reps: repsCount,
+        weightKg: weightKg,
       ),
     );
 
@@ -1842,6 +1912,93 @@ class WorkoutViewModel extends ChangeNotifier {
     _updateCurrentWorkout(workout.copyWith(exercises: updatedExercises));
     _planEdited();
     notifyListeners();
+  }
+
+  /// Replaces one exercise's plan targets. Retained set ids stay the same so
+  /// the logger keeps pointing at the same rows; every set loses its actuals.
+  void updateExercise({
+    required String workoutId,
+    required String exerciseId,
+    required ExerciseDraft draft,
+  }) {
+    final plan = _currentPlan;
+    if (plan == null) return;
+    final workout = plan.workouts.firstWhere(
+      (w) => w.id == workoutId,
+      orElse: () => plan.workouts.first,
+    );
+    final index = workout.exercises.indexWhere((e) => e.id == exerciseId);
+    if (index == -1) return;
+
+    final exercise = workout.exercises[index];
+    final setCount = draft.sets.clamp(1, 20);
+    final reps = draft.reps.clamp(1, 100);
+    final weightKg = draft.weightKg < 0 ? 0.0 : draft.weightKg;
+    final restSeconds = draft.restSeconds.clamp(0, 600);
+    final sets = List.generate(setCount, (i) {
+      return _targetSet(
+        id: i < exercise.sets.length
+            ? exercise.sets[i].id
+            : '${exercise.id}-s$i',
+        setNumber: i + 1,
+        reps: reps,
+        weightKg: weightKg,
+      );
+    });
+
+    final updated = exercise.copyWith(
+      name: draft.name,
+      role: draft.role,
+      meta: _exerciseMeta(
+        sets: setCount,
+        reps: reps,
+        weightKg: weightKg,
+        restSeconds: restSeconds,
+      ),
+      restTargetSeconds: restSeconds,
+      sets: sets,
+      canProgress: false,
+    );
+
+    final exercises = List<Exercise>.from(workout.exercises)..[index] = updated;
+    _updateCurrentWorkout(workout.copyWith(exercises: exercises));
+    _planEdited();
+    notifyListeners();
+  }
+
+  static WorkoutSet _targetSet({
+    required String id,
+    required int setNumber,
+    required int reps,
+    required double weightKg,
+  }) {
+    return WorkoutSet(
+      id: id,
+      setNumber: setNumber,
+      targetWeight: weightKg,
+      targetReps: reps,
+      unit: WeightUnit.kg,
+    );
+  }
+
+  /// "4×4 · 100 kg" in the preferred unit, or the rest target when there is
+  /// no weight yet.
+  String _exerciseMeta({
+    required int sets,
+    required int reps,
+    required double weightKg,
+    required int restSeconds,
+  }) {
+    final displayWeight = _preferredUnit == WeightUnit.kg
+        ? weightKg
+        : WeightUnit.kg.toLb(weightKg);
+    final weight = displayWeight % 1 == 0
+        ? displayWeight.toInt().toString()
+        : displayWeight.toStringAsFixed(1);
+    final detail = weightKg > 0
+        ? '$weight ${_preferredUnit.label}'
+        : formatDuration(restSeconds);
+    return '$sets×$reps · $detail';
   }
 
   // Turn 9f: Add new workout to current plan

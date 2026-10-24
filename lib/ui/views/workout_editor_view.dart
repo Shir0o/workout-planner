@@ -4,7 +4,6 @@ import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
 import 'add_exercise_bottom_sheet.dart';
-import 'edit_set_bottom_sheet.dart';
 
 class WorkoutEditorView extends StatefulWidget {
   final WorkoutViewModel viewModel;
@@ -115,6 +114,64 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
         duration: const Duration(seconds: 4),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteWorkout(Workout workout) async {
+    final plan = widget.viewModel.currentPlan;
+    if (plan == null || plan.workouts.length <= 1) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: AppColors.surface1,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Text(
+            'DELETE WORKOUT',
+            style: AppTypography.display(fontSize: 20, height: 1.0),
+          ),
+          content: Text(
+            '${workout.title} is removed from ${plan.name}. Logged sessions stay in Calendar.',
+            style: AppTypography.body(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              height: 1.4,
+              color: AppColors.textMuted,
+            ),
+          ),
+          actions: [
+            TextButton(
+              key: const Key('delete-workout-cancel-btn'),
+              onPressed: () => Navigator.pop(context),
+              child: Text(
+                'Cancel',
+                style: AppTypography.mono(
+                  fontSize: 13,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ),
+            TextButton(
+              key: const Key('delete-workout-confirm-btn'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(
+                'Delete',
+                style: AppTypography.mono(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.dangerRed,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+    if (widget.viewModel.deleteWorkout(workout.id)) {
+      Navigator.of(context).pop();
+    }
   }
 
   bool _hasStrAfterIsolation(List<Exercise> exercises) {
@@ -327,21 +384,13 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
                                     Expanded(
                                       child: GestureDetector(
                                         onTap: () {
-                                          if (exercise.sets.isNotEmpty) {
-                                            showModalBottomSheet(
-                                              context: context,
-                                              isScrollControlled: true,
-                                              backgroundColor:
-                                                  Colors.transparent,
-                                              builder: (context) =>
-                                                  EditSetBottomSheet(
-                                                    viewModel: widget.viewModel,
-                                                    exercise: exercise,
-                                                    workoutSet:
-                                                        exercise.sets.first,
-                                                  ),
-                                            );
-                                          }
+                                          AddExerciseBottomSheet.show(
+                                            context,
+                                            viewModel: widget.viewModel,
+                                            workoutId: workout.id,
+                                            workoutTitle: workout.title,
+                                            exercise: exercise,
+                                          );
                                         },
                                         child: Text(
                                           exercise.name,
@@ -433,6 +482,47 @@ class _WorkoutEditorViewState extends State<WorkoutEditorView> {
                               ],
                             ),
                           ),
+                        const SizedBox(height: 24),
+                        InkWell(
+                          key: const Key('workout-editor-delete-workout-btn'),
+                          onTap: plan.workouts.length > 1
+                              ? () => _confirmDeleteWorkout(workout)
+                              : null,
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            height: 48,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: AppColors.borderMedium,
+                                width: 1.5,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              'DELETE WORKOUT',
+                              style: AppTypography.mono(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: plan.workouts.length > 1
+                                    ? AppColors.dangerRed
+                                    : AppColors.textSubtle,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (plan.workouts.length <= 1) ...[
+                          const SizedBox(height: 8),
+                          Center(
+                            child: Text(
+                              'A plan needs at least one workout.',
+                              style: AppTypography.mono(
+                                fontSize: 11,
+                                color: AppColors.textSubtle,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

@@ -87,6 +87,28 @@ class LocalStorageService {
     return _prefs.setString(keyActivePlan, raw);
   }
 
+  static const String keyOtherPlans = 'other_plans';
+
+  /// Plans set aside when a new plan starts or another plan is activated.
+  List<Plan> getOtherPlans() {
+    final rawList = _prefs.getStringList(keyOtherPlans);
+    if (rawList == null) return [];
+    final plans = <Plan>[];
+    for (final raw in rawList) {
+      try {
+        plans.add(Plan.fromJson(jsonDecode(raw) as Map<String, dynamic>));
+      } catch (_) {
+        // Skip malformed plan entry
+      }
+    }
+    return plans;
+  }
+
+  Future<bool> setOtherPlans(List<Plan> plans) async {
+    final rawList = plans.map((p) => jsonEncode(p.toJson())).toList();
+    return _prefs.setStringList(keyOtherPlans, rawList);
+  }
+
   // Active session: JSON string, cleared when the workout finishes or is discarded.
   ActiveSession? getActiveSession() {
     final raw = _prefs.getString(keyActiveSession);
