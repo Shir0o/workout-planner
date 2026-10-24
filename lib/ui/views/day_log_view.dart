@@ -9,7 +9,16 @@ class DayLogView extends StatefulWidget {
   final PastSession session;
   final WorkoutViewModel viewModel;
 
-  const DayLogView({super.key, required this.session, required this.viewModel});
+  /// Called after the user confirms deletion. The caller removes the log and
+  /// this view closes itself.
+  final VoidCallback? onDelete;
+
+  const DayLogView({
+    super.key,
+    required this.session,
+    required this.viewModel,
+    this.onDelete,
+  });
 
   @override
   State<DayLogView> createState() => _DayLogViewState();
@@ -170,6 +179,55 @@ class _DayLogViewState extends State<DayLogView> {
     );
   }
 
+  Future<void> _confirmDelete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface1,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'DELETE SESSION?',
+          style: AppTypography.display(fontSize: 20, height: 1.0),
+        ),
+        content: Text(
+          'This removes ${_currentSession.workoutTitle} and its sets from history. It cannot be undone.',
+          style: AppTypography.body(
+            fontSize: 13.5,
+            color: AppColors.textMuted,
+            height: 1.4,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(
+              'Cancel',
+              style: AppTypography.mono(
+                fontSize: 12,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ),
+          TextButton(
+            key: const Key('day-log-delete-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(
+              'Delete',
+              style: AppTypography.mono(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.dangerRed,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    widget.onDelete?.call();
+    Navigator.of(context).pop();
+  }
+
   static String _formatWeight(double value) {
     return value % 1 == 0 ? value.toInt().toString() : value.toStringAsFixed(1);
   }
@@ -219,29 +277,52 @@ class _DayLogViewState extends State<DayLogView> {
                       ),
                     ),
                   ),
-                  InkWell(
-                    key: const Key('day-log-edit-toggle'),
-                    onTap: () {
-                      setState(() {
-                        _isEditMode = !_isEditMode;
-                      });
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 4,
-                        horizontal: 8,
-                      ),
-                      child: Text(
-                        _isEditMode ? 'Done' : 'Edit',
-                        style: AppTypography.mono(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _isEditMode
-                              ? AppColors.primaryLime
-                              : AppColors.textMuted,
+                  Row(
+                    children: [
+                      if (_isEditMode && widget.onDelete != null)
+                        InkWell(
+                          key: const Key('day-log-delete-btn'),
+                          onTap: _confirmDelete,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 4,
+                              horizontal: 8,
+                            ),
+                            child: Text(
+                              'Delete',
+                              style: AppTypography.mono(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.dangerRed,
+                              ),
+                            ),
+                          ),
+                        ),
+                      InkWell(
+                        key: const Key('day-log-edit-toggle'),
+                        onTap: () {
+                          setState(() {
+                            _isEditMode = !_isEditMode;
+                          });
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 4,
+                            horizontal: 8,
+                          ),
+                          child: Text(
+                            _isEditMode ? 'Done' : 'Edit',
+                            style: AppTypography.mono(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: _isEditMode
+                                  ? AppColors.primaryLime
+                                  : AppColors.textMuted,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),

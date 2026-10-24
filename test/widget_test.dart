@@ -675,6 +675,40 @@ void main() {
       viewModel.dispose();
     });
 
+    testWidgets('DayLogView: deletes a session after confirmation', (
+      tester,
+    ) async {
+      final viewModel = WorkoutViewModel();
+      viewModel.setStateForTest(sessionLogs: [_todayLog()]);
+      final session = viewModel.pastSessions.first;
+      var deleted = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DayLogView(
+            viewModel: viewModel,
+            session: session,
+            onDelete: () => deleted = true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('day-log-edit-toggle')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('day-log-delete-btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('DELETE SESSION?'), findsOneWidget);
+      expect(deleted, isFalse);
+
+      await tester.tap(find.byKey(const Key('day-log-delete-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(deleted, isTrue);
+      viewModel.dispose();
+    });
+
     testWidgets(
       'OnboardingView: renders title, units toggle, and handles start suggested plan',
       (tester) async {
