@@ -1,7 +1,10 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workout_planner/data/services/local_storage_service.dart';
 import 'package:workout_planner/ui/view_models/workout_view_model.dart';
+import 'package:workout_planner/ui/views/logger_view.dart';
+import 'package:workout_planner/ui/views/today_view.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -82,5 +85,30 @@ void main() {
     vm.toggleRestTimer();
     expect(vm.isRestRunning, isTrue);
     expect(vm.restElapsedSeconds, 0);
+  });
+
+  testWidgets('Today offers a resume action for an interrupted workout', (
+    tester,
+  ) async {
+    vm.startWorkout();
+    tickFirstSet(vm);
+    final startedAt = vm.workoutStartTime!;
+    vm.dispose();
+
+    now = startedAt.add(const Duration(minutes: 3));
+    vm = WorkoutViewModel(storageService: storage, now: () => now);
+    await tester.pumpWidget(MaterialApp(home: TodayView(viewModel: vm)));
+    await tester.pump();
+
+    expect(find.text('RESUME WORKOUT A'), findsOneWidget);
+    expect(find.textContaining('IN PROGRESS'), findsOneWidget);
+
+    await tester.tap(find.text('RESUME WORKOUT A'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoggerView), findsOneWidget);
+    expect(find.textContaining('1 OF 17 SETS'), findsOneWidget);
+
+    vm.discardWorkout();
   });
 }
