@@ -52,6 +52,25 @@ extension WeightUnitExtension on WeightUnit {
   }
 }
 
+/// Input for adding or editing an exercise. Weights are always kg.
+class ExerciseDraft {
+  final String name;
+  final ExerciseRole role;
+  final int sets;
+  final int reps;
+  final double weightKg;
+  final int restSeconds;
+
+  const ExerciseDraft({
+    required this.name,
+    required this.role,
+    required this.sets,
+    required this.reps,
+    required this.weightKg,
+    required this.restSeconds,
+  });
+}
+
 class WorkoutSet {
   final String id;
   final int setNumber;
