@@ -26,9 +26,10 @@ All six units are implemented.
 Verification at the integration commit:
 
 - `flutter analyze` reports no issues.
-- `flutter test` passes 224 tests with 1 skipped, the existing backend smoke test.
+- `flutter test` passes 231 tests with 1 skipped, the existing backend smoke test.
 - `npx playwright test` passes 6 tests, including a logged set that survives a browser reload.
 - Browser screenshots cover Today with a resumed session, the edit-exercise sheet, the new-plan confirm, and the import sheet.
+- An independent review of the diff found four state-loss paths. The branch now persists short-on-time sets, blocks plan edits during a session, merges imported plans instead of discarding them, and treats legacy lb logs as kg.
 
 ## Units
 
