@@ -14,6 +14,7 @@ import 'settings_view.dart';
 import 'short_on_time_view.dart';
 import 'swap_guardrail_sheet.dart';
 import 'trial_ending_flow_sheet.dart';
+import 'workout_editor_view.dart';
 
 class TodayView extends StatelessWidget {
   final WorkoutViewModel viewModel;
@@ -1160,7 +1161,20 @@ class TodayView extends StatelessWidget {
                       color: AppColors.borderMedium,
                       width: 1.5,
                     ),
-                    onTap: () {},
+                    onTap: () {
+                      viewModel.createNewWorkoutInCurrentPlan();
+                      final plan = viewModel.currentPlan;
+                      if (plan == null || plan.workouts.isEmpty) return;
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => WorkoutEditorView(
+                            viewModel: viewModel,
+                            workoutId: plan.workouts.last.id,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
