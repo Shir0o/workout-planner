@@ -170,15 +170,19 @@ void main() {
       expect(vm.sessionLogs, isEmpty);
     });
 
-    test('says so when the held plan replaces local edits', () {
+    test('ignores local plan edits during an active session', () {
       vm.startWorkout();
       vm.applyRemoteChange(_aiChange(vm.currentPlan!));
       vm.renameWorkout(vm.currentPlan!.workouts.first.id, 'Mid-workout');
 
+      expect(vm.currentPlan!.workouts.first.title, 'Workout A');
       vm.discardWorkout();
 
-      expect(vm.currentPlan!.workouts.first.title, isNot('Mid-workout'));
-      expect(vm.takeMessage(), 'Plan updated from server');
+      expect(
+        vm.currentPlan!.workouts.first.exercises.first.name,
+        'Front squat',
+      );
+      expect(vm.takeMessage(), isNull);
     });
   });
 

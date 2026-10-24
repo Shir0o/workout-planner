@@ -861,7 +861,7 @@ class PastSession {
       final e = edited[c.setId];
       final weight = e?.weight ?? c.weight;
       final reps = e?.reps ?? c.reps;
-      volume += c.unit.toKg(weight) * reps;
+      volume += weight * reps;
       return CompletedSetLog(
         setId: c.setId,
         exerciseId: c.exerciseId,

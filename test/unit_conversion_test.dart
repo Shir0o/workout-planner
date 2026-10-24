@@ -87,4 +87,31 @@ void main() {
     expect(log.completedSets.single.weight, 100);
     expect(log.totalVolumeKg, 400);
   });
+
+  test('editing a legacy lb log keeps its volume in kg', () {
+    final log = lbLog();
+    final session = PastSession.fromLogs([log]).single;
+    final editedSet = session.exercises.single.sets.single.copyWith(
+      weight: 100,
+      reps: 5,
+    );
+    final edited = session.copyWith(
+      exercises: [
+        session.exercises.single.copyWith(sets: [editedSet]),
+      ],
+    );
+
+    final applied = edited.applyTo(log);
+
+    expect(applied.completedSets.single.weight, 100);
+    expect(applied.totalVolumeKg, 500);
+  });
+
+  test('switching units refreshes the plan row labels', () {
+    vm.setWeightUnit(WeightUnit.kg);
+    expect(vm.currentPlan!.workouts.first.exercises.first.meta, contains('kg'));
+
+    vm.setWeightUnit(WeightUnit.lb);
+    expect(vm.currentPlan!.workouts.first.exercises.first.meta, contains('lb'));
+  });
 }

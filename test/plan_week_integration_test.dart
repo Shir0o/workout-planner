@@ -47,4 +47,24 @@ void main() {
     vm.startNewPlan();
     expect(vm.currentPlanWeek, 1);
   });
+
+  test('an existing install without a plan start begins at week one', () async {
+    vm.startSuggestedPlan();
+    vm.startWorkout();
+    final exercise = vm.selectedWorkout!.exercises.first;
+    vm.toggleSetCompleted(
+      exerciseId: exercise.id,
+      setId: exercise.sets.first.id,
+    );
+    vm.finishWorkout();
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(LocalStorageService.keyPlanStartedAt);
+    vm.dispose();
+
+    now = now.add(const Duration(days: 90));
+    vm = WorkoutViewModel(storageService: storage, now: () => now);
+
+    expect(vm.currentPlanWeek, 1);
+  });
 }

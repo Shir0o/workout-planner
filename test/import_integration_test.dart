@@ -51,6 +51,7 @@ void main() {
 
   ImportBundle bundle({List<WorkoutSessionLog>? logs}) {
     final plan = SeedData.createGalpinFullBodyPlan().copyWith(
+      id: 'imported-plan',
       name: 'Imported plan',
     );
     return DataImportService.parse(
@@ -70,13 +71,19 @@ void main() {
     expect(vm.importBundle(bundle()), isTrue);
 
     expect(vm.currentPlan!.name, 'Imported plan');
-    expect(vm.otherPlans.single.name, 'My Plan');
+    expect(
+      vm.otherPlans.map((plan) => plan.name),
+      containsAll(['My Plan', 'Full Body 3×']),
+    );
     expect(vm.sessionLogs.single.id, 'session-import');
     expect(vm.preferredUnit, WeightUnit.lb);
 
     expect(storage.getActivePlan()!.name, 'Imported plan');
     expect(storage.getWorkoutSessionLogs().single.id, 'session-import');
-    expect(storage.getOtherPlans().single.name, 'My Plan');
+    expect(
+      storage.getOtherPlans().map((plan) => plan.name),
+      containsAll(['My Plan', 'Full Body 3×']),
+    );
   });
 
   test('merges by session id instead of duplicating', () {
@@ -85,6 +92,24 @@ void main() {
 
     expect(vm.sessionLogs, hasLength(1));
     expect(storage.getWorkoutSessionLogs(), hasLength(1));
+  });
+
+  test('keeps the replaced plan and local archived plans', () {
+    final original = vm.currentPlan!;
+    vm.setStateForTest(
+      otherPlans: [SeedData.createBlankPlan().copyWith(id: 'local-other')],
+    );
+
+    vm.importBundle(bundle());
+
+    final ids = vm.otherPlans.map((plan) => plan.id).toSet();
+    expect(ids, contains(original.id));
+    expect(ids, contains('local-other'));
+    expect(vm.currentPlan!.name, 'Imported plan');
+    expect(
+      storage.getOtherPlans().map((plan) => plan.id),
+      contains(original.id),
+    );
   });
 
   test('refuses to import during an active workout', () {

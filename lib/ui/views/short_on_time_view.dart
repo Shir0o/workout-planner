@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/models/models.dart';
+import '../../domain/weight.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
 import 'logger_view.dart';
@@ -124,8 +125,14 @@ class ShortOnTimeView extends StatelessWidget {
                                 ? ex.sets.first.targetReps
                                 : 4;
                             final weight = ex.sets.isNotEmpty
-                                ? ex.sets.first.targetWeight.toInt()
-                                : 100;
+                                ? weightForDisplay(
+                                    ex.sets.first.targetWeight,
+                                    viewModel.preferredUnit,
+                                  )
+                                : weightForDisplay(
+                                    100,
+                                    viewModel.preferredUnit,
+                                  );
 
                             return Container(
                               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -166,7 +173,7 @@ class ShortOnTimeView extends StatelessWidget {
                                         ),
                                         TextSpan(
                                           text:
-                                              '$shortSets×$reps · $weight ${viewModel.preferredUnit.label}',
+                                              '$shortSets×$reps · ${formatWeight(weight)} ${viewModel.preferredUnit.label}',
                                         ),
                                       ],
                                     ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workout_planner/data/services/local_storage_service.dart';
+import 'package:workout_planner/domain/data/seed_data.dart';
 import 'package:workout_planner/ui/view_models/workout_view_model.dart';
 import 'package:workout_planner/ui/views/logger_view.dart';
 import 'package:workout_planner/ui/views/today_view.dart';
@@ -105,6 +106,38 @@ void main() {
     expect(vm.showEarlyRestTip, isTrue);
   });
 
+  test('a short-on-time session resumes its logged sets', () {
+    vm.startShortOnTimeWorkout();
+    final exercise = vm.selectedWorkout!.exercises.first;
+    vm.toggleSetCompleted(
+      exerciseId: exercise.id,
+      setId: exercise.sets.first.id,
+    );
+    final startedAt = vm.workoutStartTime!;
+    vm.dispose();
+
+    now = startedAt.add(const Duration(minutes: 3));
+    vm = WorkoutViewModel(storageService: storage, now: () => now);
+
+    expect(vm.isShortOnTimeMode, isTrue);
+    expect(vm.selectedWorkout!.title, endsWith('(Short)'));
+    expect(vm.selectedWorkout!.completedSets, 1);
+  });
+
+  test('plan changes are blocked during an active session', () {
+    vm.startWorkout();
+    final original = vm.currentPlan!;
+
+    vm.startNewPlan();
+    expect(vm.currentPlan!.id, original.id);
+
+    vm.activatePlan(SeedData.createBlankPlan());
+    expect(vm.currentPlan!.id, original.id);
+
+    expect(vm.deleteWorkout(original.workouts.first.id), isFalse);
+    expect(vm.currentPlan!.workouts, hasLength(original.workouts.length));
+  });
+
   testWidgets('Today offers a resume action for an interrupted workout', (
     tester,
   ) async {
@@ -115,11 +148,12 @@ void main() {
 
     now = startedAt.add(const Duration(minutes: 3));
     vm = WorkoutViewModel(storageService: storage, now: () => now);
+    vm.selectWorkout(1);
     await tester.pumpWidget(MaterialApp(home: TodayView(viewModel: vm)));
     await tester.pump();
 
     expect(find.text('RESUME WORKOUT A'), findsOneWidget);
-    expect(find.textContaining('IN PROGRESS'), findsOneWidget);
+    expect(find.textContaining('IN PROGRESS · WORKOUT A'), findsOneWidget);
 
     await tester.tap(find.text('RESUME WORKOUT A'));
     await tester.pumpAndSettle();

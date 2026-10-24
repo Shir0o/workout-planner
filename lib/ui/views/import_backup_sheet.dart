@@ -108,7 +108,7 @@ class _ImportBackupSheetState extends State<ImportBackupSheet> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Paste the JSON from Export data. Sessions merge by id and the active plan replaces the one you have now.',
+            'Paste the JSON from Export data. Sessions merge by id. The backup\'s active plan becomes active and your current plan moves to Other plans.',
             style: AppTypography.body(
               fontSize: 13.5,
               color: AppColors.textMuted,

@@ -293,17 +293,18 @@ void main() {
       expect(vm.pendingRemoteChange, isNotNull);
       expect(vm.isHoldingRemotePlan, isTrue);
 
-      // Local edits mid-workout do not overwrite the held server plan
+      // Local plan edits are blocked during a workout, so the held server plan
+      // is not overwritten.
       vm.renameWorkout(vm.currentPlan!.workouts.first.id, 'Mid-workout');
+      expect(vm.currentPlan!.workouts.first.title, isNot('Mid-workout'));
       await sync.sync();
       expect(worker.calls, isNot(contains('PUT /v1/plan')));
 
       _tickFirstSet(vm);
       vm.finishWorkout();
       expect(_firstExercise(vm), 'Front squat');
-      // The skipped local edit is replaced by the server plan: say so.
       expect(vm.currentPlan!.workouts.first.title, isNot('Mid-workout'));
-      expect(vm.takeMessage(), 'Plan updated from server');
+      expect(vm.takeMessage(), isNull);
       await sync.sync();
       expect(worker.sessions, hasLength(1));
       expect(storage.getOutbox(), isEmpty);

@@ -213,6 +213,21 @@ class WorkoutViewModel extends ChangeNotifier {
   DateTime? get selectedCalendarDate => _selectedCalendarDate;
   bool get isWorkoutActive => _isWorkoutActive;
   bool get hasActiveSession => _activeSession != null;
+
+  /// The workout the saved session belongs to, even if another workout is
+  /// selected on Today.
+  Workout? get activeSessionWorkout {
+    final session = _activeSession;
+    if (session == null) return null;
+    if (session.shortOnTime && session.shortWorkout != null) {
+      return session.shortWorkout;
+    }
+    final plan = _currentPlan;
+    if (plan == null) return null;
+    final index = plan.workouts.indexWhere((w) => w.id == session.workoutId);
+    return index == -1 ? null : plan.workouts[index];
+  }
+
   DateTime? get workoutStartTime => _workoutStartTime;
   int get sessionDurationSeconds {
     final startedAt = _workoutStartTime;
@@ -484,6 +499,7 @@ class WorkoutViewModel extends ChangeNotifier {
     required String oldExerciseId,
     required String newExerciseName,
   }) {
+    if (_isWorkoutActive) return;
     final workout = selectedWorkout;
     if (workout == null) return;
 
@@ -513,6 +529,7 @@ class WorkoutViewModel extends ChangeNotifier {
     required String exerciseId,
     required double newWeight,
   }) {
+    if (_isWorkoutActive) return;
     final workout = selectedWorkout;
     if (workout == null) return;
 
@@ -584,15 +601,12 @@ class WorkoutViewModel extends ChangeNotifier {
     }
 
     _otherPlans = svc.getOtherPlans();
+    _refreshPlanMeta();
 
     _sessionLogs = svc.getWorkoutSessionLogs();
     _planStartedAt = svc.getPlanStartedAt();
     if (_planStartedAt == null) {
-      _planStartedAt = _sessionLogs.isEmpty
-          ? _now()
-          : _sessionLogs
-                .map((log) => log.startTime)
-                .reduce((a, b) => a.isBefore(b) ? a : b);
+      _planStartedAt = _now();
       svc.setPlanStartedAt(_planStartedAt!);
     }
 
@@ -603,8 +617,7 @@ class WorkoutViewModel extends ChangeNotifier {
     if (pendingId != null) {
       final pending = _findPlanChange(pendingId);
       if (pending != null && !pending.undone) {
-        _currentPlan = _adoptedPlan(pending);
-        svc.setActivePlan(_currentPlan!);
+        _setActivePlan(_withSetProgress(_adoptedPlan(pending), _currentPlan));
       }
       svc.setPendingPlanChangeId(null);
     }
@@ -678,19 +691,41 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   void toggleWeightUnit() {
-    _preferredUnit = _preferredUnit == WeightUnit.kg
-        ? WeightUnit.lb
-        : WeightUnit.kg;
+    setWeightUnit(
+      _preferredUnit == WeightUnit.kg ? WeightUnit.lb : WeightUnit.kg,
+    );
+  }
+
+  void setWeightUnit(WeightUnit unit) {
+    if (_preferredUnit == unit) return;
+    _preferredUnit = unit;
+    _refreshPlanMeta();
     storageService?.setUnit(_preferredUnit);
     notifyListeners();
   }
 
-  void setWeightUnit(WeightUnit unit) {
-    if (_preferredUnit != unit) {
-      _preferredUnit = unit;
-      storageService?.setUnit(_preferredUnit);
-      notifyListeners();
-    }
+  /// Rebuilds stored row labels so Today and Plans use the current unit.
+  void _refreshPlanMeta() {
+    final plan = _currentPlan;
+    if (plan == null) return;
+    _currentPlan = plan.copyWith(
+      workouts: plan.workouts.map((workout) {
+        return workout.copyWith(
+          exercises: workout.exercises.map((exercise) {
+            if (exercise.sets.isEmpty) return exercise;
+            return exercise.copyWith(
+              meta: _exerciseMeta(
+                sets: exercise.sets.length,
+                reps: exercise.sets.first.targetReps,
+                weightKg: exercise.sets.first.targetWeight,
+                restSeconds: exercise.restTargetSeconds,
+              ),
+            );
+          }).toList(),
+        );
+      }).toList(),
+    );
+    storageService?.setActivePlan(_currentPlan!);
   }
 
   void cycleProgressionReminder() {
@@ -1176,8 +1211,9 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Applies a parsed backup. Sessions merge by id and the backup's active plan
-  /// replaces the current one. Returns false during an active workout.
+  /// Applies a parsed backup. Sessions merge by id, the backup's active plan
+  /// becomes active, and the plan it replaces is kept in Other plans. Returns
+  /// false during an active workout.
   bool importBundle(ImportBundle bundle) {
     if (_isWorkoutActive) return false;
 
@@ -1190,10 +1226,18 @@ class WorkoutViewModel extends ChangeNotifier {
     final logs = byId.values.toList()
       ..sort((a, b) => a.startTime.compareTo(b.startTime));
 
+    final mergedPlans = <String, Plan>{
+      for (final plan in _otherPlans) plan.id: plan,
+      for (final plan in bundle.otherPlans) plan.id: plan,
+    };
+    final replaced = _currentPlan;
+    if (replaced != null && replaced.id != bundle.activePlan.id) {
+      mergedPlans[replaced.id] = replaced;
+    }
+    mergedPlans.remove(bundle.activePlan.id);
+
     _currentPlan = bundle.activePlan;
-    _otherPlans = bundle.otherPlans
-        .where((plan) => plan.id != bundle.activePlan.id)
-        .toList();
+    _otherPlans = mergedPlans.values.toList();
     _sessionLogs = logs;
     _planStartedAt = _now();
     _selectedWorkoutIndex = 0;
@@ -1791,6 +1835,16 @@ class WorkoutViewModel extends ChangeNotifier {
   void _updateSessionWorkout(Workout updatedWorkout) {
     if (_isShortOnTimeMode && _activeShortWorkout != null) {
       _activeShortWorkout = updatedWorkout;
+      final session = _activeSession;
+      if (session != null && session.shortOnTime) {
+        _activeSession = ActiveSession(
+          workoutId: session.workoutId,
+          startedAt: session.startedAt,
+          shortOnTime: true,
+          shortWorkout: updatedWorkout,
+        );
+        storageService?.setActiveSession(_activeSession!);
+      }
       return;
     }
     _updateCurrentWorkout(updatedWorkout);
@@ -1837,6 +1891,7 @@ class WorkoutViewModel extends ChangeNotifier {
   /// Starts a blank plan. A plan with exercises moves to Other plans first;
   /// the caller decides whether to ask before calling this.
   void startNewPlan() {
+    if (_isWorkoutActive) return;
     final current = _currentPlan;
     if (current != null &&
         current.workouts.any((w) => w.exercises.isNotEmpty)) {
@@ -1859,6 +1914,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   /// Swaps [plan] in from Other plans and re-archives the plan it replaces.
   void activatePlan(Plan plan) {
+    if (_isWorkoutActive) return;
     final current = _currentPlan;
     final remaining = _otherPlans.where((p) => p.id != plan.id).toList();
     if (current != null && current.id != plan.id) {
@@ -1880,6 +1936,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   /// Removes one workout, refusing to leave the plan with none.
   bool deleteWorkout(String workoutId) {
+    if (_isWorkoutActive) return false;
     final plan = _currentPlan;
     if (plan == null || plan.workouts.length <= 1) return false;
     final workouts = plan.workouts.where((w) => w.id != workoutId).toList();
@@ -1907,6 +1964,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   // Turn 9g: Workout Editor methods
   void renameWorkout(String workoutId, String newTitle) {
+    if (_isWorkoutActive) return;
     if (_currentPlan == null) return;
     final updatedWorkouts = _currentPlan!.workouts.map((w) {
       if (w.id == workoutId) {
@@ -1921,6 +1979,7 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   void reorderExercises(String workoutId, int oldIndex, int newIndex) {
+    if (_isWorkoutActive) return;
     if (_currentPlan == null) return;
     final workout = _currentPlan!.workouts.firstWhere(
       (w) => w.id == workoutId,
@@ -1940,6 +1999,7 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   void deleteExercise(String workoutId, String exerciseId) {
+    if (_isWorkoutActive) return;
     if (_currentPlan == null) return;
     final workout = _currentPlan!.workouts.firstWhere(
       (w) => w.id == workoutId,
@@ -1954,6 +2014,7 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   void insertExercise(String workoutId, int index, Exercise exercise) {
+    if (_isWorkoutActive) return;
     if (_currentPlan == null) return;
     final workout = _currentPlan!.workouts.firstWhere(
       (w) => w.id == workoutId,
@@ -1980,6 +2041,7 @@ class WorkoutViewModel extends ChangeNotifier {
     required int restSeconds,
     double weightKg = 0,
   }) {
+    if (_isWorkoutActive) return;
     if (_currentPlan == null) return;
     final workout = _currentPlan!.workouts.firstWhere(
       (w) => w.id == workoutId,
@@ -2028,6 +2090,7 @@ class WorkoutViewModel extends ChangeNotifier {
     required String exerciseId,
     required ExerciseDraft draft,
   }) {
+    if (_isWorkoutActive) return;
     final plan = _currentPlan;
     if (plan == null) return;
     final workout = plan.workouts.firstWhere(
@@ -2110,6 +2173,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   // Turn 9f: Add new workout to current plan
   void createNewWorkoutInCurrentPlan() {
+    if (_isWorkoutActive) return;
     if (_currentPlan == null) return;
     final nextLetter = String.fromCharCode(
       'A'.codeUnitAt(0) + _currentPlan!.workouts.length,

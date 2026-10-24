@@ -10,7 +10,18 @@ class PlansView extends StatelessWidget {
 
   const PlansView({super.key, required this.viewModel});
 
+  bool _blockedByActiveSession(BuildContext context) {
+    if (!viewModel.hasActiveSession) return false;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Finish or discard your workout before changing plans.'),
+      ),
+    );
+    return true;
+  }
+
   Future<void> _startNewPlan(BuildContext context) async {
+    if (_blockedByActiveSession(context)) return;
     final plan = viewModel.currentPlan;
     final hasExercises =
         plan != null && plan.workouts.any((w) => w.exercises.isNotEmpty);
@@ -214,6 +225,9 @@ class PlansView extends StatelessWidget {
                                 return InkWell(
                                   key: Key('plan-workout-row-${w.id}'),
                                   onTap: () {
+                                    if (_blockedByActiveSession(context)) {
+                                      return;
+                                    }
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
@@ -270,8 +284,12 @@ class PlansView extends StatelessWidget {
                               Expanded(
                                 child: InkWell(
                                   key: const Key('plan-add-workout-btn'),
-                                  onTap: () =>
-                                      viewModel.createNewWorkoutInCurrentPlan(),
+                                  onTap: () {
+                                    if (_blockedByActiveSession(context)) {
+                                      return;
+                                    }
+                                    viewModel.createNewWorkoutInCurrentPlan();
+                                  },
                                   borderRadius: BorderRadius.circular(22),
                                   child: Container(
                                     height: 44,
@@ -355,6 +373,7 @@ class PlansView extends StatelessWidget {
                           return InkWell(
                             key: Key('other-plan-row-${op.id}'),
                             onTap: () {
+                              if (_blockedByActiveSession(context)) return;
                               viewModel.activatePlan(op);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(

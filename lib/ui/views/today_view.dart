@@ -51,6 +51,7 @@ class TodayView extends StatelessWidget {
       builder: (context, _) {
         final workout = viewModel.selectedWorkout;
         final plan = viewModel.currentPlan;
+        final activeWorkout = viewModel.activeSessionWorkout;
         final aiChange = viewModel.latestAiChange;
         _showPendingMessage(context);
 
@@ -176,7 +177,7 @@ class TodayView extends StatelessWidget {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  'IN PROGRESS · ${viewModel.formatDuration(viewModel.sessionDurationSeconds)}',
+                                  'IN PROGRESS · ${(activeWorkout ?? workout).title.toUpperCase()} · ${viewModel.formatDuration(viewModel.sessionDurationSeconds)}',
                                   style: AppTypography.mono(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -1003,7 +1004,7 @@ class TodayView extends StatelessWidget {
                   bottom: 30,
                   child: PillButton(
                     label:
-                        '${viewModel.hasActiveSession ? 'RESUME' : 'START'} ${workout.title}',
+                        '${viewModel.hasActiveSession ? 'RESUME' : 'START'} ${viewModel.hasActiveSession ? (activeWorkout ?? workout).title : workout.title}',
                     onTap: () {
                       viewModel.startWorkout();
                       Navigator.push(
