@@ -30,8 +30,12 @@ class _DayLogViewState extends State<DayLogView> {
     required int setIndex,
     required LoggedSet set,
   }) {
+    final unit = widget.viewModel.preferredUnit;
+    final shownWeight = unit == WeightUnit.kg
+        ? set.weight
+        : WeightUnit.kg.toLb(set.weight);
     final weightController = TextEditingController(
-      text: set.weight > 0 ? '${set.weight}' : '',
+      text: set.weight > 0 ? _formatWeight(shownWeight) : '',
     );
     final repsController = TextEditingController(text: '${set.reps}');
 
@@ -107,8 +111,11 @@ class _DayLogViewState extends State<DayLogView> {
             ),
             TextButton(
               onPressed: () {
-                final newWeight =
-                    double.tryParse(weightController.text) ?? set.weight;
+                final enteredWeight =
+                    double.tryParse(weightController.text) ?? shownWeight;
+                final newWeight = unit == WeightUnit.kg
+                    ? enteredWeight
+                    : WeightUnit.lb.toKg(enteredWeight);
                 final newReps = int.tryParse(repsController.text) ?? set.reps;
 
                 final updatedExercises = List<LoggedExercise>.from(
@@ -163,9 +170,26 @@ class _DayLogViewState extends State<DayLogView> {
     );
   }
 
+  static String _formatWeight(double value) {
+    return value % 1 == 0 ? value.toInt().toString() : value.toStringAsFixed(1);
+  }
+
+  String _setLabel(LoggedSet set, WeightUnit unit) {
+    if (set.customRepsLabel != null) return set.customRepsLabel!;
+    if (set.weight == 0) return '${set.reps}';
+    final weight = unit == WeightUnit.kg
+        ? set.weight
+        : WeightUnit.kg.toLb(set.weight);
+    return '${_formatWeight(weight)}×${set.reps}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = _currentSession;
+    final unit = widget.viewModel.preferredUnit;
+    final displayVolume = unit == WeightUnit.kg
+        ? session.totalVolumeKg
+        : WeightUnit.kg.toLb(session.totalVolumeKg);
     final dateStr = DateFormat('EEE d MMM').format(session.date);
 
     return Scaffold(
@@ -254,7 +278,7 @@ class _DayLogViewState extends State<DayLogView> {
                   ),
                   const SizedBox(width: 14),
                   Text(
-                    '${NumberFormat('#,###').format(session.totalVolumeKg)} kg',
+                    '${NumberFormat('#,###').format(displayVolume)} ${unit.label}',
                     style: AppTypography.mono(
                       fontSize: 12,
                       color: const Color(0xFFC9CAC1),
@@ -359,7 +383,7 @@ class _DayLogViewState extends State<DayLogView> {
                                         : null,
                                   ),
                                   child: Text(
-                                    s.displayString,
+                                    _setLabel(s, unit),
                                     style: AppTypography.mono(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,
