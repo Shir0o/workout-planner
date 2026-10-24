@@ -75,7 +75,7 @@ class TodayView extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text(
-                              '${DateFormat('EEE d MMM').format(DateTime.now())} · WEEK ${plan.currentWeek} OF ${plan.totalWeeks}'
+                              '${DateFormat('EEE d MMM').format(DateTime.now())} · WEEK ${viewModel.currentPlanWeek} OF ${plan.totalWeeks}'
                                   .toUpperCase(),
                               style: AppTypography.mono(
                                 fontSize: 11,

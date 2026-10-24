@@ -87,6 +87,24 @@ void main() {
     expect(vm.restElapsedSeconds, 0);
   });
 
+  test('finishing with no completed sets does not log a session', () {
+    vm.startWorkout();
+    vm.finishWorkout();
+
+    expect(vm.sessionLogs, isEmpty);
+    expect(vm.hasActiveSession, isFalse);
+  });
+
+  test('the early-rest tip waits for a second strength set', () {
+    vm.startWorkout();
+    tickFirstSet(vm);
+    expect(vm.showEarlyRestTip, isFalse);
+
+    final exercise = vm.selectedWorkout!.exercises.first;
+    vm.toggleSetCompleted(exerciseId: exercise.id, setId: exercise.sets[1].id);
+    expect(vm.showEarlyRestTip, isTrue);
+  });
+
   testWidgets('Today offers a resume action for an interrupted workout', (
     tester,
   ) async {

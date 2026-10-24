@@ -95,8 +95,8 @@ void main() {
       expect(vm.selectedWorkout!.completedSets, 0);
       vm.finishWorkout();
 
-      expect(vm.sessionLogs, hasLength(2));
-      expect(vm.sessionLogs.last.completedSets, isEmpty);
+      expect(vm.sessionLogs, hasLength(1));
+      expect(vm.takeMessage(), 'No sets logged');
       expect(vm.lastSessionHint('Back squat'), 'last: 100×4');
     });
 
@@ -127,6 +127,20 @@ void main() {
       expect(vm.selectedWorkout!.completedSets, 1);
       expect(_hasProgress(storage.getActivePlan()!.workouts.first), isTrue);
       vm.discardWorkout();
+    });
+  });
+
+  group('deleteSession', () {
+    test('removes the log from memory and storage', () {
+      vm.startWorkout();
+      tickFirstSet();
+      vm.finishWorkout();
+      final id = vm.sessionLogs.single.id;
+
+      vm.deleteSession(id);
+
+      expect(vm.sessionLogs, isEmpty);
+      expect(storage.getWorkoutSessionLogs(), isEmpty);
     });
   });
 

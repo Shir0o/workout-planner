@@ -11,6 +11,14 @@ import 'package:workout_planner/ui/view_models/workout_view_model.dart';
 
 import 'support/fake_worker.dart';
 
+void _tickFirstSet(WorkoutViewModel target) {
+  final exercise = target.selectedWorkout!.exercises.first;
+  target.toggleSetCompleted(
+    exerciseId: exercise.id,
+    setId: exercise.sets.first.id,
+  );
+}
+
 /// Renames Workout A's first exercise in a plan JSON map.
 Map<String, dynamic> Function(Map<String, dynamic>) _renameFirst(String name) {
   return (plan) {
@@ -196,6 +204,7 @@ void main() {
       await connect();
       worker.offline = true;
       vm.startWorkout();
+      _tickFirstSet(vm);
       vm.finishWorkout();
       final log = vm.sessionLogs.single;
       await sync.sync();
@@ -289,6 +298,7 @@ void main() {
       await sync.sync();
       expect(worker.calls, isNot(contains('PUT /v1/plan')));
 
+      _tickFirstSet(vm);
       vm.finishWorkout();
       expect(_firstExercise(vm), 'Front squat');
       // The skipped local edit is replaced by the server plan: say so.
@@ -305,6 +315,7 @@ void main() {
       vm.startWorkout();
       worker.aiEdit(_renameFirst('Front squat'));
       await sync.sync();
+      _tickFirstSet(vm);
       vm.finishWorkout();
       expect(_firstExercise(vm), 'Front squat');
       expect(vm.takeMessage(), isNull);
@@ -573,6 +584,7 @@ void main() {
     test('keep data on phone: deletes server account, keeps local', () async {
       await connect();
       vm.startWorkout();
+      _tickFirstSet(vm);
       vm.finishWorkout();
 
       await vm.deleteRemoteAccountOnly();

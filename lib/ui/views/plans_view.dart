@@ -179,7 +179,7 @@ class PlansView extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                'wk ${currentPlan.currentWeek} / ${currentPlan.totalWeeks}',
+                                'wk ${viewModel.currentPlanWeek} / ${currentPlan.totalWeeks}',
                                 style: AppTypography.mono(
                                   fontSize: 11,
                                   color: AppColors.textMuted,

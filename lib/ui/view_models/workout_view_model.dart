@@ -4,9 +4,11 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../data/services/data_import_service.dart';
 import '../../data/services/local_storage_service.dart';
 import '../../domain/data/seed_data.dart';
 import '../../domain/models/models.dart';
+import '../../domain/plan_week.dart';
 import 'sync_delegate.dart';
 
 enum LoggerViewMode { list, chips, focus }
@@ -25,6 +27,7 @@ class WorkoutViewModel extends ChangeNotifier {
   SyncDelegate? syncDelegate;
 
   Plan? _currentPlan;
+  DateTime? _planStartedAt;
   int _selectedWorkoutIndex = 0;
   LoggerViewMode _loggerViewMode = LoggerViewMode.list;
   WeightUnit _preferredUnit = WeightUnit.kg;
@@ -180,6 +183,19 @@ class WorkoutViewModel extends ChangeNotifier {
       _clientCoachRelationship;
   List<Plan> get otherPlans => _otherPlans;
   Plan? get currentPlan => _currentPlan;
+
+  /// Week of the active plan, based on when that plan became active.
+  int get currentPlanWeek {
+    final plan = _currentPlan;
+    final startedAt = _planStartedAt;
+    if (plan == null || startedAt == null) return 1;
+    return planWeekFor(
+      startedAt: startedAt,
+      now: _now(),
+      totalWeeks: plan.totalWeeks,
+    );
+  }
+
   int get selectedWorkoutIndex => _selectedWorkoutIndex;
   LoggerViewMode get loggerViewMode => _loggerViewMode;
   WeightUnit get preferredUnit => _preferredUnit;
@@ -419,8 +435,12 @@ class WorkoutViewModel extends ChangeNotifier {
         adaptedExercises.add(
           ex.copyWith(
             sets: newSets,
-            meta:
-                '${newSets.length}×${newSets.first.targetReps} · ${newSets.first.targetWeight.toInt()} kg',
+            meta: _exerciseMeta(
+              sets: newSets.length,
+              reps: newSets.first.targetReps,
+              weightKg: newSets.first.targetWeight,
+              restSeconds: ex.restTargetSeconds,
+            ),
           ),
         );
       } else if (ex.role == ExerciseRole.hyp) {
@@ -428,7 +448,7 @@ class WorkoutViewModel extends ChangeNotifier {
         final shorterRest = 60;
         final lighterWeight = DomainCalculations.roundToNearestPlate(
           ex.sets.first.targetWeight * 0.9,
-          unit: _preferredUnit,
+          unit: WeightUnit.kg,
         );
         final newSets = ex.sets
             .map((s) => s.copyWith(targetWeight: lighterWeight))
@@ -437,7 +457,12 @@ class WorkoutViewModel extends ChangeNotifier {
           ex.copyWith(
             sets: newSets,
             restTargetSeconds: shorterRest,
-            meta: '${ex.sets.length}×${ex.sets.first.targetReps} · 1:00',
+            meta: _exerciseMeta(
+              sets: ex.sets.length,
+              reps: ex.sets.first.targetReps,
+              weightKg: lighterWeight,
+              restSeconds: shorterRest,
+            ),
           ),
         );
       } else if (ex.role == ExerciseRole.rot) {
@@ -497,14 +522,15 @@ class WorkoutViewModel extends ChangeNotifier {
             .map((s) => s.copyWith(targetWeight: newWeight))
             .toList();
         final repCount = ex.sets.isNotEmpty ? ex.sets.first.targetReps : 4;
-        final weightStr = newWeight % 1 == 0
-            ? newWeight.toInt().toString()
-            : newWeight.toStringAsFixed(1);
         return ex.copyWith(
           sets: newSets,
           canProgress: false,
-          meta:
-              '${ex.sets.length}×$repCount · $weightStr ${_preferredUnit.label}',
+          meta: _exerciseMeta(
+            sets: ex.sets.length,
+            reps: repCount,
+            weightKg: newWeight,
+            restSeconds: ex.restTargetSeconds,
+          ),
         );
       }
       return ex;
@@ -523,6 +549,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   void _loadSeedPlan() {
     _currentPlan = SeedData.createGalpinFullBodyPlan();
+    _planStartedAt = _now();
     _isOnboardingComplete =
         true; // default true for tests/fallback without storage
     notifyListeners();
@@ -553,11 +580,21 @@ class WorkoutViewModel extends ChangeNotifier {
     } else {
       _currentPlan = SeedData.createGalpinFullBodyPlan();
       svc.setActivePlan(_currentPlan!);
+      svc.setPlanStartedAt(_now());
     }
 
     _otherPlans = svc.getOtherPlans();
 
     _sessionLogs = svc.getWorkoutSessionLogs();
+    _planStartedAt = svc.getPlanStartedAt();
+    if (_planStartedAt == null) {
+      _planStartedAt = _sessionLogs.isEmpty
+          ? _now()
+          : _sessionLogs
+                .map((log) => log.startTime)
+                .reduce((a, b) => a.isBefore(b) ? a : b);
+      svc.setPlanStartedAt(_planStartedAt!);
+    }
 
     // A change held for a workout that never finished applies on next launch.
     _planChanges = svc.getPlanChanges();
@@ -830,6 +867,8 @@ class WorkoutViewModel extends ChangeNotifier {
     _otherPlans = [];
     _isOnboardingComplete = false;
     _currentPlan = SeedData.createGalpinFullBodyPlan();
+    _planStartedAt = _now();
+    storageService?.setPlanStartedAt(_planStartedAt!);
     _selectedWorkoutIndex = 0;
     _loggerViewMode = LoggerViewMode.list;
     _preferredUnit = WeightUnit.kg;
@@ -1127,6 +1166,54 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Removes one logged session. The server keeps its copy because the API has
+  /// no session delete route yet.
+  void deleteSession(String sessionId) {
+    final before = _sessionLogs.length;
+    _sessionLogs = _sessionLogs.where((l) => l.id != sessionId).toList();
+    if (_sessionLogs.length == before) return;
+    storageService?.deleteWorkoutSessionLog(sessionId);
+    notifyListeners();
+  }
+
+  /// Applies a parsed backup. Sessions merge by id and the backup's active plan
+  /// replaces the current one. Returns false during an active workout.
+  bool importBundle(ImportBundle bundle) {
+    if (_isWorkoutActive) return false;
+
+    final byId = <String, WorkoutSessionLog>{
+      for (final log in _sessionLogs) log.id: log,
+    };
+    for (final log in bundle.sessionLogs) {
+      byId[log.id] = log;
+    }
+    final logs = byId.values.toList()
+      ..sort((a, b) => a.startTime.compareTo(b.startTime));
+
+    _currentPlan = bundle.activePlan;
+    _otherPlans = bundle.otherPlans
+        .where((plan) => plan.id != bundle.activePlan.id)
+        .toList();
+    _sessionLogs = logs;
+    _planStartedAt = _now();
+    _selectedWorkoutIndex = 0;
+    _focusExerciseIndex = 0;
+    _focusSetIndex = 0;
+
+    storageService?.setActivePlan(bundle.activePlan);
+    storageService?.setOtherPlans(_otherPlans);
+    storageService?.setWorkoutSessionLogs(logs);
+    storageService?.setPlanStartedAt(_planStartedAt!);
+    final unit = bundle.preferredUnit;
+    if (unit != null) {
+      _preferredUnit = unit;
+      storageService?.setUnit(unit);
+    }
+    _planEdited();
+    notifyListeners();
+    return true;
+  }
+
   // ==========================================
   // Plan changes & Undo (docs/spec/MVP.md §3.5, §5.4)
   // ==========================================
@@ -1282,7 +1369,12 @@ class WorkoutViewModel extends ChangeNotifier {
 
   /// Replaces the whole active plan (remote change or undo) and persists it.
   void _setActivePlan(Plan plan) {
+    final isNewPlan = _currentPlan?.id != plan.id;
     _currentPlan = plan;
+    if (isNewPlan) {
+      _planStartedAt = _now();
+      storageService?.setPlanStartedAt(_planStartedAt!);
+    }
     if (_selectedWorkoutIndex >= plan.workouts.length) {
       _selectedWorkoutIndex = 0;
     }
@@ -1380,9 +1472,10 @@ class WorkoutViewModel extends ChangeNotifier {
   void finishWorkout() {
     _endSession();
 
-    // Persist workout session log if workout was active
+    // Persist workout session log only when at least one set was completed.
     final workout = selectedWorkout;
-    if (workout != null && _workoutStartTime != null) {
+    final completedSets = workout?.completedSets ?? 0;
+    if (workout != null && _workoutStartTime != null && completedSets > 0) {
       final endTime = _now();
       final duration = sessionDurationSeconds;
       final completedSetLogs = <CompletedSetLog>[];
@@ -1393,7 +1486,8 @@ class WorkoutViewModel extends ChangeNotifier {
           if (s.isCompleted) {
             final weight = s.loggedWeight;
             final reps = s.loggedReps;
-            final weightKg = s.unit.toKg(weight);
+            // Stored weights are kg even when the set carries a display unit.
+            final weightKg = weight;
             totalVolume += weightKg * reps;
 
             completedSetLogs.add(
@@ -1404,7 +1498,7 @@ class WorkoutViewModel extends ChangeNotifier {
                 setNumber: s.setNumber,
                 weight: weight,
                 reps: reps,
-                unit: s.unit,
+                unit: WeightUnit.kg,
                 completedAt: endTime,
               ),
             );
@@ -1427,6 +1521,8 @@ class WorkoutViewModel extends ChangeNotifier {
       _sessionLogs.add(sessionLog);
       storageService?.saveWorkoutSessionLog(sessionLog);
       syncDelegate?.sessionSaved(sessionLog);
+    } else if (workout != null && completedSets == 0) {
+      _pendingMessage = 'No sets logged';
     }
     _clearActiveSession();
 
@@ -1570,29 +1666,34 @@ class WorkoutViewModel extends ChangeNotifier {
     final workout = selectedWorkout;
     if (workout == null) return;
 
+    final wasResting = _isRestRunning;
+    final restBefore = restElapsedSeconds;
+    var completedOnThisTap = false;
+
     final updatedExercises = workout.exercises.map((ex) {
       if (ex.id == exerciseId) {
         final updatedSets = ex.sets.map((s) {
           if (s.id == setId) {
             final nextCompleted = !s.isCompleted;
             if (nextCompleted) {
+              completedOnThisTap = true;
               // Trigger rest timer
               resetRestTimer(ex.restTargetSeconds);
               toggleRestTimer();
-            } else {
-              // Set was uncompleted, or user is about to tap set
             }
             return s.copyWith(isCompleted: nextCompleted);
           }
           return s;
         }).toList();
 
-        // Turn 10b: If a new set is being logged/tapped on a STR exercise while rest is running
-        // and < 180s (3:00) has elapsed, trigger amber coaching tip
-        if (_isRestRunning &&
+        // Warn only when a strength set is finished before the rest that
+        // started after the previous set has reached its target.
+        if (completedOnThisTap &&
+            wasResting &&
             DomainCalculations.isEarlyStrengthSet(
               role: ex.role,
-              restElapsedSeconds: _restElapsedSeconds,
+              restElapsedSeconds: restBefore,
+              targetRestSeconds: ex.restTargetSeconds,
             ) &&
             coachingTipsEnabled &&
             !isTipDismissed('early_rest_tip')) {
@@ -1713,8 +1814,10 @@ class WorkoutViewModel extends ChangeNotifier {
     _isOnboardingComplete = true;
     if (chosenPlan != null) {
       _currentPlan = chosenPlan;
+      _planStartedAt = _now();
       _selectedWorkoutIndex = 0;
       storageService?.setActivePlan(chosenPlan);
+      storageService?.setPlanStartedAt(_planStartedAt!);
       _planEdited();
     }
     storageService?.setOnboardingComplete(true);
@@ -1744,6 +1847,8 @@ class WorkoutViewModel extends ChangeNotifier {
     _currentPlan = SeedData.createBlankPlan().copyWith(
       id: 'plan-${_now().microsecondsSinceEpoch}-${_planSequence++}',
     );
+    _planStartedAt = _now();
+    storageService?.setPlanStartedAt(_planStartedAt!);
     _selectedWorkoutIndex = 0;
     _focusExerciseIndex = 0;
     _focusSetIndex = 0;
@@ -1762,6 +1867,8 @@ class WorkoutViewModel extends ChangeNotifier {
     }
     _currentPlan = plan;
     _otherPlans = remaining;
+    _planStartedAt = _now();
+    storageService?.setPlanStartedAt(_planStartedAt!);
     _selectedWorkoutIndex = 0;
     _focusExerciseIndex = 0;
     _focusSetIndex = 0;
@@ -2041,9 +2148,9 @@ class WorkoutViewModel extends ChangeNotifier {
     final sets = latest.completedSets
         .where((s) => s.exerciseName == exerciseName)
         .toList();
-    sets.sort((a, b) => b.unit.toKg(b.weight).compareTo(a.unit.toKg(a.weight)));
+    sets.sort((a, b) => b.weight.compareTo(a.weight));
     final top = sets.first;
-    final kg = top.unit.toKg(top.weight);
+    final kg = top.weight;
     final w = _preferredUnit == WeightUnit.kg ? kg : WeightUnit.kg.toLb(kg);
     final weightStr = w % 1 == 0 ? w.toInt().toString() : w.toStringAsFixed(1);
     return 'last: $weightStr×${top.reps}';
@@ -2075,7 +2182,7 @@ class WorkoutViewModel extends ChangeNotifier {
       for (final s in log.completedSets) {
         if (s.reps > 5) continue;
         final e1rm = DomainCalculations.calculateE1RM(
-          weight: s.unit.toKg(s.weight),
+          weight: s.weight,
           reps: s.reps,
         );
         if (e1rm > (sessionBest[s.exerciseName] ?? 0)) {
@@ -2103,13 +2210,7 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   /// 1-based training week: weeks since the first logged session, else 1.
-  int get currentTrainingWeek {
-    if (_sessionLogs.isEmpty) return 1;
-    final first = _sessionLogs
-        .map((l) => l.startTime)
-        .reduce((a, b) => a.isBefore(b) ? a : b);
-    return DateTime.now().difference(first).inDays ~/ 7 + 1;
-  }
+  int get currentTrainingWeek => currentPlanWeek;
 
   List<String> getExerciseHistoryNames() {
     final names = <String>{};

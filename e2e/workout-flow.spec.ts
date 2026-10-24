@@ -101,4 +101,20 @@ test.describe('Mobile E2E: Workout Planner Suite', () => {
     await secondSet.click();
     await expect(page.getByText('1 OF 17 SETS')).toBeVisible();
   });
+
+  test('A logged set and the session survive a reload', async ({ page }) => {
+    await page.getByText('START WORKOUT A').click();
+    await page.getByRole('button', { name: 'LIST' }).click();
+    await page.getByRole('button', { name: '1 100 kg × 4' }).click();
+    await expect(page.getByText('1 OF 17 SETS')).toBeVisible();
+
+    await page.reload();
+    await waitForFlutterApp(page);
+
+    await expect(page.getByText('RESUME WORKOUT A')).toBeVisible();
+    await expect(page.getByText(/IN PROGRESS/)).toBeVisible();
+
+    await page.getByText('RESUME WORKOUT A').click();
+    await expect(page.getByText('1 OF 17 SETS')).toBeVisible();
+  });
 });

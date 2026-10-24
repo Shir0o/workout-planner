@@ -14,6 +14,22 @@ Make the app hold up for one person using it in a gym. The predicate is a walkth
 4. Delete a session and import a JSON backup.
 5. Log in lb and see the same weight in the logger, the day log, and the e1RM list.
 
+## Status
+
+All six units are implemented.
+
+- Session resume and wall-clock timers: `3f14bdb`.
+- Exercise targets and plan archive: `cd72ed9`, merged into this branch.
+- Backup import, lb day log, and session delete: `735c886`, `8a021c4`, and the integration commits.
+- kg as the stored unit, empty-finish guard, plan week, and the export summary fix: the integration commit on this branch.
+
+Verification at the integration commit:
+
+- `flutter analyze` reports no issues.
+- `flutter test` passes 224 tests with 1 skipped, the existing backend smoke test.
+- `npx playwright test` passes 6 tests, including a logged set that survives a browser reload.
+- Browser screenshots cover Today with a resumed session, the edit-exercise sheet, the new-plan confirm, and the import sheet.
+
 ## Units
 
 Each unit ends with `flutter analyze` and `flutter test` green before the next starts.
@@ -55,3 +71,7 @@ Each unit ends with `flutter analyze` and `flutter test` green before the next s
 - Import reads pasted JSON, not a file picker. The app already exports to the clipboard, and a file picker adds two platform dependencies for one personal-use flow.
 - Plan week uses a local `planStartedAt` timestamp, not a new `Plan` field. A plan field would change the Worker schema and the MCP contract.
 - The Worker stays unchanged. Server history restore is deferred with #48.
+- An empty finish ends the active session without writing a log, and shows "No sets logged".
+- Session delete is local only. The Worker has no session delete route, so the server keeps its copy.
+- The early-rest tip only appears after a second strength set finished before its rest target. The first set no longer triggers it.
+- The export sheet reads real session and set counts. The old hardcoded 1912-set fallback is gone.

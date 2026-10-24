@@ -81,7 +81,7 @@ class _AddExerciseBottomSheetState extends State<AddExerciseBottomSheet> {
 
     final weightKg = exercise == null || exercise.sets.isEmpty
         ? 0.0
-        : exercise.sets.first.unit.toKg(exercise.sets.first.targetWeight);
+        : exercise.sets.first.targetWeight;
     _weightController = TextEditingController(
       text: _formatWeight(
         _unit == WeightUnit.kg ? weightKg : WeightUnit.kg.toLb(weightKg),

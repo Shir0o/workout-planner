@@ -11,6 +11,7 @@ class LocalStorageService {
   static const String keyProgressionReminder = 'progression_reminder_weeks';
   static const String keyActivePlan = 'active_plan';
   static const String keyActiveSession = 'active_session';
+  static const String keyPlanStartedAt = 'plan_started_at';
   static const String keySessionLogs = 'workout_session_logs';
   static const String keyOnboardingComplete = 'onboarding_complete';
 
@@ -87,6 +88,15 @@ class LocalStorageService {
     return _prefs.setString(keyActivePlan, raw);
   }
 
+  DateTime? getPlanStartedAt() {
+    final raw = _prefs.getString(keyPlanStartedAt);
+    return raw == null ? null : DateTime.tryParse(raw);
+  }
+
+  Future<bool> setPlanStartedAt(DateTime date) {
+    return _prefs.setString(keyPlanStartedAt, date.toIso8601String());
+  }
+
   static const String keyOtherPlans = 'other_plans';
 
   /// Plans set aside when a new plan starts or another plan is activated.
@@ -151,11 +161,22 @@ class LocalStorageService {
     return _prefs.setStringList(keySessionLogs, rawList);
   }
 
+  Future<bool> setWorkoutSessionLogs(List<WorkoutSessionLog> logs) async {
+    final rawList = logs.map((l) => jsonEncode(l.toJson())).toList();
+    return _prefs.setStringList(keySessionLogs, rawList);
+  }
+
   /// Replaces the stored log with the same id (e.g. after editing a past day).
   Future<bool> updateWorkoutSessionLog(WorkoutSessionLog log) async {
     final logs = getWorkoutSessionLogs()
         .map((l) => l.id == log.id ? log : l)
         .toList();
+    final rawList = logs.map((l) => jsonEncode(l.toJson())).toList();
+    return _prefs.setStringList(keySessionLogs, rawList);
+  }
+
+  Future<bool> deleteWorkoutSessionLog(String id) async {
+    final logs = getWorkoutSessionLogs()..removeWhere((l) => l.id == id);
     final rawList = logs.map((l) => jsonEncode(l.toJson())).toList();
     return _prefs.setStringList(keySessionLogs, rawList);
   }

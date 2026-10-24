@@ -319,7 +319,7 @@ void main() {
         // Check header date/week and title
         final today = DateFormat('EEE d MMM').format(DateTime.now());
         expect(
-          find.text('${today.toUpperCase()} · WEEK 2 OF 12'),
+          find.text('${today.toUpperCase()} · WEEK 1 OF 12'),
           findsOneWidget,
         );
         expect(find.textContaining('WED 30 SEP'), findsNothing);

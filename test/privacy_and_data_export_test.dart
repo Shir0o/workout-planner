@@ -217,6 +217,32 @@ void main() {
         viewModel.dispose();
       },
     );
+
+    testWidgets('ExportDataSheet opens the import backup sheet', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = LocalStorageService(prefs);
+      final viewModel = WorkoutViewModel(storageService: storage);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: Scaffold(body: ExportDataSheet(viewModel: viewModel)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final importButton = find.byKey(const Key('import-backup-action'));
+      await tester.ensureVisible(importButton);
+      await tester.tap(importButton);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('import-backup-field')), findsOneWidget);
+
+      viewModel.dispose();
+    });
   });
 
   group('Turn 12: Delete Account & 3-Second Hold-to-Confirm Tests', () {

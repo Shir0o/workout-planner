@@ -9,7 +9,7 @@ class SeedData {
       name: 'Full Body 3×',
       sourceCitation: 'Optimal Protocols to Build Strength & Grow Muscles, Dr. Andy Galpin, Huberman Lab Guest Series, Ep. 2 of 6 (Jan 2023)',
       whyFullBody: 'Miss a day and no muscle waits long · heavy lifts first · then volume at ~2 reps in reserve · balance push/pull/squat/hinge/rotation · legs as many sets as upper body · tempo 3-1-1',
-      currentWeek: 2,
+      currentWeek: 1,
       totalWeeks: 12,
       workouts: [_createWorkoutA(), _createWorkoutB(), _createWorkoutC()],
     );

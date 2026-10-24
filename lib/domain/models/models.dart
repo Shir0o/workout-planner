@@ -377,7 +377,7 @@ class Plan {
     required this.name,
     required this.sourceCitation,
     required this.whyFullBody,
-    this.currentWeek = 2,
+    this.currentWeek = 1,
     this.totalWeeks = 12,
     required this.workouts,
   });
@@ -420,7 +420,7 @@ class Plan {
       name: json['name'] as String,
       sourceCitation: json['sourceCitation'] as String,
       whyFullBody: json['whyFullBody'] as String,
-      currentWeek: json['currentWeek'] as int? ?? 2,
+      currentWeek: json['currentWeek'] as int? ?? 1,
       totalWeeks: json['totalWeeks'] as int? ?? 12,
       workouts: (json['workouts'] as List<dynamic>)
           .map((w) => Workout.fromJson(w as Map<String, dynamic>))

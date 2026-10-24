@@ -44,7 +44,7 @@ class _ShareToAiSheetState extends State<ShareToAiSheet> {
     super.initState();
     final defaultAsk =
         widget.customPrompt ??
-        'Look at my ${widget.viewModel.currentPlan?.name ?? "Full Body 3×"} plan and my last 6 sessions. What should change for week ${(widget.viewModel.currentPlan?.currentWeek ?? 2) + 1}?';
+        'Look at my ${widget.viewModel.currentPlan?.name ?? "Full Body 3×"} plan and my last 6 sessions. What should change for week ${widget.viewModel.currentPlanWeek + 1}?';
     _textController = TextEditingController(text: defaultAsk);
   }
 
@@ -58,7 +58,7 @@ class _ShareToAiSheetState extends State<ShareToAiSheet> {
     setState(() {
       if (suggestion == 'Review progress') {
         _textController.text =
-            'Look at my ${widget.viewModel.currentPlan?.name ?? "Full Body 3×"} plan and my last 6 sessions. What should change for week ${(widget.viewModel.currentPlan?.currentWeek ?? 2) + 1}?';
+            'Look at my ${widget.viewModel.currentPlan?.name ?? "Full Body 3×"} plan and my last 6 sessions. What should change for week ${widget.viewModel.currentPlanWeek + 1}?';
       } else if (suggestion == 'Make it 45 min') {
         _textController.text =
             'Adapt my ${widget.viewModel.currentPlan?.name ?? "Full Body 3×"} plan so workouts take about 45 minutes.';
