@@ -115,16 +115,17 @@ void main() {
       expect(vm.sessionLogs.last.completedSets, hasLength(1));
     });
 
-    test('progress left by a killed session is cleared on start', () {
+    test('progress left by a killed session is resumed on start', () {
       vm.startWorkout();
       tickFirstSet();
       vm.dispose(); // app killed mid-workout
       expect(_hasProgress(storage.getActivePlan()!.workouts.first), isTrue);
 
       vm = WorkoutViewModel(storageService: storage);
+      expect(vm.hasActiveSession, isTrue);
       vm.startWorkout();
-      expect(vm.selectedWorkout!.completedSets, 0);
-      expect(_hasProgress(storage.getActivePlan()!.workouts.first), isFalse);
+      expect(vm.selectedWorkout!.completedSets, 1);
+      expect(_hasProgress(storage.getActivePlan()!.workouts.first), isTrue);
       vm.discardWorkout();
     });
   });

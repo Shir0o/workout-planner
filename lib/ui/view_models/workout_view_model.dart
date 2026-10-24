@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../../data/services/local_storage_service.dart';
 import '../../domain/data/seed_data.dart';
@@ -49,13 +50,16 @@ class WorkoutViewModel extends ChangeNotifier {
   bool _isWorkoutActive = false;
   DateTime? _workoutStartTime;
   Timer? _sessionTimer;
-  int _sessionDurationSeconds = 0;
+  ActiveSession? _activeSession;
 
   // Rest timer
   Timer? _restTimer;
+  DateTime? _restStartedAt;
   int _restElapsedSeconds = 0;
   bool _isRestRunning = false;
   int _restTargetSeconds = 180;
+
+  final DateTime Function() _now;
 
   // Focus view tracker
   int _focusExerciseIndex = 0;
@@ -103,16 +107,21 @@ class WorkoutViewModel extends ChangeNotifier {
   bool _showEarlyRestTip = false;
   String? _earlyRestTipMessage;
 
-  WorkoutViewModel({this.storageService, this.remoteUndo, this.syncDelegate}) {
+  WorkoutViewModel({
+    this.storageService,
+    this.remoteUndo,
+    this.syncDelegate,
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now {
     if (storageService != null) {
       _loadFromStorage();
     } else {
       _loadSeedPlan();
     }
-    final today = DateTime.now();
+    final today = _now();
     _calendarMonth = DateTime(today.year, today.month, 1);
     _selectedCalendarDate = DateTime(today.year, today.month, today.day);
-    _selectedWorkoutIndex = _nextWorkoutIndex();
+    if (!hasActiveSession) _selectedWorkoutIndex = _nextWorkoutIndex();
   }
 
   /// Index of the workout after the most recently logged one, else 0.
@@ -186,10 +195,23 @@ class WorkoutViewModel extends ChangeNotifier {
   DateTime get calendarMonth => _calendarMonth;
   DateTime? get selectedCalendarDate => _selectedCalendarDate;
   bool get isWorkoutActive => _isWorkoutActive;
+  bool get hasActiveSession => _activeSession != null;
   DateTime? get workoutStartTime => _workoutStartTime;
-  int get sessionDurationSeconds => _sessionDurationSeconds;
-  int get restElapsedSeconds => _restElapsedSeconds;
+  int get sessionDurationSeconds {
+    final startedAt = _workoutStartTime;
+    if (startedAt == null) return 0;
+    return _now().difference(startedAt).inSeconds.clamp(0, 86400);
+  }
+
+  int get restElapsedSeconds {
+    final startedAt = _restStartedAt;
+    if (startedAt == null) return _restElapsedSeconds;
+    return _now().difference(startedAt).inSeconds.clamp(0, _restTargetSeconds);
+  }
+
   bool get isRestRunning => _isRestRunning;
+  bool get isRestComplete =>
+      _restElapsedSeconds >= _restTargetSeconds && !_isRestRunning;
   int get restTargetSeconds => _restTargetSeconds;
   int get focusExerciseIndex => _focusExerciseIndex;
   int get focusSetIndex => _focusSetIndex;
@@ -549,6 +571,15 @@ class WorkoutViewModel extends ChangeNotifier {
 
     _connectedAis = svc.getConnectedAis() ?? [];
 
+    final savedSession = svc.getActiveSession();
+    if (savedSession != null) {
+      if (_restoreActiveSession(savedSession)) {
+        _startSessionTimer();
+      } else {
+        svc.clearActiveSession();
+      }
+    }
+
     _notificationPreferences = svc.getNotificationPreferences();
     _dismissedTipKeys.clear();
     _dismissedTipKeys.addAll(svc.getDismissedTips());
@@ -815,7 +846,13 @@ class WorkoutViewModel extends ChangeNotifier {
     _coachClients = [];
     _clientCoachRelationship = const ClientCoachRelationship();
     _dismissedTrialEndingTodayCard = false;
-    _sessionDurationSeconds = 0;
+    _sessionTimer?.cancel();
+    _restTimer?.cancel();
+    _activeSession = null;
+    _workoutStartTime = null;
+    _restStartedAt = null;
+    _restElapsedSeconds = 0;
+    _isRestRunning = false;
     _mcpServerUrl = '';
     _mcpTokenMasked = '';
     _planChanges = [];
@@ -1282,18 +1319,59 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   void startWorkout() {
-    if (!_isWorkoutActive) {
-      // Progress left over from a session that ended without a reset.
-      final workout = selectedWorkout;
-      if (workout != null) _resetSetProgress(workout.id);
-      _focusExerciseIndex = 0;
-      _focusSetIndex = 0;
+    final saved = _activeSession;
+    if (saved != null) {
+      if (_restoreActiveSession(saved)) {
+        _startSessionTimer();
+        notifyListeners();
+        return;
+      }
+      _clearActiveSession();
     }
+
+    final workout = selectedWorkout;
+    if (workout == null) return;
+    // Progress left over from a session that ended without a reset.
+    _resetSetProgress(workout.id);
+    _focusExerciseIndex = 0;
+    _focusSetIndex = 0;
     _isWorkoutActive = true;
-    _sessionDurationSeconds = 0;
-    _workoutStartTime = DateTime.now();
+    _workoutStartTime = _now();
+    _activeSession = ActiveSession(
+      workoutId: workout.id,
+      startedAt: _workoutStartTime!,
+      shortOnTime: _isShortOnTimeMode,
+      shortWorkout: _isShortOnTimeMode ? _activeShortWorkout : null,
+    );
+    storageService?.setActiveSession(_activeSession!);
     _startSessionTimer();
     notifyListeners();
+  }
+
+  bool _restoreActiveSession(ActiveSession session) {
+    final plan = _currentPlan;
+    if (plan == null) return false;
+    final index = plan.workouts.indexWhere((w) => w.id == session.workoutId);
+    if (index == -1) return false;
+    _activeSession = session;
+    _workoutStartTime = session.startedAt;
+    _isWorkoutActive = true;
+    _selectedWorkoutIndex = index;
+    if (session.shortOnTime && session.shortWorkout != null) {
+      _isShortOnTimeMode = true;
+      _activeShortWorkout = session.shortWorkout;
+    } else {
+      _isShortOnTimeMode = false;
+      _activeShortWorkout = null;
+    }
+    return true;
+  }
+
+  void _clearActiveSession() {
+    _activeSession = null;
+    _workoutStartTime = null;
+    _isWorkoutActive = false;
+    storageService?.clearActiveSession();
   }
 
   void finishWorkout() {
@@ -1302,7 +1380,8 @@ class WorkoutViewModel extends ChangeNotifier {
     // Persist workout session log if workout was active
     final workout = selectedWorkout;
     if (workout != null && _workoutStartTime != null) {
-      final endTime = DateTime.now();
+      final endTime = _now();
+      final duration = sessionDurationSeconds;
       final completedSetLogs = <CompletedSetLog>[];
       double totalVolume = 0.0;
 
@@ -1336,7 +1415,7 @@ class WorkoutViewModel extends ChangeNotifier {
         workoutTitle: workout.title,
         startTime: _workoutStartTime!,
         endTime: endTime,
-        durationSeconds: _sessionDurationSeconds,
+        durationSeconds: duration,
         totalVolumeKg: totalVolume,
         totalSets: completedSetLogs.length,
         completedSets: completedSetLogs,
@@ -1346,7 +1425,7 @@ class WorkoutViewModel extends ChangeNotifier {
       storageService?.saveWorkoutSessionLog(sessionLog);
       syncDelegate?.sessionSaved(sessionLog);
     }
-    _workoutStartTime = null;
+    _clearActiveSession();
 
     _applyHeldPlan();
     // The log has the sets; the plan goes back to its template.
@@ -1360,7 +1439,7 @@ class WorkoutViewModel extends ChangeNotifier {
   void discardWorkout() {
     if (!_isWorkoutActive) return;
     _endSession();
-    _workoutStartTime = null;
+    _clearActiveSession();
     final workout = selectedWorkout;
     _applyHeldPlan();
     if (workout != null) _resetSetProgress(workout.id);
@@ -1378,6 +1457,7 @@ class WorkoutViewModel extends ChangeNotifier {
     _isWorkoutActive = false;
     _sessionTimer?.cancel();
     _restTimer?.cancel();
+    _restStartedAt = null;
     _isRestRunning = false;
   }
 
@@ -1433,22 +1513,40 @@ class WorkoutViewModel extends ChangeNotifier {
 
   void _startSessionTimer() {
     _sessionTimer?.cancel();
-    _sessionTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      _sessionDurationSeconds++;
-      notifyListeners();
+    _sessionTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      tickClocks();
     });
   }
 
+  /// Recomputes the clocks from wall time and stops the rest timer at target.
+  /// UI rebuilds every second while a session or rest timer is running.
+  void tickClocks() {
+    if (_isRestRunning && restElapsedSeconds >= _restTargetSeconds) {
+      _restElapsedSeconds = _restTargetSeconds;
+      _restStartedAt = null;
+      _restTimer?.cancel();
+      _isRestRunning = false;
+      HapticFeedback.mediumImpact();
+    }
+    notifyListeners();
+  }
+
+  @visibleForTesting
+  void tickClocksForTest() => tickClocks();
+
   void toggleRestTimer() {
     if (_isRestRunning) {
+      _restElapsedSeconds = restElapsedSeconds;
+      _restStartedAt = null;
       _restTimer?.cancel();
       _isRestRunning = false;
     } else {
+      if (_restElapsedSeconds >= _restTargetSeconds) _restElapsedSeconds = 0;
+      _restStartedAt = _now().subtract(Duration(seconds: _restElapsedSeconds));
       _isRestRunning = true;
       _restTimer?.cancel();
-      _restTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-        _restElapsedSeconds++;
-        notifyListeners();
+      _restTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        tickClocks();
       });
     }
     notifyListeners();
@@ -1456,6 +1554,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   void resetRestTimer([int? newTargetSeconds]) {
     _restTimer?.cancel();
+    _restStartedAt = null;
     _isRestRunning = false;
     _restElapsedSeconds = 0;
     if (newTargetSeconds != null) {
@@ -1888,7 +1987,7 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   String get restTimerDisplay {
-    final elapsed = formatDuration(_restElapsedSeconds);
+    final elapsed = formatDuration(restElapsedSeconds);
     final target = formatDuration(_restTargetSeconds);
     return 'REST $elapsed / $target';
   }

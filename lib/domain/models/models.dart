@@ -308,6 +308,42 @@ class Workout {
   }
 }
 
+/// A workout that is in progress. Set progress lives in the saved plan, except
+/// for short-on-time sessions, whose adapted workout exists only here.
+class ActiveSession {
+  final String workoutId;
+  final DateTime startedAt;
+  final bool shortOnTime;
+  final Workout? shortWorkout;
+
+  const ActiveSession({
+    required this.workoutId,
+    required this.startedAt,
+    this.shortOnTime = false,
+    this.shortWorkout,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'workoutId': workoutId,
+      'startedAt': startedAt.toIso8601String(),
+      'shortOnTime': shortOnTime,
+      'shortWorkout': shortWorkout?.toJson(),
+    };
+  }
+
+  factory ActiveSession.fromJson(Map<String, dynamic> json) {
+    return ActiveSession(
+      workoutId: json['workoutId'] as String,
+      startedAt: DateTime.parse(json['startedAt'] as String),
+      shortOnTime: json['shortOnTime'] as bool? ?? false,
+      shortWorkout: json['shortWorkout'] == null
+          ? null
+          : Workout.fromJson(json['shortWorkout'] as Map<String, dynamic>),
+    );
+  }
+}
+
 class Plan {
   final String id;
   final String name;

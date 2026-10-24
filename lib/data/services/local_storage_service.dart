@@ -10,6 +10,7 @@ class LocalStorageService {
   static const String keyCoachingTips = 'coaching_tips_enabled';
   static const String keyProgressionReminder = 'progression_reminder_weeks';
   static const String keyActivePlan = 'active_plan';
+  static const String keyActiveSession = 'active_session';
   static const String keySessionLogs = 'workout_session_logs';
   static const String keyOnboardingComplete = 'onboarding_complete';
 
@@ -84,6 +85,25 @@ class LocalStorageService {
   Future<bool> setActivePlan(Plan plan) async {
     final raw = jsonEncode(plan.toJson());
     return _prefs.setString(keyActivePlan, raw);
+  }
+
+  // Active session: JSON string, cleared when the workout finishes or is discarded.
+  ActiveSession? getActiveSession() {
+    final raw = _prefs.getString(keyActiveSession);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return ActiveSession.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> setActiveSession(ActiveSession session) async {
+    return _prefs.setString(keyActiveSession, jsonEncode(session.toJson()));
+  }
+
+  Future<bool> clearActiveSession() {
+    return _prefs.remove(keyActiveSession);
   }
 
   // Workout Session Logs

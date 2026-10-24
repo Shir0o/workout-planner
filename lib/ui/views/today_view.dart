@@ -152,6 +152,42 @@ class TodayView extends StatelessWidget {
                         ),
                         const SizedBox(height: 14),
 
+                        if (viewModel.hasActiveSession) ...[
+                          Container(
+                            key: const Key('today-resume-banner'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1C2310),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0xFF3A4A1C),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.play_circle_outline,
+                                  size: 18,
+                                  color: AppColors.primaryLime,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'IN PROGRESS · ${viewModel.formatDuration(viewModel.sessionDurationSeconds)}',
+                                  style: AppTypography.mono(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.primaryLime,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+
                         // A/B/C Workout Switcher Pills + Short on time button
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -965,7 +1001,8 @@ class TodayView extends StatelessWidget {
                   right: 20,
                   bottom: 30,
                   child: PillButton(
-                    label: 'START ${workout.title}',
+                    label:
+                        '${viewModel.hasActiveSession ? 'RESUME' : 'START'} ${workout.title}',
                     onTap: () {
                       viewModel.startWorkout();
                       Navigator.push(

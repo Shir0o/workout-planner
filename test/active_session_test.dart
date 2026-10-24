@@ -1,0 +1,86 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:workout_planner/data/services/local_storage_service.dart';
+import 'package:workout_planner/ui/view_models/workout_view_model.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late LocalStorageService storage;
+  late DateTime now;
+  late WorkoutViewModel vm;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    storage = await LocalStorageService.init();
+    now = DateTime(2026, 10, 24, 7);
+    vm = WorkoutViewModel(storageService: storage, now: () => now);
+  });
+
+  tearDown(() => vm.dispose());
+
+  void tickFirstSet(WorkoutViewModel target) {
+    final ex = target.selectedWorkout!.exercises.first;
+    target.toggleSetCompleted(exerciseId: ex.id, setId: ex.sets.first.id);
+  }
+
+  test('resumes an interrupted workout with its sets and elapsed time', () {
+    vm.startWorkout();
+    tickFirstSet(vm);
+    final startedAt = vm.workoutStartTime!;
+    vm.dispose();
+
+    now = startedAt.add(const Duration(minutes: 12, seconds: 5));
+    vm = WorkoutViewModel(storageService: storage, now: () => now);
+
+    expect(vm.hasActiveSession, isTrue);
+    expect(vm.isWorkoutActive, isTrue);
+    expect(vm.sessionDurationSeconds, 725);
+    expect(vm.selectedWorkout!.completedSets, 1);
+
+    vm.startWorkout();
+    expect(vm.selectedWorkout!.completedSets, 1);
+  });
+
+  test('finishing a resumed workout logs the wall-clock duration', () {
+    vm.startWorkout();
+    tickFirstSet(vm);
+    final startedAt = vm.workoutStartTime!;
+    vm.dispose();
+
+    now = startedAt.add(const Duration(minutes: 12, seconds: 5));
+    vm = WorkoutViewModel(storageService: storage, now: () => now);
+    vm.finishWorkout();
+
+    expect(vm.sessionLogs.single.durationSeconds, 725);
+    expect(vm.hasActiveSession, isFalse);
+    expect(storage.getActiveSession(), isNull);
+  });
+
+  test('rest timer stops at its target', () {
+    vm.startWorkout();
+    vm.resetRestTimer(60);
+    vm.toggleRestTimer();
+    expect(vm.isRestRunning, isTrue);
+
+    now = now.add(const Duration(seconds: 61));
+    vm.tickClocksForTest();
+
+    expect(vm.isRestRunning, isFalse);
+    expect(vm.restElapsedSeconds, 60);
+    expect(vm.isRestComplete, isTrue);
+  });
+
+  test('starting a rest again after it finished resets the count', () {
+    vm.startWorkout();
+    vm.resetRestTimer(1);
+    vm.toggleRestTimer();
+    now = now.add(const Duration(seconds: 2));
+    vm.tickClocksForTest();
+    expect(vm.isRestComplete, isTrue);
+
+    vm.toggleRestTimer();
+    expect(vm.isRestRunning, isTrue);
+    expect(vm.restElapsedSeconds, 0);
+  });
+}
