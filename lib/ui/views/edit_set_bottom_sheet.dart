@@ -234,7 +234,7 @@ class _EditSetBottomSheetState extends State<EditSetBottomSheet> {
           ),
           const SizedBox(height: 18),
 
-          // Buttons: Cancel & Save & mark done
+          // Buttons: Cancel, Save (keeps the set open), Save & mark done
           Row(
             children: [
               InkWell(
@@ -242,7 +242,7 @@ class _EditSetBottomSheetState extends State<EditSetBottomSheet> {
                 borderRadius: BorderRadius.circular(29),
                 child: Container(
                   height: 58,
-                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   decoration: BoxDecoration(
                     color: AppColors.surface3,
                     borderRadius: BorderRadius.circular(29),
@@ -260,13 +260,38 @@ class _EditSetBottomSheetState extends State<EditSetBottomSheet> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: PillButton(
-                  label: 'SAVE & MARK DONE',
-                  height: 58,
-                  onTap: () => _save(true),
+                child: InkWell(
+                  key: const Key('edit-set-save-btn'),
+                  onTap: () => _save(false),
+                  borderRadius: BorderRadius.circular(29),
+                  child: Container(
+                    height: 58,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(29),
+                      border: Border.all(
+                        color: AppColors.borderMedium,
+                        width: 1.5,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      'SAVE',
+                      style: AppTypography.display(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          PillButton(
+            label: 'SAVE & MARK DONE',
+            height: 58,
+            onTap: () => _save(true),
           ),
         ],
       ),

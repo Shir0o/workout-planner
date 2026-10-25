@@ -24,6 +24,7 @@ class SwapGuardrailSheet extends StatefulWidget {
 
 class _SwapGuardrailSheetState extends State<SwapGuardrailSheet> {
   String? _selectedVariation;
+  late final TextEditingController _nameController;
 
   List<String> get _variations {
     if (widget.exercise.variations.isNotEmpty) {
@@ -44,6 +45,16 @@ class _SwapGuardrailSheetState extends State<SwapGuardrailSheet> {
     _selectedVariation = _variations.isNotEmpty
         ? _variations.first
         : 'Close grip';
+    final base = widget.exercise.name;
+    _nameController = TextEditingController(
+      text: _variations.isEmpty ? base : '${_variations.first} $base',
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
   }
 
   @override
@@ -287,7 +298,10 @@ class _SwapGuardrailSheetState extends State<SwapGuardrailSheet> {
               final isSelected = _selectedVariation == v;
               return InkWell(
                 key: Key('variation-chip-$v'),
-                onTap: () => setState(() => _selectedVariation = v),
+                onTap: () => setState(() {
+                  _selectedVariation = v;
+                  _nameController.text = '$v ${widget.exercise.name}';
+                }),
                 borderRadius: BorderRadius.circular(14),
                 child: Container(
                   padding: const EdgeInsets.symmetric(

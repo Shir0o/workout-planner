@@ -51,6 +51,25 @@ class _ProgressSheetState extends State<ProgressSheet> {
     return DomainCalculations.calculateE1RM(weight: _newWeight, reps: 4);
   }
 
+  int get _baseReps =>
+      widget.exercise.sets.isEmpty ? 4 : widget.exercise.sets.first.targetReps;
+
+  int get _baseSets =>
+      widget.exercise.sets.isEmpty ? 1 : widget.exercise.sets.length;
+
+  /// True when every logged set for this lift reached its rep target.
+  bool get _allRepsHit => widget.viewModel.allRepsHitLastTime(widget.exercise);
+
+  String get _headerLabel {
+    final last = widget.viewModel.lastLoggedAtFor(widget.exercise.name);
+    if (last == null) return 'NO HISTORY YET · START LIGHT';
+    final days = DateTime.now().difference(last).inDays;
+    if (days < 7) return 'LAST LOGGED THIS WEEK';
+    final weeks = (days / 7).floor();
+    final period = weeks == 1 ? '1 WEEK' : '$weeks WEEKS';
+    return '$period AT THIS WEIGHT · ${_allRepsHit ? 'ALL REPS HIT' : 'BUILD TO THE TOP REP'}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final unitLabel = widget.viewModel.preferredUnit.label;
@@ -66,6 +85,21 @@ class _ProgressSheetState extends State<ProgressSheet> {
     final e1rmStr = _e1rmAt4Reps.round().toString();
 
     final isWarning = _selectedPercent > 5;
+    final nowValue = switch (_selectedType) {
+      ProgressType.weight => '$nowWeightStr $unitLabel',
+      ProgressType.reps => '$_baseReps reps',
+      ProgressType.sets => '$_baseSets sets',
+    };
+    final newValue = switch (_selectedType) {
+      ProgressType.weight => newWeightStr,
+      ProgressType.reps => '${_baseReps + 1}',
+      ProgressType.sets => '${_baseSets + 1}',
+    };
+    final newCaption = switch (_selectedType) {
+      ProgressType.weight => unitLabel,
+      ProgressType.reps => 'reps',
+      ProgressType.sets => 'sets',
+    };
 
     return Container(
       decoration: const BoxDecoration(
@@ -97,7 +131,7 @@ class _ProgressSheetState extends State<ProgressSheet> {
 
           // Header
           Text(
-            '2 WEEKS AT THIS WEIGHT · ALL REPS HIT',
+            _headerLabel,
             style: AppTypography.mono(
               fontSize: 11,
               fontWeight: FontWeight.w600,
@@ -151,7 +185,7 @@ class _ProgressSheetState extends State<ProgressSheet> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '$nowWeightStr $unitLabel',
+                      nowValue,
                       style: AppTypography.body(
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
@@ -172,14 +206,14 @@ class _ProgressSheetState extends State<ProgressSheet> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      'NEW · ${unitLabel.toUpperCase()}',
+                      'NEW · ${newCaption.toUpperCase()}',
                       style: AppTypography.mono(
                         fontSize: 10.5,
                         color: AppColors.textMuted,
                       ),
                     ),
                     Text(
-                      newWeightStr,
+                      newValue,
                       style: AppTypography.display(
                         fontSize: 52,
                         height: 1.0,
@@ -193,45 +227,49 @@ class _ProgressSheetState extends State<ProgressSheet> {
           ),
           const SizedBox(height: 16),
 
-          // Overload chips: +3%, +4%, +5%, Custom +10%
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [3, 4, 5, 10].map((pct) {
-              final isSelected = _selectedPercent == pct;
-              final label = pct == 10 ? 'Custom +10%' : '+$pct%';
-              final chipBg = isSelected
-                  ? (pct > 5 ? AppColors.coachingAmber : AppColors.primaryLime)
-                  : AppColors.surface3;
-              final chipColor = isSelected
-                  ? AppColors.textDark
-                  : AppColors.textPrimary;
+          if (_selectedType == ProgressType.weight) ...[
+            // Overload chips: +3%, +4%, +5%, Custom +10%
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [3, 4, 5, 10].map((pct) {
+                final isSelected = _selectedPercent == pct;
+                final label = pct == 10 ? 'Custom +10%' : '+$pct%';
+                final chipBg = isSelected
+                    ? (pct > 5
+                          ? AppColors.coachingAmber
+                          : AppColors.primaryLime)
+                    : AppColors.surface3;
+                final chipColor = isSelected
+                    ? AppColors.textDark
+                    : AppColors.textPrimary;
 
-              return InkWell(
-                key: Key('overload-chip-$pct'),
-                onTap: () => setState(() => _selectedPercent = pct),
-                borderRadius: BorderRadius.circular(14),
-                child: Container(
-                  height: 44,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: BoxDecoration(
-                    color: chipBg,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    label,
-                    style: AppTypography.mono(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: chipColor,
+                return InkWell(
+                  key: Key('overload-chip-$pct'),
+                  onTap: () => setState(() => _selectedPercent = pct),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    height: 44,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    decoration: BoxDecoration(
+                      color: chipBg,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      label,
+                      style: AppTypography.mono(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: chipColor,
+                      ),
                     ),
                   ),
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 14),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 14),
+          ],
 
           // Turn 10e: Light lift step warning
           if (widget.viewModel.coachingTipsEnabled &&
@@ -308,7 +346,7 @@ class _ProgressSheetState extends State<ProgressSheet> {
           ],
 
           // Explanatory text or warning banner
-          if (!isWarning)
+          if (_selectedType == ProgressType.weight && !isWarning)
             Text(
               '$rawStr rounded to the nearest plate. Estimated 1RM ≈ $e1rmStr at 4 reps.',
               style: AppTypography.body(
@@ -317,7 +355,7 @@ class _ProgressSheetState extends State<ProgressSheet> {
                 height: 1.45,
               ),
             )
-          else
+          else if (_selectedType == ProgressType.weight)
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -349,19 +387,37 @@ class _ProgressSheetState extends State<ProgressSheet> {
             ),
           const SizedBox(height: 20),
 
-          // Primary button: Set new weight
+          // Primary button follows the selected dimension.
           PillButton(
             key: const Key('set-new-weight-btn'),
-            label: 'SET NEW WEIGHT',
+            label: switch (_selectedType) {
+              ProgressType.weight => 'SET NEW WEIGHT',
+              ProgressType.reps => 'ADD A REP',
+              ProgressType.sets => 'ADD A SET',
+            },
             height: 58,
             onTap: () {
-              final weightInKg = widget.viewModel.preferredUnit == WeightUnit.kg
-                  ? _newWeight
-                  : WeightUnit.lb.toKg(_newWeight);
-              widget.viewModel.progressExerciseWeight(
-                exerciseId: widget.exercise.id,
-                newWeight: weightInKg,
-              );
+              switch (_selectedType) {
+                case ProgressType.weight:
+                  final weightInKg =
+                      widget.viewModel.preferredUnit == WeightUnit.kg
+                      ? _newWeight
+                      : WeightUnit.lb.toKg(_newWeight);
+                  widget.viewModel.progressExercise(
+                    exerciseId: widget.exercise.id,
+                    newWeight: weightInKg,
+                  );
+                case ProgressType.reps:
+                  widget.viewModel.progressExercise(
+                    exerciseId: widget.exercise.id,
+                    newReps: _baseReps + 1,
+                  );
+                case ProgressType.sets:
+                  widget.viewModel.progressExercise(
+                    exerciseId: widget.exercise.id,
+                    newSets: _baseSets + 1,
+                  );
+              }
               Navigator.of(context).pop();
             },
           ),

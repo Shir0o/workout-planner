@@ -908,7 +908,7 @@ void main() {
         expect(find.text('Review progress'), findsOneWidget);
         expect(find.text('Make it 45 min'), findsOneWidget);
         expect(find.text('Claude'), findsOneWidget);
-        expect(find.text('OPEN CLAUDE'), findsOneWidget);
+        expect(find.text('COPY QUESTION'), findsOneWidget);
 
         // Tap copy
         await tester.tap(find.byKey(const Key('share-client-Copy')));

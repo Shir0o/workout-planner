@@ -62,6 +62,7 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
         userEmail: widget.viewModel.hasAccount
             ? widget.viewModel.userEmail
             : null,
+        planStartedAt: widget.viewModel.planStartedAt,
       );
     } else {
       return DataExportService.generateCsv(

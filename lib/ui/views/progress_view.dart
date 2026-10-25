@@ -104,12 +104,17 @@ class _ProgressViewState extends State<ProgressView> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                weeksUntilDeload == 0
+                                currentWeek > _deloadWeek
+                                    ? 'Deload due now'
+                                    : currentWeek == _deloadWeek
                                     ? 'This week · week $_deloadWeek'
                                     : 'In $weeksUntilDeload weeks · week $_deloadWeek',
                                 style: AppTypography.body(
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
+                                  color: currentWeek >= _deloadWeek
+                                      ? AppColors.coachingAmber
+                                      : AppColors.textPrimary,
                                 ),
                               ),
                             ],
@@ -317,9 +322,20 @@ class _ProgressViewState extends State<ProgressView> {
                               InkWell(
                                 key: const Key('coaching-add-sets-btn'),
                                 onTap: () {
+                                  final changed = widget.viewModel
+                                      .addSetToHypertrophyLifts();
                                   setState(() {
-                                    _setsAdded = true;
+                                    _setsAdded = changed > 0;
                                   });
+                                  if (changed == 0) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'This workout has no hypertrophy lifts to add to.',
+                                        ),
+                                      ),
+                                    );
+                                  }
                                 },
                                 child: Text(
                                   _setsAdded ? 'Sets added ✓' : 'Add sets',

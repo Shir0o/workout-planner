@@ -33,6 +33,13 @@ class _ShareToAiSheetState extends State<ShareToAiSheet> {
   int _selectedOpenIn = 0; // 0: Claude, 1: ChatGPT, 2: Gemini, 3: Copy
   bool _copied = false;
 
+  bool _isConnected(String name) => widget.viewModel.connectedAis.any(
+    (ai) => ai.name.toLowerCase().contains(name.toLowerCase()),
+  );
+
+  String _statusFor(String name) =>
+      _isConnected(name) ? 'connected' : 'not set up';
+
   final List<String> _suggestions = [
     'Review progress',
     'Make it 45 min',
@@ -210,8 +217,10 @@ class _ShareToAiSheetState extends State<ShareToAiSheet> {
                 child: _buildClientTile(
                   index: 0,
                   name: 'Claude',
-                  status: 'connected',
-                  statusColor: AppColors.primaryLime,
+                  status: _statusFor('Claude'),
+                  statusColor: _isConnected('Claude')
+                      ? AppColors.primaryLime
+                      : AppColors.textSubtle,
                   selectedBg: const Color(0xFF1C2310),
                   selectedBorder: AppColors.primaryLime,
                 ),
@@ -222,8 +231,10 @@ class _ShareToAiSheetState extends State<ShareToAiSheet> {
                 child: _buildClientTile(
                   index: 1,
                   name: 'ChatGPT',
-                  status: 'connected',
-                  statusColor: AppColors.textMuted,
+                  status: _statusFor('ChatGPT'),
+                  statusColor: _isConnected('ChatGPT')
+                      ? AppColors.primaryLime
+                      : AppColors.textSubtle,
                   selectedBg: AppColors.surface2,
                   selectedBorder: AppColors.borderLight,
                 ),
@@ -234,8 +245,10 @@ class _ShareToAiSheetState extends State<ShareToAiSheet> {
                 child: _buildClientTile(
                   index: 2,
                   name: 'Gemini',
-                  status: 'not set up',
-                  statusColor: AppColors.textSubtle,
+                  status: _statusFor('Gemini'),
+                  statusColor: _isConnected('Gemini')
+                      ? AppColors.primaryLime
+                      : AppColors.textSubtle,
                   selectedBg: AppColors.surface2,
                   selectedBorder: AppColors.borderLight,
                 ),
@@ -287,13 +300,7 @@ class _ShareToAiSheetState extends State<ShareToAiSheet> {
               ),
               alignment: Alignment.center,
               child: Text(
-                _selectedOpenIn == 0
-                    ? 'OPEN CLAUDE'
-                    : _selectedOpenIn == 1
-                    ? 'OPEN CHATGPT'
-                    : _selectedOpenIn == 2
-                    ? 'CONNECT AI FIRST'
-                    : 'COPY QUESTION',
+                'COPY QUESTION',
                 style: AppTypography.display(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,

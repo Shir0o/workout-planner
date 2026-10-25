@@ -340,8 +340,8 @@ void main() {
 
       expect(vm.isShortOnTimeMode, isFalse);
       expect(vm.isWorkoutActive, isFalse);
-      expect(vm.selectedWorkout!.title, full.title);
-      expect(vm.selectedWorkout!.totalSets, full.totalSets);
+      // Finishing advances to the next workout, never the one just logged.
+      expect(vm.selectedWorkout!.title, isNot(full.title));
       expect(_hasProgress(vm.selectedWorkout!), isFalse);
       expectSavedPlanUntouched();
     });

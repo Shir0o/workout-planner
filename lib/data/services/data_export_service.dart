@@ -18,6 +18,7 @@ class DataExportService {
     required int progressionReminderWeeks,
     required bool coachingTipsEnabled,
     String? userEmail,
+    DateTime? planStartedAt,
   }) {
     final allPlans = <Map<String, dynamic>>[];
     if (activePlan != null) {
@@ -33,6 +34,7 @@ class DataExportService {
       'app': 'Workout Planner',
       'version': '1.0.0',
       'exportedAt': DateTime.now().toIso8601String(),
+      'planStartedAt': planStartedAt?.toIso8601String(),
       'account': {'userEmail': userEmail ?? ''},
       'settings': {
         'preferredUnit': preferredUnit.label,
@@ -49,16 +51,14 @@ class DataExportService {
   }
 
   /// Generates CSV format with one row per set
-  /// Headers: date,workout,exercise,set,weight_kg,reps,rir,e1rm
+  /// Headers: date,workout,exercise,set,weight_kg,reps,e1rm
   static String generateCsv({
     required List<WorkoutSessionLog> sessionLogs,
     WeightUnit unit = WeightUnit.kg,
   }) {
     final buffer = StringBuffer();
     // Header row
-    buffer.writeln(
-      'date,workout,exercise,set,weight_${unit.label},reps,rir,e1rm',
-    );
+    buffer.writeln('date,workout,exercise,set,weight_${unit.label},reps,e1rm');
 
     final dateFormat = DateFormat('yyyy-MM-dd');
 
@@ -72,14 +72,13 @@ class DataExportService {
         final setNum = s.setNumber;
         final weight = weightForDisplay(s.weight, unit);
         final reps = s.reps;
-        const rir = 2;
         final e1rm = DomainCalculations.calculateE1RM(
           weight: weight,
           reps: reps,
         ).toStringAsFixed(1);
 
         buffer.writeln(
-          '$dateStr,$workoutTitle,$exName,$setNum,${formatWeight(weight)},$reps,$rir,$e1rm',
+          '$dateStr,$workoutTitle,$exName,$setNum,${formatWeight(weight)},$reps,$e1rm',
         );
       }
     }

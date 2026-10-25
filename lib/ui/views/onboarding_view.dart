@@ -172,7 +172,12 @@ class OnboardingView extends StatelessWidget {
                       // Start suggested plan (primary pill button, 72px)
                       InkWell(
                         key: const Key('onboarding-start-suggested-btn'),
-                        onTap: () => viewModel.startSuggestedPlan(),
+                        onTap: () {
+                          if (viewModel.startSuggestedPlan() &&
+                              Navigator.canPop(context)) {
+                            Navigator.pop(context);
+                          }
+                        },
                         borderRadius: BorderRadius.circular(36),
                         child: Container(
                           height: 72,
@@ -250,7 +255,12 @@ class OnboardingView extends StatelessWidget {
                       // Start blank (subtle text button, 40px)
                       InkWell(
                         key: const Key('onboarding-start-blank-btn'),
-                        onTap: () => viewModel.startBlankPlan(),
+                        onTap: () {
+                          if (viewModel.startBlankPlan() &&
+                              Navigator.canPop(context)) {
+                            Navigator.pop(context);
+                          }
+                        },
                         borderRadius: BorderRadius.circular(8),
                         child: Container(
                           height: 40,

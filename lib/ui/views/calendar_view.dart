@@ -31,7 +31,7 @@ class CalendarView extends StatelessWidget {
         // Approximate 4.3 weeks per month or 4 weeks
         final ratePerWk = (sessionCount / 4.0).toStringAsFixed(1);
 
-        final selectedSession = viewModel.selectedDaySession;
+        final selectedSessions = viewModel.selectedDaySessions;
         final selectedDate = viewModel.selectedCalendarDate;
 
         return Scaffold(
@@ -161,80 +161,89 @@ class CalendarView extends StatelessWidget {
 
                   const SizedBox(height: 18),
 
-                  // Day Preview Card
-                  if (selectedSession != null) ...[
-                    InkWell(
-                      key: const Key('calendar-day-preview-card'),
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => DayLogView(
-                              session: selectedSession,
-                              viewModel: viewModel,
-                              onDelete: () =>
-                                  viewModel.deleteSession(selectedSession.id),
+                  // Day Preview Cards (one per session that day)
+                  if (selectedSessions.isNotEmpty) ...[
+                    for (var i = 0; i < selectedSessions.length; i++) ...[
+                      InkWell(
+                        key: Key(
+                          selectedSessions.length == 1
+                              ? 'calendar-day-preview-card'
+                              : 'calendar-day-preview-card-$i',
+                        ),
+                        onTap: () {
+                          final session = selectedSessions[i];
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => DayLogView(
+                                session: session,
+                                viewModel: viewModel,
+                                onDelete: () =>
+                                    viewModel.deleteSession(session.id),
+                              ),
                             ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(16),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
                           ),
-                        );
-                      },
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 14,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface1,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    DateFormat('EEE d MMM')
-                                        .format(selectedSession.date)
-                                        .toUpperCase(),
-                                    style: AppTypography.mono(
-                                      fontSize: 10.5,
-                                      letterSpacing: 0.6,
-                                      color: AppColors.textMuted,
+                          decoration: BoxDecoration(
+                            color: AppColors.surface1,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      DateFormat('EEE d MMM')
+                                          .format(selectedSessions[i].date)
+                                          .toUpperCase(),
+                                      style: AppTypography.mono(
+                                        fontSize: 10.5,
+                                        letterSpacing: 0.6,
+                                        color: AppColors.textMuted,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    '${selectedSession.workoutTitle} · ${selectedSession.durationMinutes} min',
-                                    style: AppTypography.body(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.w700,
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      '${selectedSessions[i].workoutTitle} · ${selectedSessions[i].durationMinutes} min',
+                                      style: AppTypography.body(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    '${selectedSession.totalSets} sets · ${NumberFormat('#,###').format(selectedSession.totalVolumeKg)} kg',
-                                    style: AppTypography.mono(
-                                      fontSize: 12,
-                                      color: const Color(0xFFC9CAC1),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      '${selectedSessions[i].totalSets} sets · ${NumberFormat('#,###').format(selectedSessions[i].totalVolumeKg)} kg',
+                                      style: AppTypography.mono(
+                                        fontSize: 12,
+                                        color: const Color(0xFFC9CAC1),
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                            const Text(
-                              '›',
-                              style: TextStyle(
-                                color: AppColors.textSubtle,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
+                              const Text(
+                                '›',
+                                style: TextStyle(
+                                  color: AppColors.textSubtle,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
+                      if (i < selectedSessions.length - 1)
+                        const SizedBox(height: 8),
+                    ],
                   ] else if (selectedDate != null) ...[
                     Container(
                       padding: const EdgeInsets.symmetric(
