@@ -11,6 +11,7 @@ import 'package:workout_planner/ui/views/clients_view.dart';
 import 'package:workout_planner/ui/views/connect_ai_view.dart';
 import 'package:workout_planner/ui/views/invite_client_sheet.dart';
 import 'package:workout_planner/ui/views/paywall_sheet.dart';
+import 'package:workout_planner/ui/views/plans_view.dart';
 import 'package:workout_planner/ui/views/remove_client_sheet.dart';
 import 'package:workout_planner/ui/views/subscription_view.dart';
 import 'package:workout_planner/ui/views/today_view.dart';
@@ -188,6 +189,49 @@ void main() {
         expect(find.text('Continue on Free'), findsOneWidget);
       },
     );
+
+    testWidgets('a Free user with one archived plan sees the paywall', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final vm = WorkoutViewModel();
+      vm.setStateForTest(otherPlans: [SeedData.createGalpinFullBodyPlan()]);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: PlansView(viewModel: vm, businessFeatures: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('plans-new-plan-btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('CONNECT YOUR AI'), findsOneWidget);
+      expect(find.byKey(const Key('paywall-start-trial-btn')), findsOneWidget);
+    });
+
+    testWidgets('ConnectAiView tells a Free user that edits are held', (
+      tester,
+    ) async {
+      final vm = WorkoutViewModel();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: ConnectAiView(viewModel: vm, businessFeatures: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('connect-ai-free-banner')), findsOneWidget);
+
+      vm.activateCoachSubscription();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('connect-ai-free-banner')), findsNothing);
+    });
 
     testWidgets(
       'TodayView renders Turn 7g trial ending card and Turn 7i held AI card',

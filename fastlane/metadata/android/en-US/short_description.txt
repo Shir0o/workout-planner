@@ -1,0 +1,1 @@
+Offline strength logger. Connect your own AI to edit plans, with Undo.

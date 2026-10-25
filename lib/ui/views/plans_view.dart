@@ -1,14 +1,23 @@
 import 'package:flutter/material.dart';
 
+import '../../config/feature_flags.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
+import 'paywall_sheet.dart';
 import 'share_to_ai_sheet.dart';
 import 'workout_editor_view.dart';
 
 class PlansView extends StatelessWidget {
   final WorkoutViewModel viewModel;
 
-  const PlansView({super.key, required this.viewModel});
+  /// Coach / paywall / subscription UI; off in the MVP (see feature_flags.dart).
+  final bool businessFeatures;
+
+  const PlansView({
+    super.key,
+    required this.viewModel,
+    this.businessFeatures = kBusinessFeatures,
+  });
 
   bool _blockedByActiveSession(BuildContext context) {
     if (!viewModel.hasActiveSession) return false;
@@ -22,6 +31,12 @@ class PlansView extends StatelessWidget {
 
   Future<void> _startNewPlan(BuildContext context) async {
     if (_blockedByActiveSession(context)) return;
+    if (businessFeatures &&
+        !viewModel.hasActiveSubscription &&
+        viewModel.otherPlans.isNotEmpty) {
+      PaywallSheet.show(context, viewModel: viewModel);
+      return;
+    }
     final plan = viewModel.currentPlan;
     final hasExercises =
         plan != null && plan.workouts.any((w) => w.exercises.isNotEmpty);

@@ -11,6 +11,7 @@ Last updated: 2026-10-24. Scope: work that lives outside this repository. Each r
 | Turn on Pro in the app | Blocked on owner | The paid surfaces default to hidden. `kBusinessFeatures` reads the `BUSINESS_FEATURES` compile-time flag, which defaults to `false`. Build with `--dart-define=BUSINESS_FEATURES=true`, then test the purchase, restore, trial, and cancel paths. | `lib/config/feature_flags.dart`, `lib/config/pricing.dart`, `lib/ui/views/paywall_sheet.dart`. |
 | Worker deployment and app URL | Blocked on owner | Provision Cloudflare, apply the D1 migrations, deploy the Worker, and set the `API_BASE_URL` repository variable. Without it, Connect AI shows "Server not configured". | `README.md`, `backend/wrangler.jsonc`, `backend/d1/migrations/`. |
 | Product ID parity check | Ready | The site copy and `lib/config/pricing.dart` agree on $4.99/$29.99/7 days, and the two product IDs are fixed in `lib/config/pricing.dart`. Recheck after the store products exist. | `lib/config/pricing.dart`, `site/index.html#pricing`, this file. |
+| Free tier AI scope | Blocked on owner | Confirm whether Free includes read-only AI access. The Connect AI screen currently says it does, while the brief and the site say MCP is Pro. Align the app, site, and store copy before release. | `lib/ui/views/connect_ai_view.dart`, `site/index.html#compare`, `fastlane/metadata/android/en-US/full_description.txt`. |
 
 ## Store listing assets
 
@@ -37,7 +38,7 @@ Last updated: 2026-10-24. Scope: work that lives outside this repository. Each r
 |---|---|---|---|
 | Demo account for review | Blocked on owner | No sign-in is required, so App Review can use the free tier without credentials. For Pro and MCP, provide sandbox purchase steps and review notes. Do not put a live AI token in the notes. | `lib/ui/views/connect_ai_view.dart` says no email or sign-in is needed. |
 | iOS bundle identifier | Blocked on owner | The iOS target still uses `com.workoutplanner.workoutPlanner`, while Android uses `com.shir0o.forma`. Decide the final identifier before creating the App Store Connect app. Changing it later splits the app identity. | `ios/Runner.xcodeproj/project.pbxproj`, `android/app/build.gradle.kts`, `fastlane/Fastfile`. |
-| Analytics choice | Blocked on owner | The current build has none. Choose either to ship with none, which matches the privacy policy, or to add a tool and update the policy, App Privacy answers, and Play data safety form before release. | `pubspec.yaml`, `site/privacy.html`. |
+| Analytics choice | Blocked on owner | The current build has none. Choose either to ship with none, which matches the privacy policy, or to add a tool and update the policy, the Free card copy in `site/index.html`, App Privacy answers, and the Play data safety form before release. | `pubspec.yaml`, `site/index.html`, `site/privacy.html`. |
 | Domain and site placeholders | Blocked on owner | Replace every `YOUR_DOMAIN`, legal placeholder, and store-link slot. Publish the site. | Checklist: `site/README.md`. |
 
 ## Ready now
