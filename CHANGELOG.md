@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/Shir0o/workout-planner/compare/v1.0.2...v1.1.0) (2026-10-25)
+
+
+### Features
+
+* charge for Pro with server entitlements and store billing ([#53](https://github.com/Shir0o/workout-planner/issues/53)) ([66abe8e](https://github.com/Shir0o/workout-planner/commit/66abe8e2db93ae7606e79328a57f6723e5c14356))
+* close the personal-use MVP gaps ([#52](https://github.com/Shir0o/workout-planner/issues/52)) ([ce7d3a3](https://github.com/Shir0o/workout-planner/commit/ce7d3a31f209541498fb33a804bad0e1d03effd8))
+
 ## [1.0.2](https://github.com/Shir0o/workout-planner/compare/v1.0.1...v1.0.2) (2026-10-22)
 
 
