@@ -188,6 +188,26 @@ class ApiClient {
     await _send('POST', '/v1/sessions', secret: secret, body: log.toJson());
   }
 
+  /// Newest first, at most [limit]. Used to restore history on a new device.
+  Future<List<WorkoutSessionLog>> getSessions(
+    String secret, {
+    int limit = 200,
+  }) async {
+    final json =
+        await _send('GET', '/v1/sessions?limit=$limit', secret: secret) as Map;
+    return (json['sessions'] as List<dynamic>? ?? const [])
+        .map((s) => WorkoutSessionLog.fromJson(s as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> deleteSession(String secret, String id) async {
+    await _send(
+      'DELETE',
+      '/v1/sessions/${Uri.encodeComponent(id)}',
+      secret: secret,
+    );
+  }
+
   Future<ChangesResponse> getChanges(
     String secret, {
     int sinceVersion = 0,

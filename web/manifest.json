@@ -3,9 +3,9 @@
     "short_name": "Forma",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0D0E0B",
+    "theme_color": "#0D0E0B",
+    "description": "Offline-first strength logger. Connect your own AI to read your plan and logs, and edit the plan with Undo.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

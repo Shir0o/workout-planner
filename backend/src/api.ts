@@ -52,10 +52,18 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
       throw methodNotAllowed('GET, PUT');
 
     case 'sessions':
-      if (segments.length !== 1) break;
-      if (method !== 'POST') throw methodNotAllowed('POST');
-      await db.upsertSession(env.DB, userId, await readJson(request, WorkoutSessionLogSchema));
-      return json({});
+      if (segments.length === 1) {
+        if (method === 'GET') return listSessions(request, env, userId);
+        if (method !== 'POST') throw methodNotAllowed('GET, POST');
+        await db.upsertSession(env.DB, userId, await readJson(request, WorkoutSessionLogSchema));
+        return json({});
+      }
+      if (segments.length === 2) {
+        if (method !== 'DELETE') throw methodNotAllowed('DELETE');
+        await db.deleteSession(env.DB, userId, decodePathSegment(segments[1]));
+        return noContent();
+      }
+      break;
 
     case 'changes':
       if (segments.length === 1) {
@@ -158,6 +166,14 @@ async function putPlan(request: Request, env: Env, userId: string): Promise<Resp
   // Stale base, or another write landed between the read and the write.
   const latest = await db.getPlan(env.DB, userId);
   throw new HttpError(409, 'Plan has changed on the server', { plan: latest.plan, version: latest.version });
+}
+
+async function listSessions(request: Request, env: Env, userId: string): Promise<Response> {
+  const raw = new URL(request.url).searchParams.get('limit') ?? '200';
+  if (!/^\d+$/.test(raw) || Number(raw) < 1 || Number(raw) > 500) {
+    throw new HttpError(400, 'limit must be between 1 and 500');
+  }
+  return json({ sessions: await db.listSessions(env.DB, userId, Number(raw)) });
 }
 
 async function getChanges(request: Request, env: Env, userId: string): Promise<Response> {

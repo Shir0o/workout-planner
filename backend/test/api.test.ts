@@ -220,6 +220,23 @@ describe('POST /v1/sessions', () => {
     const res = await api('/v1/sessions', deviceSecret, 'POST', { id: 's1', endTime: 'not a date' });
     expect(res.status).toBe(400);
   });
+
+  it('downloads history newest first and deletes one session', async () => {
+    const { deviceSecret } = await register();
+    await api('/v1/sessions', deviceSecret, 'POST', sampleSession('s1', '2026-10-20T18:00:00Z', [['Back squat', 100, 4]]));
+    await api('/v1/sessions', deviceSecret, 'POST', sampleSession('s2', '2026-10-22T18:00:00Z', [['Back squat', 105, 4]]));
+
+    const listed = await api('/v1/sessions?limit=10', deviceSecret);
+    expect(listed.status).toBe(200);
+    const body = (await listed.json()) as { sessions: Array<{ id: string }> };
+    expect(body.sessions.map((s) => s.id)).toEqual(['s2', 's1']);
+
+    expect((await api('/v1/sessions/s1', deviceSecret, 'DELETE')).status).toBe(204);
+    const after = (await (await api('/v1/sessions', deviceSecret)).json()) as { sessions: Array<{ id: string }> };
+    expect(after.sessions.map((s) => s.id)).toEqual(['s2']);
+
+    expect((await api('/v1/sessions?limit=9999', deviceSecret)).status).toBe(400);
+  });
 });
 
 describe('/v1/changes', () => {

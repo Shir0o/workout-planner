@@ -50,7 +50,35 @@ npx wrangler dev
 # in another terminal, from the repo root
 flutter run --dart-define=API_BASE_URL=http://localhost:8787
 ```
-Release builds read the deployed Worker URL from the `API_BASE_URL` repository variable. On the Android emulator use `http://10.0.2.2:8787` (debug builds allow plain http). Connect AI then hands out an MCP URL of the form `<API_BASE_URL>/mcp/<token>` (e.g. `http://localhost:8787/mcp/wp_…`) you can paste into an MCP client. Claude Code: `claude mcp add --transport http workout-planner <url>`. Claude Desktop: add it as a custom connector (remote servers may need a public URL, e.g. `npx wrangler dev --remote` or a tunnel). On iOS, plain http to local addresses is allowed via `NSAllowsLocalNetworking`.
+Release builds read the deployed Worker URL from the `API_BASE_URL` repository
+variable. Set `PRIVACY_POLICY_URL` the same way once the policy is published. On the Android emulator use `http://10.0.2.2:8787` (debug builds allow plain http). Connect AI then hands out an MCP URL of the form `<API_BASE_URL>/mcp/<token>` (e.g. `http://localhost:8787/mcp/wp_…`) you can paste into an MCP client. Claude Code: `claude mcp add --transport http workout-planner <url>`. Claude Desktop: add it as a custom connector (remote servers may need a public URL, e.g. `npx wrangler dev --remote` or a tunnel). On iOS, plain http to local addresses is allowed via `NSAllowsLocalNetworking`.
+
+### Enable Pro and billing
+The paid build turns on the paywall with `BUSINESS_FEATURES`; the server gates
+MCP writes whether or not the flag is set.
+```bash
+flutter run --dart-define=API_BASE_URL=http://localhost:8787 \
+  --dart-define=BUSINESS_FEATURES=true
+```
+Create two auto-renewable products in App Store Connect and Play Console with a
+7-day introductory trial. Their ids must match `lib/config/pricing.dart`:
+`forma_pro_monthly` ($4.99) and `forma_pro_yearly` ($29.99).
+
+The Worker checks receipts server-side. Set the store credentials before
+expecting a purchase to become Pro:
+```bash
+cd backend
+npx wrangler secret put APPLE_SHARED_SECRET          # App-specific shared secret
+npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON  # Play Developer service account
+npx wrangler d1 migrations apply workout-planner-db --remote
+```
+Without those secrets `POST /v1/entitlement/verify` returns 503 and the paywall
+reports that the store is not available in this build. The seven-day server
+trial still works, which is enough to exercise the gate locally.
+
+`GET /v1/entitlement` is the source of truth for the paywall. Free accounts can
+connect an AI read-only; write calls are stored as held edits and applied after
+upgrading. See `docs/adr/0006-entitlements-and-billing.md`.
 
 ### Deploy the Worker
 ```bash

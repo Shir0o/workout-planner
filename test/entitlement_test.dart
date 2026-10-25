@@ -61,6 +61,8 @@ class FakeSyncDelegate implements SyncDelegate {
   @override
   void sessionSaved(WorkoutSessionLog log) {}
   @override
+  void sessionDeleted(String id) {}
+  @override
   Future<NewAiConnection> connectAi({
     required String clientName,
     required bool canWrite,

@@ -541,6 +541,10 @@ export async function upsertSession(db: D1Database, userId: string, log: Workout
     .run();
 }
 
+export async function deleteSession(db: D1Database, userId: string, id: string): Promise<void> {
+  await db.prepare('DELETE FROM sessions WHERE user_id = ? AND id = ?').bind(userId, id).run();
+}
+
 export async function listSessions(db: D1Database, userId: string, limit: number): Promise<WorkoutSessionLog[]> {
   const { results } = await db
     .prepare('SELECT session_json FROM sessions WHERE user_id = ? ORDER BY ended_at DESC, id LIMIT ?')

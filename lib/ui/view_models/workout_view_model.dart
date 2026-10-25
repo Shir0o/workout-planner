@@ -1369,13 +1369,39 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Removes one logged session. The server keeps its copy because the API has
-  /// no session delete route yet.
+  /// Removes one logged session here and on the server. The tombstone keeps a
+  /// pull from bringing it back before the delete lands.
   void deleteSession(String sessionId) {
     final before = _sessionLogs.length;
     _sessionLogs = _sessionLogs.where((l) => l.id != sessionId).toList();
     if (_sessionLogs.length == before) return;
     storageService?.deleteWorkoutSessionLog(sessionId);
+    storageService?.addSessionTombstone(sessionId);
+    syncDelegate?.sessionDeleted(sessionId);
+    notifyListeners();
+  }
+
+  /// Adds server sessions this device does not have, e.g. after a reinstall or
+  /// a recovery-code restore. Local edits and tombstones win.
+  void mergeServerSessions(List<WorkoutSessionLog> sessions) {
+    if (sessions.isEmpty) return;
+    final tombstones =
+        storageService?.getSessionTombstones() ?? const <String>[];
+    final byId = <String, WorkoutSessionLog>{
+      for (final log in _sessionLogs) log.id: log,
+    };
+    var added = false;
+    for (final session in sessions) {
+      if (tombstones.contains(session.id) || byId.containsKey(session.id)) {
+        continue;
+      }
+      byId[session.id] = session;
+      added = true;
+    }
+    if (!added) return;
+    _sessionLogs = byId.values.toList()
+      ..sort((a, b) => a.endTime.compareTo(b.endTime));
+    storageService?.setWorkoutSessionLogs(_sessionLogs);
     notifyListeners();
   }
 

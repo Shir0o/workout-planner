@@ -23,6 +23,9 @@ abstract class SyncDelegate {
   /// A session was finished or edited; upload it.
   void sessionSaved(WorkoutSessionLog log);
 
+  /// A session was deleted on this device; delete the server copy too.
+  void sessionDeleted(String id);
+
   /// Registers the device if needed and creates an AI token.
   Future<NewAiConnection> connectAi({
     required String clientName,
