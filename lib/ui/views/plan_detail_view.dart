@@ -53,7 +53,7 @@ class PlanDetailView extends StatelessWidget {
                   const SizedBox(height: 12),
 
                   Text(
-                    'PLAN · ACTIVE · WEEK ${plan.currentWeek} OF ${plan.totalWeeks}'
+                    'PLAN · ACTIVE · WEEK ${viewModel.currentPlanWeek} OF ${plan.totalWeeks}'
                         .toUpperCase(),
                     style: AppTypography.mono(
                       fontSize: 11,

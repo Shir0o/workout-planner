@@ -10,6 +10,87 @@ class PlansView extends StatelessWidget {
 
   const PlansView({super.key, required this.viewModel});
 
+  bool _blockedByActiveSession(BuildContext context) {
+    if (!viewModel.hasActiveSession) return false;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Finish or discard your workout before changing plans.'),
+      ),
+    );
+    return true;
+  }
+
+  Future<void> _startNewPlan(BuildContext context) async {
+    if (_blockedByActiveSession(context)) return;
+    final plan = viewModel.currentPlan;
+    final hasExercises =
+        plan != null && plan.workouts.any((w) => w.exercises.isNotEmpty);
+    if (hasExercises) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            backgroundColor: AppColors.surface1,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            title: Text(
+              'NEW PLAN',
+              style: AppTypography.display(fontSize: 20, height: 1.0),
+            ),
+            content: Text(
+              '${plan.name} moves to Other plans. You can switch back from there.',
+              style: AppTypography.body(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                height: 1.4,
+                color: AppColors.textMuted,
+              ),
+            ),
+            actions: [
+              TextButton(
+                key: const Key('plans-new-plan-cancel-btn'),
+                onPressed: () => Navigator.pop(context),
+                child: Text(
+                  'Cancel',
+                  style: AppTypography.mono(
+                    fontSize: 13,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ),
+              TextButton(
+                key: const Key('plans-new-plan-confirm-btn'),
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(
+                  'Start plan',
+                  style: AppTypography.mono(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryLime,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+      if (confirmed != true || !context.mounted) return;
+    }
+
+    viewModel.startNewPlan();
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        backgroundColor: AppColors.surface2,
+        content: Text(
+          'Started new blank plan',
+          style: AppTypography.mono(fontSize: 12, color: AppColors.primaryLime),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -47,21 +128,7 @@ class PlansView extends StatelessWidget {
                       ),
                       InkWell(
                         key: const Key('plans-new-plan-btn'),
-                        onTap: () {
-                          viewModel.startBlankPlan();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              backgroundColor: AppColors.surface2,
-                              content: Text(
-                                'Started new blank plan',
-                                style: AppTypography.mono(
-                                  fontSize: 12,
-                                  color: AppColors.primaryLime,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+                        onTap: () => _startNewPlan(context),
                         borderRadius: BorderRadius.circular(4),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -123,7 +190,7 @@ class PlansView extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                'wk ${currentPlan.currentWeek} / ${currentPlan.totalWeeks}',
+                                'wk ${viewModel.currentPlanWeek} / ${currentPlan.totalWeeks}',
                                 style: AppTypography.mono(
                                   fontSize: 11,
                                   color: AppColors.textMuted,
@@ -158,6 +225,9 @@ class PlansView extends StatelessWidget {
                                 return InkWell(
                                   key: Key('plan-workout-row-${w.id}'),
                                   onTap: () {
+                                    if (_blockedByActiveSession(context)) {
+                                      return;
+                                    }
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
@@ -214,8 +284,12 @@ class PlansView extends StatelessWidget {
                               Expanded(
                                 child: InkWell(
                                   key: const Key('plan-add-workout-btn'),
-                                  onTap: () =>
-                                      viewModel.createNewWorkoutInCurrentPlan(),
+                                  onTap: () {
+                                    if (_blockedByActiveSession(context)) {
+                                      return;
+                                    }
+                                    viewModel.createNewWorkoutInCurrentPlan();
+                                  },
                                   borderRadius: BorderRadius.circular(22),
                                   child: Container(
                                     height: 44,
@@ -299,7 +373,8 @@ class PlansView extends StatelessWidget {
                           return InkWell(
                             key: Key('other-plan-row-${op.id}'),
                             onTap: () {
-                              viewModel.completeOnboarding(chosenPlan: op);
+                              if (_blockedByActiveSession(context)) return;
+                              viewModel.activatePlan(op);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   backgroundColor: AppColors.surface2,
@@ -331,27 +406,32 @@ class PlansView extends StatelessWidget {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        op.name,
-                                        style: AppTypography.body(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w600,
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          op.name,
+                                          style: AppTypography.body(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w600,
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        op.sourceCitation,
-                                        style: AppTypography.mono(
-                                          fontSize: 11,
-                                          color: AppColors.textMuted,
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          op.sourceCitation,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppTypography.mono(
+                                            fontSize: 11,
+                                            color: AppColors.textMuted,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
+                                  const SizedBox(width: 12),
                                   const Text(
                                     '›',
                                     style: TextStyle(

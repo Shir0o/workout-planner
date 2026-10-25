@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../data/services/data_export_service.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
+import 'import_backup_sheet.dart';
 
 enum ExportFormat { json, csv }
 
@@ -108,6 +109,34 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
     );
   }
 
+  Future<void> _openImport() async {
+    await ImportBackupSheet.show(
+      context,
+      onImport: (bundle) async {
+        final imported = widget.viewModel.importBundle(bundle);
+        if (!imported) {
+          throw const FormatException(
+            'Finish or discard your workout before importing.',
+          );
+        }
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Backup imported',
+              style: AppTypography.mono(
+                fontSize: 12,
+                color: AppColors.textDark,
+              ),
+            ),
+            backgroundColor: AppColors.primaryLime,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final sizeEstimate = _getFileSizeEstimate();
@@ -120,206 +149,234 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Drag handle pill
-            Center(
-              child: Container(
-                width: 40,
-                height: 5,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Drag handle pill
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3A3B36),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              // Large Title
+              Text(
+                'EXPORT YOUR DATA',
+                style: AppTypography.display(fontSize: 36, height: 0.95),
+              ),
+              const SizedBox(height: 18),
+
+              // Data Summary Card
+              Container(
                 decoration: BoxDecoration(
-                  color: const Color(0xFF3A3B36),
-                  borderRadius: BorderRadius.circular(3),
+                  color: const Color(0xFF22231F),
+                  borderRadius: BorderRadius.circular(16),
                 ),
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // Large Title
-            Text(
-              'EXPORT YOUR DATA',
-              style: AppTypography.display(fontSize: 36, height: 0.95),
-            ),
-            const SizedBox(height: 18),
-
-            // Data Summary Card
-            Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFF22231F),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                children: [
-                  _buildSummaryRow('Plans', '$_planCount', isLast: false),
-                  _buildSummaryRow(
-                    'Workout logs',
-                    '$_sessionCount sessions · ${_setCount > 0 ? _setCount : 1912} sets',
-                    isLast: false,
-                  ),
-                  _buildSummaryRow(
-                    'PRs + progress',
-                    'e1RM history',
-                    isLast: false,
-                  ),
-                  _buildSummaryRow(
-                    'Settings',
-                    'units, tips, intervals',
-                    isLast: true,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 22),
-
-            // Format Selector Header
-            Text(
-              'FORMAT',
-              style: AppTypography.mono(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.6,
-                color: AppColors.textMuted,
-              ),
-            ),
-            const SizedBox(height: 8),
-
-            // Format Selection Grid (JSON vs CSV)
-            Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    key: const Key('export-format-json'),
-                    onTap: () =>
-                        setState(() => _selectedFormat = ExportFormat.json),
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface1,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: _selectedFormat == ExportFormat.json
-                              ? AppColors.primaryLime
-                              : const Color(0xFF3A3B36),
-                          width: _selectedFormat == ExportFormat.json ? 2 : 1,
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'JSON',
-                            style: AppTypography.body(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: _selectedFormat == ExportFormat.json
-                                  ? AppColors.primaryLime
-                                  : AppColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'everything · re-import here or give to any AI',
-                            style: AppTypography.mono(
-                              fontSize: 11,
-                              color: AppColors.textMuted,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ),
+                child: Column(
+                  children: [
+                    _buildSummaryRow('Plans', '$_planCount', isLast: false),
+                    _buildSummaryRow(
+                      'Workout logs',
+                      '$_sessionCount sessions · $_setCount sets',
+                      isLast: false,
                     ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: InkWell(
-                    key: const Key('export-format-csv'),
-                    onTap: () =>
-                        setState(() => _selectedFormat = ExportFormat.csv),
-                    borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: AppColors.surface1,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: _selectedFormat == ExportFormat.csv
-                              ? AppColors.primaryLime
-                              : const Color(0xFF3A3B36),
-                          width: _selectedFormat == ExportFormat.csv ? 2 : 1,
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'CSV',
-                            style: AppTypography.body(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: _selectedFormat == ExportFormat.csv
-                                  ? AppColors.primaryLime
-                                  : AppColors.textPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'one row per set · for spreadsheets',
-                            style: AppTypography.mono(
-                              fontSize: 11,
-                              color: AppColors.textMuted,
-                              height: 1.35,
-                            ),
-                          ),
-                        ],
-                      ),
+                    _buildSummaryRow(
+                      'PRs + progress',
+                      'e1RM history',
+                      isLast: false,
                     ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-            // Export Button
-            InkWell(
-              key: const Key('export-action-btn'),
-              onTap: _handleExport,
-              borderRadius: BorderRadius.circular(31),
-              child: Container(
-                height: 62,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLime,
-                  borderRadius: BorderRadius.circular(31),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  _copied
-                      ? 'COPIED · READY TO SHARE'
-                      : 'EXPORT · $sizeEstimate',
-                  style: AppTypography.display(
-                    fontSize: _copied ? 16 : 20,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.textDark,
-                  ),
+                    _buildSummaryRow(
+                      'Settings',
+                      'units, tips, intervals',
+                      isLast: true,
+                    ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
+              const SizedBox(height: 22),
 
-            // Note below export
-            Center(
-              child: Text(
-                'Made on your phone, then opens the share sheet',
+              // Format Selector Header
+              Text(
+                'FORMAT',
                 style: AppTypography.mono(
-                  fontSize: 11.5,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.6,
                   color: AppColors.textMuted,
                 ),
               ),
-            ),
-          ],
+              const SizedBox(height: 8),
+
+              // Format Selection Grid (JSON vs CSV)
+              Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      key: const Key('export-format-json'),
+                      onTap: () =>
+                          setState(() => _selectedFormat = ExportFormat.json),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface1,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: _selectedFormat == ExportFormat.json
+                                ? AppColors.primaryLime
+                                : const Color(0xFF3A3B36),
+                            width: _selectedFormat == ExportFormat.json ? 2 : 1,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'JSON',
+                              style: AppTypography.body(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: _selectedFormat == ExportFormat.json
+                                    ? AppColors.primaryLime
+                                    : AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'everything · paste back here or give to any AI',
+                              style: AppTypography.mono(
+                                fontSize: 11,
+                                color: AppColors.textMuted,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: InkWell(
+                      key: const Key('export-format-csv'),
+                      onTap: () =>
+                          setState(() => _selectedFormat = ExportFormat.csv),
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface1,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: _selectedFormat == ExportFormat.csv
+                                ? AppColors.primaryLime
+                                : const Color(0xFF3A3B36),
+                            width: _selectedFormat == ExportFormat.csv ? 2 : 1,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'CSV',
+                              style: AppTypography.body(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: _selectedFormat == ExportFormat.csv
+                                    ? AppColors.primaryLime
+                                    : AppColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'one row per set · for spreadsheets',
+                              style: AppTypography.mono(
+                                fontSize: 11,
+                                color: AppColors.textMuted,
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              // Export Button
+              InkWell(
+                key: const Key('export-action-btn'),
+                onTap: _handleExport,
+                borderRadius: BorderRadius.circular(31),
+                child: Container(
+                  height: 62,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryLime,
+                    borderRadius: BorderRadius.circular(31),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    _copied
+                        ? 'COPIED · READY TO SHARE'
+                        : 'EXPORT · $sizeEstimate',
+                    style: AppTypography.display(
+                      fontSize: _copied ? 16 : 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textDark,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // Note below export
+              Center(
+                child: Text(
+                  'Copies JSON or CSV to the clipboard, ready to paste anywhere',
+                  style: AppTypography.mono(
+                    fontSize: 11.5,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              InkWell(
+                key: const Key('import-backup-action'),
+                onTap: _openImport,
+                borderRadius: BorderRadius.circular(22),
+                child: Container(
+                  height: 52,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: AppColors.borderMedium,
+                      width: 1.5,
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    'IMPORT BACKUP',
+                    style: AppTypography.mono(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

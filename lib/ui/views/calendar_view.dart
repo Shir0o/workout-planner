@@ -172,6 +172,8 @@ class CalendarView extends StatelessWidget {
                             builder: (context) => DayLogView(
                               session: selectedSession,
                               viewModel: viewModel,
+                              onDelete: () =>
+                                  viewModel.deleteSession(selectedSession.id),
                             ),
                           ),
                         );

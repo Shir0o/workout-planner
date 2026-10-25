@@ -11,6 +11,14 @@ import 'package:workout_planner/ui/view_models/workout_view_model.dart';
 
 import 'support/fake_worker.dart';
 
+void _tickFirstSet(WorkoutViewModel target) {
+  final exercise = target.selectedWorkout!.exercises.first;
+  target.toggleSetCompleted(
+    exerciseId: exercise.id,
+    setId: exercise.sets.first.id,
+  );
+}
+
 /// Renames Workout A's first exercise in a plan JSON map.
 Map<String, dynamic> Function(Map<String, dynamic>) _renameFirst(String name) {
   return (plan) {
@@ -196,6 +204,7 @@ void main() {
       await connect();
       worker.offline = true;
       vm.startWorkout();
+      _tickFirstSet(vm);
       vm.finishWorkout();
       final log = vm.sessionLogs.single;
       await sync.sync();
@@ -284,16 +293,18 @@ void main() {
       expect(vm.pendingRemoteChange, isNotNull);
       expect(vm.isHoldingRemotePlan, isTrue);
 
-      // Local edits mid-workout do not overwrite the held server plan
+      // Local plan edits are blocked during a workout, so the held server plan
+      // is not overwritten.
       vm.renameWorkout(vm.currentPlan!.workouts.first.id, 'Mid-workout');
+      expect(vm.currentPlan!.workouts.first.title, isNot('Mid-workout'));
       await sync.sync();
       expect(worker.calls, isNot(contains('PUT /v1/plan')));
 
+      _tickFirstSet(vm);
       vm.finishWorkout();
       expect(_firstExercise(vm), 'Front squat');
-      // The skipped local edit is replaced by the server plan: say so.
       expect(vm.currentPlan!.workouts.first.title, isNot('Mid-workout'));
-      expect(vm.takeMessage(), 'Plan updated from server');
+      expect(vm.takeMessage(), isNull);
       await sync.sync();
       expect(worker.sessions, hasLength(1));
       expect(storage.getOutbox(), isEmpty);
@@ -305,6 +316,7 @@ void main() {
       vm.startWorkout();
       worker.aiEdit(_renameFirst('Front squat'));
       await sync.sync();
+      _tickFirstSet(vm);
       vm.finishWorkout();
       expect(_firstExercise(vm), 'Front squat');
       expect(vm.takeMessage(), isNull);
@@ -573,6 +585,7 @@ void main() {
     test('keep data on phone: deletes server account, keeps local', () async {
       await connect();
       vm.startWorkout();
+      _tickFirstSet(vm);
       vm.finishWorkout();
 
       await vm.deleteRemoteAccountOnly();

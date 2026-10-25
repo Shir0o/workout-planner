@@ -90,7 +90,7 @@ void main() {
       );
 
       final lines = csvStr.trim().split('\n');
-      expect(lines.first, 'date,workout,exercise,set,weight,reps,rir,e1rm');
+      expect(lines.first, 'date,workout,exercise,set,weight_kg,reps,rir,e1rm');
       expect(lines.length, 3); // header + 2 sets
 
       // Check first data row format
@@ -103,6 +103,19 @@ void main() {
       expect(int.parse(firstDataRow[5]), 4); // reps
       expect(firstDataRow[6], '2'); // rir
       expect(double.parse(firstDataRow[7]), greaterThan(100.0)); // e1rm
+    });
+
+    test('generateCsv converts weights to the requested unit', () {
+      final csvStr = DataExportService.generateCsv(
+        sessionLogs: [_sampleLog()],
+        unit: WeightUnit.lb,
+      );
+
+      final lines = csvStr.trim().split('\n');
+      expect(lines.first, 'date,workout,exercise,set,weight_lb,reps,rir,e1rm');
+      final firstDataRow = lines[1].split(',');
+      expect(double.parse(firstDataRow[4]), closeTo(220.5, 0.1));
+      expect(double.parse(firstDataRow[7]), greaterThan(200.0));
     });
   });
 
@@ -217,6 +230,32 @@ void main() {
         viewModel.dispose();
       },
     );
+
+    testWidgets('ExportDataSheet opens the import backup sheet', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = LocalStorageService(prefs);
+      final viewModel = WorkoutViewModel(storageService: storage);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: Scaffold(body: ExportDataSheet(viewModel: viewModel)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final importButton = find.byKey(const Key('import-backup-action'));
+      await tester.ensureVisible(importButton);
+      await tester.tap(importButton);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('import-backup-field')), findsOneWidget);
+
+      viewModel.dispose();
+    });
   });
 
   group('Turn 12: Delete Account & 3-Second Hold-to-Confirm Tests', () {

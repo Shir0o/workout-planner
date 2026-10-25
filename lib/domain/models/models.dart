@@ -52,6 +52,25 @@ extension WeightUnitExtension on WeightUnit {
   }
 }
 
+/// Input for adding or editing an exercise. Weights are always kg.
+class ExerciseDraft {
+  final String name;
+  final ExerciseRole role;
+  final int sets;
+  final int reps;
+  final double weightKg;
+  final int restSeconds;
+
+  const ExerciseDraft({
+    required this.name,
+    required this.role,
+    required this.sets,
+    required this.reps,
+    required this.weightKg,
+    required this.restSeconds,
+  });
+}
+
 class WorkoutSet {
   final String id;
   final int setNumber;
@@ -308,6 +327,42 @@ class Workout {
   }
 }
 
+/// A workout that is in progress. Set progress lives in the saved plan, except
+/// for short-on-time sessions, whose adapted workout exists only here.
+class ActiveSession {
+  final String workoutId;
+  final DateTime startedAt;
+  final bool shortOnTime;
+  final Workout? shortWorkout;
+
+  const ActiveSession({
+    required this.workoutId,
+    required this.startedAt,
+    this.shortOnTime = false,
+    this.shortWorkout,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'workoutId': workoutId,
+      'startedAt': startedAt.toIso8601String(),
+      'shortOnTime': shortOnTime,
+      'shortWorkout': shortWorkout?.toJson(),
+    };
+  }
+
+  factory ActiveSession.fromJson(Map<String, dynamic> json) {
+    return ActiveSession(
+      workoutId: json['workoutId'] as String,
+      startedAt: DateTime.parse(json['startedAt'] as String),
+      shortOnTime: json['shortOnTime'] as bool? ?? false,
+      shortWorkout: json['shortWorkout'] == null
+          ? null
+          : Workout.fromJson(json['shortWorkout'] as Map<String, dynamic>),
+    );
+  }
+}
+
 class Plan {
   final String id;
   final String name;
@@ -322,7 +377,7 @@ class Plan {
     required this.name,
     required this.sourceCitation,
     required this.whyFullBody,
-    this.currentWeek = 2,
+    this.currentWeek = 1,
     this.totalWeeks = 12,
     required this.workouts,
   });
@@ -365,7 +420,7 @@ class Plan {
       name: json['name'] as String,
       sourceCitation: json['sourceCitation'] as String,
       whyFullBody: json['whyFullBody'] as String,
-      currentWeek: json['currentWeek'] as int? ?? 2,
+      currentWeek: json['currentWeek'] as int? ?? 1,
       totalWeeks: json['totalWeeks'] as int? ?? 12,
       workouts: (json['workouts'] as List<dynamic>)
           .map((w) => Workout.fromJson(w as Map<String, dynamic>))
@@ -806,7 +861,7 @@ class PastSession {
       final e = edited[c.setId];
       final weight = e?.weight ?? c.weight;
       final reps = e?.reps ?? c.reps;
-      volume += c.unit.toKg(weight) * reps;
+      volume += weight * reps;
       return CompletedSetLog(
         setId: c.setId,
         exerciseId: c.exerciseId,

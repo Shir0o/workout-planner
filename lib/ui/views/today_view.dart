@@ -14,6 +14,7 @@ import 'settings_view.dart';
 import 'short_on_time_view.dart';
 import 'swap_guardrail_sheet.dart';
 import 'trial_ending_flow_sheet.dart';
+import 'workout_editor_view.dart';
 
 class TodayView extends StatelessWidget {
   final WorkoutViewModel viewModel;
@@ -50,6 +51,7 @@ class TodayView extends StatelessWidget {
       builder: (context, _) {
         final workout = viewModel.selectedWorkout;
         final plan = viewModel.currentPlan;
+        final activeWorkout = viewModel.activeSessionWorkout;
         final aiChange = viewModel.latestAiChange;
         _showPendingMessage(context);
 
@@ -74,7 +76,7 @@ class TodayView extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text(
-                              '${DateFormat('EEE d MMM').format(DateTime.now())} · WEEK ${plan.currentWeek} OF ${plan.totalWeeks}'
+                              '${DateFormat('EEE d MMM').format(DateTime.now())} · WEEK ${viewModel.currentPlanWeek} OF ${plan.totalWeeks}'
                                   .toUpperCase(),
                               style: AppTypography.mono(
                                 fontSize: 11,
@@ -151,6 +153,42 @@ class TodayView extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 14),
+
+                        if (viewModel.hasActiveSession) ...[
+                          Container(
+                            key: const Key('today-resume-banner'),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1C2310),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: const Color(0xFF3A4A1C),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.play_circle_outline,
+                                  size: 18,
+                                  color: AppColors.primaryLime,
+                                ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  'IN PROGRESS · ${(activeWorkout ?? workout).title.toUpperCase()} · ${viewModel.formatDuration(viewModel.sessionDurationSeconds)}',
+                                  style: AppTypography.mono(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.primaryLime,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
 
                         // A/B/C Workout Switcher Pills + Short on time button
                         Row(
@@ -965,7 +1003,8 @@ class TodayView extends StatelessWidget {
                   right: 20,
                   bottom: 30,
                   child: PillButton(
-                    label: 'START ${workout.title}',
+                    label:
+                        '${viewModel.hasActiveSession ? 'RESUME' : 'START'} ${viewModel.hasActiveSession ? (activeWorkout ?? workout).title : workout.title}',
                     onTap: () {
                       viewModel.startWorkout();
                       Navigator.push(
@@ -1123,7 +1162,20 @@ class TodayView extends StatelessWidget {
                       color: AppColors.borderMedium,
                       width: 1.5,
                     ),
-                    onTap: () {},
+                    onTap: () {
+                      viewModel.createNewWorkoutInCurrentPlan();
+                      final plan = viewModel.currentPlan;
+                      if (plan == null || plan.workouts.isEmpty) return;
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => WorkoutEditorView(
+                            viewModel: viewModel,
+                            workoutId: plan.workouts.last.id,
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

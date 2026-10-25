@@ -10,6 +10,8 @@ class LocalStorageService {
   static const String keyCoachingTips = 'coaching_tips_enabled';
   static const String keyProgressionReminder = 'progression_reminder_weeks';
   static const String keyActivePlan = 'active_plan';
+  static const String keyActiveSession = 'active_session';
+  static const String keyPlanStartedAt = 'plan_started_at';
   static const String keySessionLogs = 'workout_session_logs';
   static const String keyOnboardingComplete = 'onboarding_complete';
 
@@ -86,6 +88,56 @@ class LocalStorageService {
     return _prefs.setString(keyActivePlan, raw);
   }
 
+  DateTime? getPlanStartedAt() {
+    final raw = _prefs.getString(keyPlanStartedAt);
+    return raw == null ? null : DateTime.tryParse(raw);
+  }
+
+  Future<bool> setPlanStartedAt(DateTime date) {
+    return _prefs.setString(keyPlanStartedAt, date.toIso8601String());
+  }
+
+  static const String keyOtherPlans = 'other_plans';
+
+  /// Plans set aside when a new plan starts or another plan is activated.
+  List<Plan> getOtherPlans() {
+    final rawList = _prefs.getStringList(keyOtherPlans);
+    if (rawList == null) return [];
+    final plans = <Plan>[];
+    for (final raw in rawList) {
+      try {
+        plans.add(Plan.fromJson(jsonDecode(raw) as Map<String, dynamic>));
+      } catch (_) {
+        // Skip malformed plan entry
+      }
+    }
+    return plans;
+  }
+
+  Future<bool> setOtherPlans(List<Plan> plans) async {
+    final rawList = plans.map((p) => jsonEncode(p.toJson())).toList();
+    return _prefs.setStringList(keyOtherPlans, rawList);
+  }
+
+  // Active session: JSON string, cleared when the workout finishes or is discarded.
+  ActiveSession? getActiveSession() {
+    final raw = _prefs.getString(keyActiveSession);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      return ActiveSession.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> setActiveSession(ActiveSession session) async {
+    return _prefs.setString(keyActiveSession, jsonEncode(session.toJson()));
+  }
+
+  Future<bool> clearActiveSession() {
+    return _prefs.remove(keyActiveSession);
+  }
+
   // Workout Session Logs
   List<WorkoutSessionLog> getWorkoutSessionLogs() {
     final rawList = _prefs.getStringList(keySessionLogs);
@@ -109,11 +161,22 @@ class LocalStorageService {
     return _prefs.setStringList(keySessionLogs, rawList);
   }
 
+  Future<bool> setWorkoutSessionLogs(List<WorkoutSessionLog> logs) async {
+    final rawList = logs.map((l) => jsonEncode(l.toJson())).toList();
+    return _prefs.setStringList(keySessionLogs, rawList);
+  }
+
   /// Replaces the stored log with the same id (e.g. after editing a past day).
   Future<bool> updateWorkoutSessionLog(WorkoutSessionLog log) async {
     final logs = getWorkoutSessionLogs()
         .map((l) => l.id == log.id ? log : l)
         .toList();
+    final rawList = logs.map((l) => jsonEncode(l.toJson())).toList();
+    return _prefs.setStringList(keySessionLogs, rawList);
+  }
+
+  Future<bool> deleteWorkoutSessionLog(String id) async {
+    final logs = getWorkoutSessionLogs()..removeWhere((l) => l.id == id);
     final rawList = logs.map((l) => jsonEncode(l.toJson())).toList();
     return _prefs.setStringList(keySessionLogs, rawList);
   }

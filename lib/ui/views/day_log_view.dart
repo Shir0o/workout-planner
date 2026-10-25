@@ -9,7 +9,16 @@ class DayLogView extends StatefulWidget {
   final PastSession session;
   final WorkoutViewModel viewModel;
 
-  const DayLogView({super.key, required this.session, required this.viewModel});
+  /// Called after the user confirms deletion. The caller removes the log and
+  /// this view closes itself.
+  final VoidCallback? onDelete;
+
+  const DayLogView({
+    super.key,
+    required this.session,
+    required this.viewModel,
+    this.onDelete,
+  });
 
   @override
   State<DayLogView> createState() => _DayLogViewState();
@@ -30,8 +39,12 @@ class _DayLogViewState extends State<DayLogView> {
     required int setIndex,
     required LoggedSet set,
   }) {
+    final unit = widget.viewModel.preferredUnit;
+    final shownWeight = unit == WeightUnit.kg
+        ? set.weight
+        : WeightUnit.kg.toLb(set.weight);
     final weightController = TextEditingController(
-      text: set.weight > 0 ? '${set.weight}' : '',
+      text: set.weight > 0 ? _formatWeight(shownWeight) : '',
     );
     final repsController = TextEditingController(text: '${set.reps}');
 
@@ -107,8 +120,11 @@ class _DayLogViewState extends State<DayLogView> {
             ),
             TextButton(
               onPressed: () {
-                final newWeight =
-                    double.tryParse(weightController.text) ?? set.weight;
+                final enteredWeight =
+                    double.tryParse(weightController.text) ?? shownWeight;
+                final newWeight = unit == WeightUnit.kg
+                    ? enteredWeight
+                    : WeightUnit.lb.toKg(enteredWeight);
                 final newReps = int.tryParse(repsController.text) ?? set.reps;
 
                 final updatedExercises = List<LoggedExercise>.from(
@@ -163,9 +179,75 @@ class _DayLogViewState extends State<DayLogView> {
     );
   }
 
+  Future<void> _confirmDelete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface1,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text(
+          'DELETE SESSION?',
+          style: AppTypography.display(fontSize: 20, height: 1.0),
+        ),
+        content: Text(
+          'This removes ${_currentSession.workoutTitle} and its sets from history. It cannot be undone.',
+          style: AppTypography.body(
+            fontSize: 13.5,
+            color: AppColors.textMuted,
+            height: 1.4,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(
+              'Cancel',
+              style: AppTypography.mono(
+                fontSize: 12,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ),
+          TextButton(
+            key: const Key('day-log-delete-confirm'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(
+              'Delete',
+              style: AppTypography.mono(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.dangerRed,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    widget.onDelete?.call();
+    Navigator.of(context).pop();
+  }
+
+  static String _formatWeight(double value) {
+    return value % 1 == 0 ? value.toInt().toString() : value.toStringAsFixed(1);
+  }
+
+  String _setLabel(LoggedSet set, WeightUnit unit) {
+    if (set.customRepsLabel != null) return set.customRepsLabel!;
+    if (set.weight == 0) return '${set.reps}';
+    final weight = unit == WeightUnit.kg
+        ? set.weight
+        : WeightUnit.kg.toLb(set.weight);
+    return '${_formatWeight(weight)}×${set.reps}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final session = _currentSession;
+    final unit = widget.viewModel.preferredUnit;
+    final displayVolume = unit == WeightUnit.kg
+        ? session.totalVolumeKg
+        : WeightUnit.kg.toLb(session.totalVolumeKg);
     final dateStr = DateFormat('EEE d MMM').format(session.date);
 
     return Scaffold(
@@ -195,29 +277,52 @@ class _DayLogViewState extends State<DayLogView> {
                       ),
                     ),
                   ),
-                  InkWell(
-                    key: const Key('day-log-edit-toggle'),
-                    onTap: () {
-                      setState(() {
-                        _isEditMode = !_isEditMode;
-                      });
-                    },
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 4,
-                        horizontal: 8,
-                      ),
-                      child: Text(
-                        _isEditMode ? 'Done' : 'Edit',
-                        style: AppTypography.mono(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _isEditMode
-                              ? AppColors.primaryLime
-                              : AppColors.textMuted,
+                  Row(
+                    children: [
+                      if (_isEditMode && widget.onDelete != null)
+                        InkWell(
+                          key: const Key('day-log-delete-btn'),
+                          onTap: _confirmDelete,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 4,
+                              horizontal: 8,
+                            ),
+                            child: Text(
+                              'Delete',
+                              style: AppTypography.mono(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.dangerRed,
+                              ),
+                            ),
+                          ),
+                        ),
+                      InkWell(
+                        key: const Key('day-log-edit-toggle'),
+                        onTap: () {
+                          setState(() {
+                            _isEditMode = !_isEditMode;
+                          });
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 4,
+                            horizontal: 8,
+                          ),
+                          child: Text(
+                            _isEditMode ? 'Done' : 'Edit',
+                            style: AppTypography.mono(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: _isEditMode
+                                  ? AppColors.primaryLime
+                                  : AppColors.textMuted,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
@@ -254,7 +359,7 @@ class _DayLogViewState extends State<DayLogView> {
                   ),
                   const SizedBox(width: 14),
                   Text(
-                    '${NumberFormat('#,###').format(session.totalVolumeKg)} kg',
+                    '${NumberFormat('#,###').format(displayVolume)} ${unit.label}',
                     style: AppTypography.mono(
                       fontSize: 12,
                       color: const Color(0xFFC9CAC1),
@@ -359,7 +464,7 @@ class _DayLogViewState extends State<DayLogView> {
                                         : null,
                                   ),
                                   child: Text(
-                                    s.displayString,
+                                    _setLabel(s, unit),
                                     style: AppTypography.mono(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,

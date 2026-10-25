@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 
 import '../../domain/models/models.dart';
+import '../../domain/weight.dart';
 
 class DataExportService {
   DataExportService._();
@@ -48,14 +49,16 @@ class DataExportService {
   }
 
   /// Generates CSV format with one row per set
-  /// Headers: date,workout,exercise,set,weight,reps,rir,e1rm
+  /// Headers: date,workout,exercise,set,weight_kg,reps,rir,e1rm
   static String generateCsv({
     required List<WorkoutSessionLog> sessionLogs,
     WeightUnit unit = WeightUnit.kg,
   }) {
     final buffer = StringBuffer();
     // Header row
-    buffer.writeln('date,workout,exercise,set,weight,reps,rir,e1rm');
+    buffer.writeln(
+      'date,workout,exercise,set,weight_${unit.label},reps,rir,e1rm',
+    );
 
     final dateFormat = DateFormat('yyyy-MM-dd');
 
@@ -67,7 +70,7 @@ class DataExportService {
       for (final s in log.completedSets) {
         final exName = _escapeCsv(s.exerciseName);
         final setNum = s.setNumber;
-        final weight = s.weight;
+        final weight = weightForDisplay(s.weight, unit);
         final reps = s.reps;
         const rir = 2;
         final e1rm = DomainCalculations.calculateE1RM(
@@ -76,7 +79,7 @@ class DataExportService {
         ).toStringAsFixed(1);
 
         buffer.writeln(
-          '$dateStr,$workoutTitle,$exName,$setNum,$weight,$reps,$rir,$e1rm',
+          '$dateStr,$workoutTitle,$exName,$setNum,${formatWeight(weight)},$reps,$rir,$e1rm',
         );
       }
     }

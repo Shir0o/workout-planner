@@ -95,8 +95,8 @@ void main() {
       expect(vm.selectedWorkout!.completedSets, 0);
       vm.finishWorkout();
 
-      expect(vm.sessionLogs, hasLength(2));
-      expect(vm.sessionLogs.last.completedSets, isEmpty);
+      expect(vm.sessionLogs, hasLength(1));
+      expect(vm.takeMessage(), 'No sets logged');
       expect(vm.lastSessionHint('Back squat'), 'last: 100×4');
     });
 
@@ -115,17 +115,32 @@ void main() {
       expect(vm.sessionLogs.last.completedSets, hasLength(1));
     });
 
-    test('progress left by a killed session is cleared on start', () {
+    test('progress left by a killed session is resumed on start', () {
       vm.startWorkout();
       tickFirstSet();
       vm.dispose(); // app killed mid-workout
       expect(_hasProgress(storage.getActivePlan()!.workouts.first), isTrue);
 
       vm = WorkoutViewModel(storageService: storage);
+      expect(vm.hasActiveSession, isTrue);
       vm.startWorkout();
-      expect(vm.selectedWorkout!.completedSets, 0);
-      expect(_hasProgress(storage.getActivePlan()!.workouts.first), isFalse);
+      expect(vm.selectedWorkout!.completedSets, 1);
+      expect(_hasProgress(storage.getActivePlan()!.workouts.first), isTrue);
       vm.discardWorkout();
+    });
+  });
+
+  group('deleteSession', () {
+    test('removes the log from memory and storage', () {
+      vm.startWorkout();
+      tickFirstSet();
+      vm.finishWorkout();
+      final id = vm.sessionLogs.single.id;
+
+      vm.deleteSession(id);
+
+      expect(vm.sessionLogs, isEmpty);
+      expect(storage.getWorkoutSessionLogs(), isEmpty);
     });
   });
 
@@ -155,15 +170,19 @@ void main() {
       expect(vm.sessionLogs, isEmpty);
     });
 
-    test('says so when the held plan replaces local edits', () {
+    test('ignores local plan edits during an active session', () {
       vm.startWorkout();
       vm.applyRemoteChange(_aiChange(vm.currentPlan!));
       vm.renameWorkout(vm.currentPlan!.workouts.first.id, 'Mid-workout');
 
+      expect(vm.currentPlan!.workouts.first.title, 'Workout A');
       vm.discardWorkout();
 
-      expect(vm.currentPlan!.workouts.first.title, isNot('Mid-workout'));
-      expect(vm.takeMessage(), 'Plan updated from server');
+      expect(
+        vm.currentPlan!.workouts.first.exercises.first.name,
+        'Front squat',
+      );
+      expect(vm.takeMessage(), isNull);
     });
   });
 

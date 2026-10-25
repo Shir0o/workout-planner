@@ -319,7 +319,7 @@ void main() {
         // Check header date/week and title
         final today = DateFormat('EEE d MMM').format(DateTime.now());
         expect(
-          find.text('${today.toUpperCase()} · WEEK 2 OF 12'),
+          find.text('${today.toUpperCase()} · WEEK 1 OF 12'),
           findsOneWidget,
         );
         expect(find.textContaining('WED 30 SEP'), findsNothing);
@@ -632,6 +632,83 @@ void main() {
       viewModel.dispose();
     });
 
+    testWidgets('DayLogView: shows and edits history in lb, stores kg', (
+      tester,
+    ) async {
+      final viewModel = WorkoutViewModel();
+      viewModel.setWeightUnit(WeightUnit.lb);
+      viewModel.setStateForTest(sessionLogs: [_todayLog()]);
+      final session = viewModel.pastSessions.firstWhere(
+        (s) => s.id == 'log-today',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DayLogView(viewModel: viewModel, session: session),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('220.5×4'), findsNWidgets(2));
+      expect(find.text('1,764 lb'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('day-log-edit-toggle')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('day-log-set-a-sq-0')));
+      await tester.pumpAndSettle();
+
+      final weightField = tester.widget<TextField>(
+        find.byType(TextField).first,
+      );
+      expect(weightField.controller!.text, '220.5');
+
+      await tester.enterText(find.byType(TextField).first, '225');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(
+        viewModel.sessionLogs.single.completedSets.first.weight,
+        closeTo(102.06, 0.01),
+      );
+      expect(find.text('225×4'), findsOneWidget);
+
+      viewModel.dispose();
+    });
+
+    testWidgets('DayLogView: deletes a session after confirmation', (
+      tester,
+    ) async {
+      final viewModel = WorkoutViewModel();
+      viewModel.setStateForTest(sessionLogs: [_todayLog()]);
+      final session = viewModel.pastSessions.first;
+      var deleted = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DayLogView(
+            viewModel: viewModel,
+            session: session,
+            onDelete: () => deleted = true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('day-log-edit-toggle')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('day-log-delete-btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('DELETE SESSION?'), findsOneWidget);
+      expect(deleted, isFalse);
+
+      await tester.tap(find.byKey(const Key('day-log-delete-confirm')));
+      await tester.pumpAndSettle();
+
+      expect(deleted, isTrue);
+      viewModel.dispose();
+    });
+
     testWidgets(
       'OnboardingView: renders title, units toggle, and handles start suggested plan',
       (tester) async {
@@ -782,6 +859,9 @@ void main() {
         );
 
         // Tap submit
+        await tester.ensureVisible(
+          find.byKey(const Key('add-exercise-submit-btn')),
+        );
         await tester.tap(find.byKey(const Key('add-exercise-submit-btn')));
         await tester.pumpAndSettle();
 
