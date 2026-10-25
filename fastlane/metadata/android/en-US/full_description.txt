@@ -8,14 +8,13 @@ FREE TIER
 - Last session shown under every exercise
 - Progress, calendar, and full workout history
 - One active plan, editable by hand
+- Connect an AI to read your plan and history over MCP
 - Export your data as JSON or CSV
 
 PRO
-Pro connects your own AI to Forma over the Model Context Protocol (MCP). Claude, ChatGPT, Gemini, or any MCP client can read your plan and logged history, then write changes back into the app.
+Pro adds write access to the same connection. Claude, ChatGPT, Gemini, or any MCP client can change the plan, and every change lands in the app with Undo.
 
 With Pro, your AI can:
-- Read your active plan, exercise by exercise
-- Read your logged sessions, including sets, weights, reps, and estimated 1RM
 - Change an exercise in place: sets, reps, load, or rest
 - Add, remove, or swap an exercise
 - Write a new plan
@@ -26,7 +25,7 @@ WHAT FORMA IS NOT
 Forma has no AI model of its own. It does not coach you, prescribe training, or generate plans without your AI client. There is no hidden assistant and no automated programme. Your AI does the thinking; Forma stores the plan, serves the history, and keeps Undo.
 
 PRICING
-Free: manual logger and one plan, with no time limit.
+Free: manual logger, one plan, and read-only AI access, with no time limit.
 Pro: $4.99 per month or $29.99 per year, with a 7-day free trial.
 Subscriptions renew through the App Store or Google Play. Cancel in your store settings. Deleting the app does not cancel a subscription.
 
