@@ -334,13 +334,43 @@ class ActiveSession {
   final DateTime startedAt;
   final bool shortOnTime;
   final Workout? shortWorkout;
+  final DateTime? restStartedAt;
+  final int restElapsedSeconds;
+  final int restTargetSeconds;
+  final bool restRunning;
 
   const ActiveSession({
     required this.workoutId,
     required this.startedAt,
     this.shortOnTime = false,
     this.shortWorkout,
+    this.restStartedAt,
+    this.restElapsedSeconds = 0,
+    this.restTargetSeconds = 180,
+    this.restRunning = false,
   });
+
+  ActiveSession copyWith({
+    String? workoutId,
+    DateTime? startedAt,
+    bool? shortOnTime,
+    Workout? shortWorkout,
+    DateTime? restStartedAt,
+    int? restElapsedSeconds,
+    int? restTargetSeconds,
+    bool? restRunning,
+  }) {
+    return ActiveSession(
+      workoutId: workoutId ?? this.workoutId,
+      startedAt: startedAt ?? this.startedAt,
+      shortOnTime: shortOnTime ?? this.shortOnTime,
+      shortWorkout: shortWorkout ?? this.shortWorkout,
+      restStartedAt: restStartedAt ?? this.restStartedAt,
+      restElapsedSeconds: restElapsedSeconds ?? this.restElapsedSeconds,
+      restTargetSeconds: restTargetSeconds ?? this.restTargetSeconds,
+      restRunning: restRunning ?? this.restRunning,
+    );
+  }
 
   Map<String, dynamic> toJson() {
     return {
@@ -348,6 +378,10 @@ class ActiveSession {
       'startedAt': startedAt.toIso8601String(),
       'shortOnTime': shortOnTime,
       'shortWorkout': shortWorkout?.toJson(),
+      'restStartedAt': restStartedAt?.toIso8601String(),
+      'restElapsedSeconds': restElapsedSeconds,
+      'restTargetSeconds': restTargetSeconds,
+      'restRunning': restRunning,
     };
   }
 
@@ -359,6 +393,12 @@ class ActiveSession {
       shortWorkout: json['shortWorkout'] == null
           ? null
           : Workout.fromJson(json['shortWorkout'] as Map<String, dynamic>),
+      restStartedAt: json['restStartedAt'] == null
+          ? null
+          : DateTime.tryParse(json['restStartedAt'] as String),
+      restElapsedSeconds: json['restElapsedSeconds'] as int? ?? 0,
+      restTargetSeconds: json['restTargetSeconds'] as int? ?? 180,
+      restRunning: json['restRunning'] as bool? ?? false,
     );
   }
 }

@@ -4,6 +4,7 @@ import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
 import 'edit_set_bottom_sheet.dart';
+import 'exercise_actions_sheet.dart';
 import 'progress_sheet.dart';
 import 'short_on_time_view.dart';
 import 'swap_guardrail_sheet.dart';
@@ -784,8 +785,14 @@ class LoggerView extends StatelessWidget {
       workout.exercises.length - 1,
     );
     final currentEx = workout.exercises[exIdx];
+    if (currentEx.sets.isEmpty) {
+      return const Center(child: Text('No sets in this exercise'));
+    }
     final setIdx = viewModel.focusSetIndex.clamp(0, currentEx.sets.length - 1);
     final currentSet = currentEx.sets[setIdx];
+    final allSetsDone = workout.exercises.every(
+      (e) => e.sets.every((s) => s.isCompleted),
+    );
 
     // Next exercise or set label
     String nextLabel = 'Done with workout';
@@ -1003,6 +1010,8 @@ class LoggerView extends StatelessWidget {
                             ? viewModel.formatDuration(
                                 viewModel.restElapsedSeconds,
                               )
+                            : viewModel.isRestComplete
+                            ? 'REST DONE'
                             : 'REST',
                         style: AppTypography.mono(
                           fontSize: 13,
@@ -1027,7 +1036,9 @@ class LoggerView extends StatelessWidget {
                         ),
                         alignment: Alignment.center,
                         child: Text(
-                          currentSet.isCompleted ? 'NEXT SET' : 'DONE',
+                          allSetsDone
+                              ? 'FINISH'
+                              : (currentSet.isCompleted ? 'NEXT SET' : 'DONE'),
                           style: AppTypography.display(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
@@ -1046,31 +1057,44 @@ class LoggerView extends StatelessWidget {
     );
   }
 
-  void _onExerciseTapped(
+  Future<void> _onExerciseTapped(
     BuildContext context,
     Exercise exercise,
     int exerciseIndex,
-  ) {
-    if (exercise.canProgress) {
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (context) =>
-            ProgressSheet(viewModel: viewModel, exercise: exercise),
-      );
-    } else if (exercise.weeksInPlan < 3) {
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (context) => SwapGuardrailSheet(
-          viewModel: viewModel,
-          exercise: exercise,
-          workoutTitle: viewModel.selectedWorkout?.title ?? 'Workout',
-          exerciseIndex: exerciseIndex,
+  ) async {
+    if (viewModel.hasActiveSession) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Finish or discard your workout before changing plans.',
+          ),
         ),
       );
+      return;
+    }
+    final action = await ExerciseActionsSheet.show(context, exercise: exercise);
+    if (action == null || !context.mounted) return;
+    switch (action) {
+      case ExerciseAction.progress:
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (context) =>
+              ProgressSheet(viewModel: viewModel, exercise: exercise),
+        );
+      case ExerciseAction.swap:
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (context) => SwapGuardrailSheet(
+            viewModel: viewModel,
+            exercise: exercise,
+            workoutTitle: viewModel.selectedWorkout?.title ?? 'Workout',
+            exerciseIndex: exerciseIndex,
+          ),
+        );
     }
   }
 

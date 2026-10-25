@@ -39,12 +39,9 @@ class SettingsView extends StatelessWidget {
         final proGated =
             businessFeatures &&
             viewModel.subscriptionTier == SubscriptionTier.free;
+        final now = DateTime.now();
         final sessionsThisMonth = viewModel.pastSessions
-            .where(
-              (s) =>
-                  s.date.year == viewModel.calendarMonth.year &&
-                  s.date.month == viewModel.calendarMonth.month,
-            )
+            .where((s) => s.date.year == now.year && s.date.month == now.month)
             .length;
 
         return Scaffold(

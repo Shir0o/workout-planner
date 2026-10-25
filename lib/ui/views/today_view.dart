@@ -9,6 +9,7 @@ import '../view_models/workout_view_model.dart';
 import '../widgets/common_widgets.dart';
 import 'connect_ai_view.dart';
 import 'logger_view.dart';
+import 'exercise_actions_sheet.dart';
 import 'paywall_sheet.dart';
 import 'progress_sheet.dart';
 import 'settings_view.dart';
@@ -59,6 +60,9 @@ class TodayView extends StatelessWidget {
         if (workout == null || plan == null) {
           return _buildEmptyState(context);
         }
+        if (workout.exercises.isEmpty) {
+          return _buildEmptyWorkoutState(context, workout);
+        }
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -77,7 +81,7 @@ class TodayView extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Text(
-                              '${DateFormat('EEE d MMM').format(DateTime.now())} · WEEK ${viewModel.currentPlanWeek} OF ${plan.totalWeeks}'
+                              '${DateFormat('EEE d MMM').format(DateTime.now())} · ${viewModel.isPlanBlockComplete ? 'BLOCK COMPLETE' : 'WEEK ${viewModel.currentPlanWeek} OF ${plan.totalWeeks}'}'
                                   .toUpperCase(),
                               style: AppTypography.mono(
                                 fontSize: 11,
@@ -114,6 +118,61 @@ class TodayView extends StatelessWidget {
                           ],
                         ),
                         const SizedBox(height: 12),
+
+                        if (viewModel.isPlanBlockComplete) ...[
+                          Container(
+                            key: const Key('today-block-complete-banner'),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface1,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'BLOCK COMPLETE',
+                                        style: AppTypography.mono(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 0.6,
+                                          color: AppColors.primaryLime,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'You finished ${plan.totalWeeks} weeks. Start the next block on the same plan.',
+                                        style: AppTypography.body(
+                                          fontSize: 13,
+                                          color: AppColors.textMuted,
+                                          height: 1.4,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                InkWell(
+                                  key: const Key('today-start-next-block-btn'),
+                                  onTap: viewModel.startNextBlock,
+                                  child: Text(
+                                    'START ›',
+                                    style: AppTypography.mono(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primaryLime,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
 
                         // Workout Title (e.g. WORKOUT B)
                         Text(
@@ -716,10 +775,9 @@ class TodayView extends StatelessWidget {
                                   children: [
                                     InkWell(
                                       key: const Key('move-deload-week7-btn'),
-                                      onTap: () =>
-                                          viewModel.postponeDeloadToWeekSeven(),
+                                      onTap: () => viewModel.dismissDeloadTip(),
                                       child: Text(
-                                        'Move deload to week 7',
+                                        'Dismiss',
                                         style:
                                             AppTypography.mono(
                                               fontSize: 12,
@@ -905,31 +963,12 @@ class TodayView extends StatelessWidget {
                             final ex = workout.exercises[index];
                             return InkWell(
                               key: Key('today-exercise-$index'),
-                              onTap: () {
-                                if (ex.canProgress) {
-                                  showModalBottomSheet(
-                                    context: context,
-                                    isScrollControlled: true,
-                                    backgroundColor: Colors.transparent,
-                                    builder: (context) => ProgressSheet(
-                                      viewModel: viewModel,
-                                      exercise: ex,
-                                    ),
-                                  );
-                                } else if (ex.weeksInPlan < 3) {
-                                  showModalBottomSheet(
-                                    context: context,
-                                    isScrollControlled: true,
-                                    backgroundColor: Colors.transparent,
-                                    builder: (context) => SwapGuardrailSheet(
-                                      viewModel: viewModel,
-                                      exercise: ex,
-                                      workoutTitle: workout.title,
-                                      exerciseIndex: index + 1,
-                                    ),
-                                  );
-                                }
-                              },
+                              onTap: () => _openExerciseActions(
+                                context,
+                                exercise: ex,
+                                workoutTitle: workout.title,
+                                exerciseIndex: index + 1,
+                              ),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 14.0,
@@ -1028,6 +1067,126 @@ class TodayView extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Future<void> _openExerciseActions(
+    BuildContext context, {
+    required Exercise exercise,
+    required String workoutTitle,
+    required int exerciseIndex,
+  }) async {
+    if (viewModel.hasActiveSession) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Finish or discard your workout before changing plans.',
+          ),
+        ),
+      );
+      return;
+    }
+    final action = await ExerciseActionsSheet.show(context, exercise: exercise);
+    if (action == null || !context.mounted) return;
+    switch (action) {
+      case ExerciseAction.progress:
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (context) =>
+              ProgressSheet(viewModel: viewModel, exercise: exercise),
+        );
+      case ExerciseAction.swap:
+        await showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          backgroundColor: Colors.transparent,
+          builder: (context) => SwapGuardrailSheet(
+            viewModel: viewModel,
+            exercise: exercise,
+            workoutTitle: workoutTitle,
+            exerciseIndex: exerciseIndex,
+          ),
+        );
+    }
+  }
+
+  Widget _buildEmptyWorkoutState(BuildContext context, Workout workout) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 120, 24, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'THIS WORKOUT IS EMPTY',
+                    style: AppTypography.mono(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'ADD THE FIRST\nEXERCISE',
+                    style: AppTypography.display(fontSize: 52, height: 0.92),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    '${workout.title} has no exercises yet. Add one by hand, or start the suggested plan.',
+                    style: AppTypography.body(
+                      fontSize: 15,
+                      color: const Color(0xFFA8A99F),
+                      height: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: 30,
+              child: Column(
+                children: [
+                  PillButton(
+                    key: const Key('empty-workout-add-exercise'),
+                    label: 'ADD EXERCISE',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => WorkoutEditorView(
+                            viewModel: viewModel,
+                            workoutId: workout.id,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  PillButton(
+                    key: const Key('empty-workout-use-suggested'),
+                    label: 'USE SUGGESTED PLAN',
+                    backgroundColor: Colors.transparent,
+                    textColor: AppColors.textPrimary,
+                    border: Border.all(
+                      color: AppColors.borderMedium,
+                      width: 1.5,
+                    ),
+                    onTap: viewModel.startSuggestedPlan,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1134,11 +1293,15 @@ class TodayView extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          'Use suggested plan →',
-                          style: AppTypography.mono(
-                            fontSize: 12,
-                            color: AppColors.primaryLime,
+                        InkWell(
+                          key: const Key('empty-use-suggested-plan'),
+                          onTap: viewModel.startSuggestedPlan,
+                          child: Text(
+                            'Use suggested plan →',
+                            style: AppTypography.mono(
+                              fontSize: 12,
+                              color: AppColors.primaryLime,
+                            ),
                           ),
                         ),
                       ],
