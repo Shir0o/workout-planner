@@ -6,19 +6,20 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { jsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/types.js';
 import { authenticateAiToken } from './auth.js';
+import { applyToolEdit, previewToolEdit, type SwapPreview, type ToolName } from './apply.js';
 import * as db from './db.js';
+import { resolveEntitlement, type Entitlement } from './entitlements.js';
 import { GalpinGuardrails } from './guardrails.js';
 import { HttpError, bearerToken } from './http.js';
 import type { AiTokenContext, Env } from './models.js';
-import * as edits from './plan.js';
 import {
   AddExerciseInput,
   CreatePlanInput,
   GetHistoryInput,
-  PlanSchema,
   RemoveExerciseInput,
   SwapExerciseInput,
   UpdateExerciseInput,
+  type Exercise,
   type Plan,
 } from './schemas.js';
 
@@ -33,8 +34,8 @@ const INSTRUCTIONS = `Workout Planner holds the user's strength-training plan an
 const READ_ONLY_ERROR = (client: string) =>
   `This connection ("${client}") is read-only. Ask the user to allow plan edits for ${client} in the Workout Planner app (Settings → Connect AI).`;
 
-const NO_PLAN_ERROR =
-  'The user has no plan on the server yet. Ask them to open the Workout Planner app once so it syncs their plan, or call create_plan to build a new one.';
+const PRO_REQUIRED_ERROR =
+  'Editing plans needs Forma Pro. The change is saved and will appear in the app; the user can apply it from Today after upgrading, or make it by hand.';
 
 // Tool inputs are validated with zod by McpServer; the SDK's default Ajv
 // validator (only used for elicitation) is never needed, so skip building it.
@@ -52,7 +53,8 @@ export async function handleMcp(request: Request, env: Env, pathToken: string | 
   if (request.method !== 'POST') {
     throw new HttpError(405, 'This MCP server is stateless: send JSON-RPC messages with POST', {}, { Allow: 'POST' });
   }
-  const server = createMcpServer(env, auth);
+  const entitlement = resolveEntitlement(await db.getEntitlementRow(env.DB, auth.userId));
+  const server = createMcpServer(env, auth, entitlement);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
@@ -74,13 +76,32 @@ function withMcpAccept(request: Request): Request {
   return new Request(request, { headers });
 }
 
-export function createMcpServer(env: Env, auth: AiTokenContext): McpServer {
+export function createMcpServer(env: Env, auth: AiTokenContext, entitlement: Entitlement): McpServer {
   const server = new McpServer(SERVER_INFO, {
     capabilities: { tools: {} },
     instructions: INSTRUCTIONS,
     jsonSchemaValidator: noJsonSchemaValidator,
   });
   const canRead = auth.scopes.includes('read');
+
+  /**
+   * Writes need a write-scoped token and Pro. Without Pro the edit is stored so
+   * the user can apply it later (screen 7i); the AI is told what happened.
+   */
+  const holdUnlessPro = async (tool: ToolName, input: unknown, rationale: string): Promise<CallToolResult | null> => {
+    if (!auth.scopes.includes('write')) return fail(READ_ONLY_ERROR(auth.clientName));
+    if (entitlement.canWrite) return null;
+    const { plan } = await db.getPlan(env.DB, auth.userId);
+    await db.insertHeldEdit(env.DB, {
+      userId: auth.userId,
+      clientName: auth.clientName,
+      tool,
+      input,
+      summary: previewToolEdit(plan, tool, input, rationale),
+      rationale,
+    });
+    return fail(PRO_REQUIRED_ERROR);
+  };
 
   server.registerTool(
     'get_plan',
@@ -123,9 +144,18 @@ Requires write access. The edit appears in the user's app with your rationale an
       inputSchema: UpdateExerciseInput,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    async ({ workoutKey, exerciseId, changes, rationale }) =>
-      applyEdit(env, auth, rationale, (plan) => edits.updateExercise(plan, workoutKey, exerciseId, changes, rationale),
-        (exercise) => ({ exercise })),
+    async ({ workoutKey, exerciseId, changes, rationale }) => {
+      const blocked = await holdUnlessPro(
+        'update_exercise',
+        { workoutKey, exerciseId, changes, rationale },
+        rationale,
+      );
+      if (blocked) return blocked;
+      return runEdit(env, auth, 'update_exercise',
+        { workoutKey, exerciseId, changes, rationale },
+        rationale,
+        (result: Exercise) => ({ exercise: result }));
+    },
   );
 
   server.registerTool(
@@ -137,9 +167,18 @@ Requires write access. The edit appears in the user's app with your rationale an
       inputSchema: AddExerciseInput,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    async ({ workoutKey, exercise, position, rationale }) =>
-      applyEdit(env, auth, rationale, (plan) => edits.addExercise(plan, workoutKey, exercise, position, rationale),
-        (added) => ({ exercise: added })),
+    async ({ workoutKey, exercise, position, rationale }) => {
+      const blocked = await holdUnlessPro(
+        'add_exercise',
+        { workoutKey, exercise, position, rationale },
+        rationale,
+      );
+      if (blocked) return blocked;
+      return runEdit(env, auth, 'add_exercise',
+        { workoutKey, exercise, position, rationale },
+        rationale,
+        (added: Exercise) => ({ exercise: added }));
+    },
   );
 
   server.registerTool(
@@ -150,9 +189,12 @@ Requires write access. The edit appears in the user's app with your rationale an
       inputSchema: RemoveExerciseInput,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
-    async ({ workoutKey, exerciseId, rationale }) =>
-      applyEdit(env, auth, rationale, (plan) => edits.removeExercise(plan, workoutKey, exerciseId),
-        (removed) => ({ removed: { id: removed.id, name: removed.name } })),
+    async ({ workoutKey, exerciseId, rationale }) => {
+      const blocked = await holdUnlessPro('remove_exercise', { workoutKey, exerciseId, rationale }, rationale);
+      if (blocked) return blocked;
+      return runEdit(env, auth, 'remove_exercise', { workoutKey, exerciseId, rationale }, rationale,
+        (removed: Exercise) => ({ removed: { id: removed.id, name: removed.name } }));
+    },
   );
 
   server.registerTool(
@@ -165,16 +207,25 @@ Requires write access. The edit appears in the user's app with your rationale an
       inputSchema: SwapExerciseInput,
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
-    async ({ workoutKey, exerciseId, newName, rationale }) =>
-      applyEdit(env, auth, rationale, (plan) => edits.swapExercise(plan, workoutKey, exerciseId, newName, rationale),
-        ({ exercise, previousName, weeksInPlan }) => ({
+    async ({ workoutKey, exerciseId, newName, rationale }) => {
+      const blocked = await holdUnlessPro(
+        'swap_exercise',
+        { workoutKey, exerciseId, newName, rationale },
+        rationale,
+      );
+      if (blocked) return blocked;
+      return runEdit(env, auth, 'swap_exercise',
+        { workoutKey, exerciseId, newName, rationale },
+        rationale,
+        ({ exercise, previousName, weeksInPlan }: SwapPreview) => ({
           exercise,
           guardrails: GalpinGuardrails.evaluateSwap({
             currentExercise: previousName,
             proposedExercise: exercise.name,
             weekOfBlock: weeksInPlan,
           }),
-        })),
+        }));
+    },
   );
 
   server.registerTool(
@@ -188,52 +239,34 @@ Requires write access.`,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
     async ({ plan: input, rationale }) => {
-      if (!auth.scopes.includes('write')) return fail(READ_ONLY_ERROR(auth.clientName));
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const current = await db.getPlan(env.DB, auth.userId);
-        const { plan, summary } = edits.buildPlan(input, rationale, edits.planUnit(current.plan));
-        const version = await db.writePlan(env.DB, auth.userId, current.version, PlanSchema.parse(plan), {
-          source: 'ai',
-          clientName: auth.clientName,
-          summary,
-          before: current.plan,
-          rationale,
-        });
-        if (version !== null) return ok({ version, summary, plan });
-      }
-      return fail(CONFLICT_ERROR);
+      const blocked = await holdUnlessPro('create_plan', { plan: input, rationale }, rationale);
+      if (blocked) return blocked;
+      return runEdit(env, auth, 'create_plan', { plan: input, rationale }, rationale,
+        (plan: Plan) => ({ plan }));
     },
   );
 
   return server;
 }
 
-const CONFLICT_ERROR = 'The plan was changed elsewhere at the same moment. Call get_plan and try again.';
-
-/** Read-modify-write with optimistic concurrency; recomputes the edit if another write wins the race. */
-async function applyEdit<T>(
+/** Applies one edit and shapes the tool result; the store is the only writer. */
+async function runEdit<T>(
   env: Env,
   auth: AiTokenContext,
+  tool: ToolName,
+  input: unknown,
   rationale: string,
-  edit: (plan: Plan) => edits.PlanEdit<T>,
   present: (result: T) => Record<string, unknown>,
 ): Promise<CallToolResult> {
-  if (!auth.scopes.includes('write')) return fail(READ_ONLY_ERROR(auth.clientName));
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const { plan, version } = await db.getPlan(env.DB, auth.userId);
-    if (!plan) return fail(NO_PLAN_ERROR);
-    const result = edit(plan);
-    if (!result.ok) return fail(result.error);
-    const newVersion = await db.writePlan(env.DB, auth.userId, version, PlanSchema.parse(result.plan), {
-      source: 'ai',
-      clientName: auth.clientName,
-      summary: result.summary,
-      before: plan,
-      rationale,
-    });
-    if (newVersion !== null) return ok({ version: newVersion, summary: result.summary, ...present(result.result) });
-  }
-  return fail(CONFLICT_ERROR);
+  const outcome = await applyToolEdit(env.DB, {
+    userId: auth.userId,
+    clientName: auth.clientName,
+    tool,
+    input,
+    rationale,
+  });
+  if (!outcome.ok) return fail(outcome.error);
+  return ok({ version: outcome.version, summary: outcome.summary, ...present(outcome.result as T) });
 }
 
 const HISTORY_SCAN_LIMIT = 500;

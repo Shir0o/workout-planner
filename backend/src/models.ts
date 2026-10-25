@@ -1,5 +1,10 @@
 export interface Env {
   DB: D1Database;
+  /** Apple app-specific shared secret for verifyReceipt. Unset disables iOS purchases. */
+  APPLE_SHARED_SECRET?: string;
+  /** Play Developer service account JSON. Unset disables Android purchases. */
+  GOOGLE_SERVICE_ACCOUNT_JSON?: string;
+  ANDROID_PACKAGE_NAME?: string;
 }
 
 export type Scope = 'read' | 'write';

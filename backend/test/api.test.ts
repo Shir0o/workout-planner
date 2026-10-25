@@ -10,6 +10,7 @@ import {
   createToken,
   pushPlan,
   register,
+  startTrial,
   sampleSession,
   samplePlan,
 } from './helpers';
@@ -350,6 +351,7 @@ describe('POST /v1/changes/:id/undo', () => {
 describe('/v1/tokens', () => {
   it('creates a token shown once, stored as a hash, with an MCP URL', async () => {
     const { userId, deviceSecret } = await register();
+    await startTrial(deviceSecret);
     const res = await api('/v1/tokens', deviceSecret, 'POST', { clientName: 'Claude', scopes: ['read', 'write'] });
     expect(res.status).toBe(201);
     const body = (await res.json()) as { id: string; token: string; mcpUrl: string };
@@ -399,6 +401,7 @@ describe('/v1/tokens', () => {
 
   it('PATCH changes scopes', async () => {
     const { deviceSecret } = await register();
+    await startTrial(deviceSecret);
     const { id, token } = await createToken(deviceSecret, ['read']);
     const res = await api(`/v1/tokens/${id}`, deviceSecret, 'PATCH', { scopes: ['read', 'write'] });
     expect(res.status).toBe(200);

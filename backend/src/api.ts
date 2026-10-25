@@ -1,7 +1,18 @@
 // App API (docs/spec/MVP.md §4.3), authenticated by a device secret.
 
-import { AI_TOKEN_PREFIX, DEVICE_SECRET_PREFIX, authenticateDevice, generateSecret, sha256Hex } from './auth.js';
+import { applyToolEdit, isToolName } from './apply.js';
+import type { ToolName } from './apply.js';
+import {
+  AI_TOKEN_PREFIX,
+  DEVICE_SECRET_PREFIX,
+  RECOVERY_CODE_PREFIX,
+  authenticateDevice,
+  generateSecret,
+  sha256Hex,
+} from './auth.js';
+import { billingConfigured, verifyReceipt } from './billing.js';
 import * as db from './db.js';
+import { resolveEntitlement, trialAvailable, trialEndsAt } from './entitlements.js';
 import { HttpError, decodePathSegment, json, noContent, readJson } from './http.js';
 import type { Env } from './models.js';
 import { toTemplate } from './plan.js';
@@ -9,6 +20,8 @@ import {
   CreateTokenBodySchema,
   PatchTokenBodySchema,
   PutPlanBodySchema,
+  ReceiptBodySchema,
+  RecoverBodySchema,
   WorkoutSessionLogSchema,
 } from './schemas.js';
 
@@ -20,6 +33,12 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
   if (path === '/v1/register') {
     if (method !== 'POST') throw methodNotAllowed('POST');
     return register(env);
+  }
+
+  // Unauthenticated on purpose: the recovery code is the credential.
+  if (path === '/v1/account/recover') {
+    if (method !== 'POST') throw methodNotAllowed('POST');
+    return recoverDevice(request, env);
   }
 
   const { userId } = await authenticateDevice(request, env.DB);
@@ -67,11 +86,47 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
       }
       break;
 
+    case 'entitlement':
+      if (segments.length === 1) {
+        if (method !== 'GET') throw methodNotAllowed('GET');
+        return json(await entitlementBody(env, userId));
+      }
+      if (segments.length === 2 && segments[1] === 'trial') {
+        if (method !== 'POST') throw methodNotAllowed('POST');
+        return startTrial(env, userId);
+      }
+      if (segments.length === 2 && segments[1] === 'verify') {
+        if (method !== 'POST') throw methodNotAllowed('POST');
+        return verifyPurchase(request, env, userId);
+      }
+      break;
+
+    case 'held-edits':
+      if (segments.length === 1) {
+        if (method !== 'GET') throw methodNotAllowed('GET');
+        return json({ edits: await db.listHeldEdits(env.DB, userId) });
+      }
+      if (segments.length === 3 && segments[2] === 'apply') {
+        if (method !== 'POST') throw methodNotAllowed('POST');
+        return applyHeldEdit(env, userId, decodePathSegment(segments[1]));
+      }
+      if (segments.length === 2) {
+        if (method !== 'DELETE') throw methodNotAllowed('DELETE');
+        return dismissHeldEdit(env, userId, decodePathSegment(segments[1]));
+      }
+      break;
+
     case 'account':
-      if (segments.length !== 1) break;
-      if (method !== 'DELETE') throw methodNotAllowed('DELETE');
-      await db.deleteUser(env.DB, userId);
-      return noContent();
+      if (segments.length === 1) {
+        if (method !== 'DELETE') throw methodNotAllowed('DELETE');
+        await db.deleteUser(env.DB, userId);
+        return noContent();
+      }
+      if (segments.length === 2 && segments[1] === 'recovery') {
+        if (method !== 'POST') throw methodNotAllowed('POST');
+        return createRecoveryCode(env, userId);
+      }
+      break;
   }
   throw new HttpError(404, 'Not found');
 }
@@ -149,4 +204,87 @@ async function deleteToken(env: Env, userId: string, tokenId: string): Promise<R
   if (!(await db.getToken(env.DB, userId, tokenId))) throw new HttpError(404, 'Token not found');
   await db.revokeTokens(env.DB, userId, tokenId);
   return noContent();
+}
+
+// ---- entitlement ----
+
+async function entitlementBody(env: Env, userId: string) {
+  const row = await db.getEntitlementRow(env.DB, userId);
+  return { ...resolveEntitlement(row), trialAvailable: trialAvailable(row) };
+}
+
+/** Throws 402 unless the account has Pro or an active trial. */
+async function requireWrite(env: Env, userId: string): Promise<void> {
+  const entitlement = resolveEntitlement(await db.getEntitlementRow(env.DB, userId));
+  if (!entitlement.canWrite) {
+    throw new HttpError(402, 'Editing plans needs Forma Pro', { code: 'pro_required' });
+  }
+}
+
+async function startTrial(env: Env, userId: string): Promise<Response> {
+  const row = await db.getEntitlementRow(env.DB, userId);
+  if (!trialAvailable(row)) throw new HttpError(409, 'This account has already used its free trial');
+  const { startedAt, endsAt } = trialEndsAt(new Date());
+  const started = await db.startTrial(env.DB, userId, startedAt, endsAt);
+  if (!started) throw new HttpError(409, 'This account has already used its free trial');
+  return json(await entitlementBody(env, userId), 201);
+}
+
+async function verifyPurchase(request: Request, env: Env, userId: string): Promise<Response> {
+  const body = await readJson(request, ReceiptBodySchema);
+  if (!billingConfigured(env)) {
+    throw new HttpError(503, 'Billing is not configured on this server', { code: 'billing_not_configured' });
+  }
+  const result = await verifyReceipt(env, body);
+  if (!result.valid || !result.expiresAt) {
+    throw new HttpError(400, result.reason ?? 'This purchase could not be verified', { code: 'receipt_invalid' });
+  }
+  await db.grantPro(env.DB, userId, result.expiresAt, 'store');
+  return json(await entitlementBody(env, userId));
+}
+
+// ---- held edits ----
+
+async function applyHeldEdit(env: Env, userId: string, editId: string): Promise<Response> {
+  await requireWrite(env, userId);
+  const edit = await db.getHeldEdit(env.DB, userId, editId);
+  if (!edit) throw new HttpError(404, 'Held edit not found');
+  if (!isToolName(edit.tool)) {
+    throw new HttpError(400, 'This held edit used a tool that no longer exists');
+  }
+  const outcome = await applyToolEdit(env.DB, {
+    userId,
+    clientName: edit.clientName,
+    tool: edit.tool as ToolName,
+    input: edit.input,
+    rationale: edit.rationale,
+  });
+  if (!outcome.ok) throw new HttpError(400, outcome.error);
+  await db.markHeldEditApplied(env.DB, userId, editId);
+  const latest = await db.getPlan(env.DB, userId);
+  return json({ version: outcome.version, summary: outcome.summary, plan: latest.plan });
+}
+
+async function dismissHeldEdit(env: Env, userId: string, editId: string): Promise<Response> {
+  if (!(await db.dismissHeldEdit(env.DB, userId, editId))) throw new HttpError(404, 'Held edit not found');
+  return noContent();
+}
+
+// ---- account recovery ----
+
+async function createRecoveryCode(env: Env, userId: string): Promise<Response> {
+  const code = generateSecret(RECOVERY_CODE_PREFIX);
+  await db.resetRecoveryCode(env.DB, userId, await sha256Hex(code));
+  return json({ code }, 201);
+}
+
+/** Exchanges a recovery code for a fresh device secret on a new device. */
+async function recoverDevice(request: Request, env: Env): Promise<Response> {
+  const { code } = await readJson(request, RecoverBodySchema);
+  if (!code.startsWith(RECOVERY_CODE_PREFIX)) throw new HttpError(401, 'Invalid recovery code');
+  const userId = await db.findRecoveryUser(env.DB, await sha256Hex(code));
+  if (!userId) throw new HttpError(401, 'Invalid recovery code');
+  const deviceSecret = generateSecret(DEVICE_SECRET_PREFIX);
+  await db.attachDevice(env.DB, userId, await sha256Hex(deviceSecret));
+  return json({ userId, deviceSecret }, 201);
 }
