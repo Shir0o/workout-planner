@@ -35,10 +35,22 @@ class ConflictException extends ApiException {
   }) : super(409, message, body);
 }
 
+/// 402 from a Pro-only call: the account is on Free.
+class ProRequiredException extends ApiException {
+  const ProRequiredException(String message, [Object? body])
+    : super(402, message, body);
+}
+
 class Registration {
   final String userId;
   final String deviceSecret;
   const Registration({required this.userId, required this.deviceSecret});
+}
+
+class AppliedHeldEdit {
+  final Plan? plan;
+  final int version;
+  const AppliedHeldEdit({required this.plan, required this.version});
 }
 
 class ServerPlan {
@@ -259,6 +271,86 @@ class ApiClient {
     await _send('DELETE', '/v1/account', secret: secret);
   }
 
+  // ---- entitlement & billing ----
+
+  Future<Entitlement> getEntitlement(String secret) async {
+    final json = await _send('GET', '/v1/entitlement', secret: secret) as Map;
+    return Entitlement.fromJson(Map<String, dynamic>.from(json));
+  }
+
+  /// Starts the one trial this account gets. Throws [ApiException] 409 when it
+  /// was already used.
+  Future<Entitlement> startTrial(String secret) async {
+    final json =
+        await _send('POST', '/v1/entitlement/trial', secret: secret) as Map;
+    return Entitlement.fromJson(Map<String, dynamic>.from(json));
+  }
+
+  /// Sends a store receipt for server-side checking. Pro is granted only when
+  /// Apple or Google confirms an expiry.
+  Future<Entitlement> verifyPurchase(
+    String secret, {
+    required String platform,
+    required String productId,
+    required String receipt,
+  }) async {
+    final json = await _send(
+      'POST',
+      '/v1/entitlement/verify',
+      secret: secret,
+      body: {'platform': platform, 'productId': productId, 'receipt': receipt},
+    ) as Map;
+    return Entitlement.fromJson(Map<String, dynamic>.from(json));
+  }
+
+  // ---- held AI edits ----
+
+  Future<List<HeldAiEdit>> listHeldEdits(String secret) async {
+    final json = await _send('GET', '/v1/held-edits', secret: secret) as Map;
+    return (json['edits'] as List<dynamic>? ?? const [])
+        .map((e) => HeldAiEdit.fromServerJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<AppliedHeldEdit> applyHeldEdit(String secret, String id) async {
+    final json = await _send(
+      'POST',
+      '/v1/held-edits/${Uri.encodeComponent(id)}/apply',
+      secret: secret,
+    ) as Map;
+    return AppliedHeldEdit(
+      plan: _planOrNull(json['plan']),
+      version: json['version'] as int,
+    );
+  }
+
+  Future<void> dismissHeldEdit(String secret, String id) async {
+    await _send(
+      'DELETE',
+      '/v1/held-edits/${Uri.encodeComponent(id)}',
+      secret: secret,
+    );
+  }
+
+  // ---- account recovery ----
+
+  /// Rotates the account's recovery code; the previous one stops working.
+  Future<String> createRecoveryCode(String secret) async {
+    final json =
+        await _send('POST', '/v1/account/recovery', secret: secret) as Map;
+    return json['code'] as String;
+  }
+
+  /// Attaches this device to the account behind [code].
+  Future<Registration> recoverAccount(String code) async {
+    final json =
+        await _send('POST', '/v1/account/recover', body: {'code': code}) as Map;
+    return Registration(
+      userId: json['userId'] as String,
+      deviceSecret: json['deviceSecret'] as String,
+    );
+  }
+
   void close() => _client.close();
 
   static List<String> _scopes(bool canWrite) =>
@@ -320,6 +412,7 @@ class ApiClient {
         body: decoded,
       );
     }
+    if (status == 402) throw ProRequiredException(message, decoded);
     throw ApiException(status, message, decoded);
   }
 }

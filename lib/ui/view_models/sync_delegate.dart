@@ -34,6 +34,30 @@ abstract class SyncDelegate {
   Future<void> revokeAi(String id);
   Future<void> revokeAllAis();
 
+  /// The server's entitlement for this account, or null when there is no
+  /// account yet.
+  Future<Entitlement?> fetchEntitlement();
+
+  /// Registers if needed and starts the one server-side trial.
+  Future<Entitlement> startTrial();
+
+  /// Sends a store receipt for verification and returns the new entitlement.
+  Future<Entitlement> verifyPurchase({
+    required String platform,
+    required String productId,
+    required String receipt,
+  });
+
+  Future<List<HeldAiEdit>> listHeldEdits();
+  Future<Plan?> applyHeldEdit(String id);
+  Future<void> dismissHeldEdit(String id);
+
+  /// Rotates the account recovery code. Null when there is no account.
+  Future<String?> createRecoveryCode();
+
+  /// Attaches this device to the account behind [code]. False when rejected.
+  Future<bool> recoverAccount(String code);
+
   /// Deletes the server account (queued when offline) and forgets the
   /// device credentials. Never throws.
   Future<void> deleteAccount();

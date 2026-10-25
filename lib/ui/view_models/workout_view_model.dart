@@ -4,14 +4,19 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../data/services/billing_gateway.dart';
 import '../../data/services/data_import_service.dart';
 import '../../data/services/local_storage_service.dart';
+import '../../config/pricing.dart';
 import '../../domain/data/seed_data.dart';
 import '../../domain/models/models.dart';
 import '../../domain/plan_week.dart';
 import 'sync_delegate.dart';
 
 enum LoggerViewMode { list, chips, focus }
+
+/// What happened when the user tapped the paywall button.
+enum PurchaseOutcome { purchased, trialStarted, cancelled, unavailable }
 
 /// Undoes [change] on the server and returns the resulting plan (null = use
 /// `change.before`). `SyncService` wires this to `POST /v1/changes/:id/undo`.
@@ -25,6 +30,9 @@ class WorkoutViewModel extends ChangeNotifier {
 
   /// Backend sync and account calls; null when running without a server.
   SyncDelegate? syncDelegate;
+
+  /// Store purchases; null in tests and when the build has no store.
+  final BillingGateway? billing;
 
   Plan? _currentPlan;
   DateTime? _planStartedAt;
@@ -85,10 +93,12 @@ class WorkoutViewModel extends ChangeNotifier {
 
   // Turn 7: Business & Subscription Tier (Free, Trial, Pro, Coach)
   SubscriptionInfo _subscriptionInfo = const SubscriptionInfo(
-    tier: SubscriptionTier.trial,
+    tier: SubscriptionTier.free,
     billingCycle: BillingCycle.yearly,
-    trialDaysTotal: 7,
+    trialDaysTotal: Pricing.trialDays,
   );
+  Entitlement _entitlement = Entitlement.free;
+  List<HeldAiEdit> _heldAiEdits = const [];
   HeldAiEdit? _heldAiEdit;
   bool _dismissedTrialEndingTodayCard = false;
 
@@ -115,6 +125,7 @@ class WorkoutViewModel extends ChangeNotifier {
     this.storageService,
     this.remoteUndo,
     this.syncDelegate,
+    this.billing,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now {
     if (storageService != null) {
@@ -174,6 +185,11 @@ class WorkoutViewModel extends ChangeNotifier {
   bool get hasActiveSubscription => _subscriptionInfo.tier.hasProAccess;
   SubscriptionInfo get subscriptionInfo => _subscriptionInfo;
   SubscriptionTier get subscriptionTier => _subscriptionInfo.tier;
+  Entitlement get entitlement => _entitlement;
+
+  /// Writes need a live server entitlement; the app never grants this locally.
+  bool get canEditPlans => _entitlement.canWrite;
+  List<HeldAiEdit> get heldAiEdits => _heldAiEdits;
   HeldAiEdit? get heldAiEdit => _heldAiEdit;
   bool get dismissedTrialEndingTodayCard => _dismissedTrialEndingTodayCard;
   List<CoachClient> get coachClients => _coachClients;
@@ -644,6 +660,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
     _subscriptionInfo = svc.getSubscriptionInfo();
     _heldAiEdit = svc.getHeldAiEdit();
+    _heldAiEdits = _heldAiEdit == null ? const [] : [_heldAiEdit!];
     _coachClients = svc.getCoachClients() ?? [];
 
     _clientCoachRelationship = svc.getClientCoachRelationship();
@@ -872,6 +889,10 @@ class WorkoutViewModel extends ChangeNotifier {
     _connectedAis = [];
     _hasAccount = false;
     _userEmail = '';
+    _entitlement = Entitlement.free;
+    _subscriptionInfo = _subscriptionInfo.copyWith(tier: SubscriptionTier.free);
+    _heldAiEdits = const [];
+    _heldAiEdit = null;
     _mcpServerUrl = '';
     _mcpTokenMasked = '';
     await storageService?.setConnectedAis([]);
@@ -919,6 +940,8 @@ class WorkoutViewModel extends ChangeNotifier {
     _isShortOnTimeMode = false;
     _activeShortWorkout = null;
     _subscriptionInfo = const SubscriptionInfo(tier: SubscriptionTier.free);
+    _entitlement = Entitlement.free;
+    _heldAiEdits = const [];
     _heldAiEdit = null;
     _coachClients = [];
     _clientCoachRelationship = const ClientCoachRelationship();
@@ -944,21 +967,129 @@ class WorkoutViewModel extends ChangeNotifier {
   // Turn 7: Business & Subscription Tier Logic
   // ==========================================
 
-  void startFreeTrial({
-    BillingCycle cycle = BillingCycle.yearly,
-    DateTime? trialStartDate,
-  }) {
-    final start = trialStartDate ?? DateTime.now();
+  /// Applies the server's answer to every subscription surface. The tier is
+  /// never derived from local state when an account exists.
+  void setEntitlement(Entitlement entitlement) {
+    _entitlement = entitlement;
     _subscriptionInfo = _subscriptionInfo.copyWith(
-      tier: SubscriptionTier.trial,
-      billingCycle: cycle,
-      trialStartDate: start,
-      renewalDate: start.add(const Duration(days: 7)),
+      tier: entitlement.tier,
+      trialEndsAt: entitlement.trialEndsAt,
+      renewalDate: entitlement.periodEndsAt,
+      trialStartDate: entitlement.trialEndsAt != null
+          ? entitlement.trialEndsAt!.subtract(
+              const Duration(days: Pricing.trialDays),
+            )
+          : _subscriptionInfo.trialStartDate,
     );
     storageService?.setSubscriptionInfo(_subscriptionInfo);
     notifyListeners();
   }
 
+  void setHeldEdits(List<HeldAiEdit> edits) {
+    _heldAiEdits = edits;
+    _heldAiEdit = edits.isEmpty ? null : edits.first;
+    storageService?.setHeldAiEdit(_heldAiEdit);
+    notifyListeners();
+  }
+
+  /// Pulls the entitlement and any edits the AI tried to make while on Free.
+  Future<void> refreshEntitlement() async {
+    final delegate = syncDelegate;
+    if (delegate == null) return;
+    try {
+      final entitlement = await delegate.fetchEntitlement();
+      if (entitlement != null) setEntitlement(entitlement);
+      setHeldEdits(await delegate.listHeldEdits());
+    } catch (e) {
+      debugPrint('entitlement refresh failed: $e');
+    }
+  }
+
+  /// Local-only transition, used when there is no server (and by tests).
+  void startFreeTrial({
+    BillingCycle cycle = BillingCycle.yearly,
+    DateTime? trialStartDate,
+  }) {
+    final start = trialStartDate ?? DateTime.now();
+    final ends = start.add(const Duration(days: Pricing.trialDays));
+    _subscriptionInfo = _subscriptionInfo.copyWith(
+      tier: SubscriptionTier.trial,
+      billingCycle: cycle,
+      trialStartDate: start,
+      trialEndsAt: ends,
+      renewalDate: ends,
+    );
+    _entitlement = Entitlement(
+      tier: SubscriptionTier.trial,
+      trialEndsAt: ends,
+      canWrite: true,
+      trialAvailable: false,
+    );
+    storageService?.setSubscriptionInfo(_subscriptionInfo);
+    notifyListeners();
+  }
+
+  /// Starts the trial on the server when there is one, so it cannot be
+  /// restarted by clearing the app.
+  Future<bool> beginTrial({BillingCycle cycle = BillingCycle.yearly}) async {
+    final delegate = syncDelegate;
+    if (delegate == null || !delegate.isConfigured) {
+      startFreeTrial(cycle: cycle);
+      return true;
+    }
+    final entitlement = await delegate.startTrial();
+    setEntitlement(entitlement);
+    _subscriptionInfo = _subscriptionInfo.copyWith(billingCycle: cycle);
+    storageService?.setSubscriptionInfo(_subscriptionInfo);
+    notifyListeners();
+    return true;
+  }
+
+  /// Buys Pro through the store, or starts the server trial in a build with no
+  /// store products configured.
+  Future<PurchaseOutcome> purchasePro(BillingCycle cycle) async {
+    final gateway = billing;
+    if (gateway == null || !gateway.isSupported) {
+      await beginTrial(cycle: cycle);
+      return PurchaseOutcome.trialStarted;
+    }
+    final purchase = await gateway.purchase(cycle);
+    if (purchase == null) return PurchaseOutcome.cancelled;
+    final delegate = syncDelegate;
+    if (delegate == null) return PurchaseOutcome.unavailable;
+    final entitlement = await delegate.verifyPurchase(
+      platform: purchase.platform,
+      productId: purchase.productId,
+      receipt: purchase.receipt,
+    );
+    setEntitlement(entitlement);
+    return PurchaseOutcome.purchased;
+  }
+
+  /// Restores an existing subscription. Falls back to the server's record, so
+  /// a reinstall on the same account still recovers Pro.
+  Future<bool> restoreFromStore() async {
+    final gateway = billing;
+    if (gateway != null && gateway.isSupported) {
+      final purchase = await gateway.restore();
+      if (purchase != null) {
+        final delegate = syncDelegate;
+        if (delegate != null) {
+          final entitlement = await delegate.verifyPurchase(
+            platform: purchase.platform,
+            productId: purchase.productId,
+            receipt: purchase.receipt,
+          );
+          setEntitlement(entitlement);
+          return entitlement.hasProAccess;
+        }
+      }
+    }
+    await refreshEntitlement();
+    return _entitlement.hasProAccess;
+  }
+
+  @visibleForTesting
   void activateProSubscription({BillingCycle cycle = BillingCycle.yearly}) {
     _subscriptionInfo = _subscriptionInfo.copyWith(
       tier: SubscriptionTier.pro,
@@ -966,6 +1097,10 @@ class WorkoutViewModel extends ChangeNotifier {
       renewalDate: cycle == BillingCycle.yearly
           ? DateTime.now().add(const Duration(days: 365))
           : DateTime.now().add(const Duration(days: 30)),
+    );
+    _entitlement = const Entitlement(
+      tier: SubscriptionTier.pro,
+      canWrite: true,
     );
     storageService?.setSubscriptionInfo(_subscriptionInfo);
     notifyListeners();
@@ -977,12 +1112,17 @@ class WorkoutViewModel extends ChangeNotifier {
       billingCycle: BillingCycle.monthly,
       renewalDate: DateTime.now().add(const Duration(days: 30)),
     );
+    _entitlement = const Entitlement(
+      tier: SubscriptionTier.coach,
+      canWrite: true,
+    );
     storageService?.setSubscriptionInfo(_subscriptionInfo);
     notifyListeners();
   }
 
   void cancelSubscriptionToFree() {
     _subscriptionInfo = _subscriptionInfo.copyWith(tier: SubscriptionTier.free);
+    _entitlement = Entitlement.free;
     storageService?.setSubscriptionInfo(_subscriptionInfo);
     notifyListeners();
   }
@@ -993,30 +1133,58 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void restorePurchases() {
-    // Simulates checking store receipt
-    if (_subscriptionInfo.tier == SubscriptionTier.free) {
-      activateProSubscription(cycle: _subscriptionInfo.billingCycle);
-    }
-    notifyListeners();
-  }
-
   void dismissTrialEndingTodayCard() {
     _dismissedTrialEndingTodayCard = true;
     notifyListeners();
   }
 
+  /// Applies a held edit on the server, then shows the new plan. The server
+  /// re-checks Pro, so this cannot be used to bypass the gate.
+  Future<bool> applyHeldEdit(HeldAiEdit edit) async {
+    final delegate = syncDelegate;
+    if (delegate == null) {
+      applyHeldAiEditWithPro();
+      return hasActiveSubscription;
+    }
+    final plan = await delegate.applyHeldEdit(edit.id);
+    if (plan != null) adoptServerPlan(plan);
+    setHeldEdits(_heldAiEdits.where((e) => e.id != edit.id).toList());
+    return true;
+  }
+
+  @visibleForTesting
   void applyHeldAiEditWithPro() {
-    if (_heldAiEdit == null) return;
-    activateProSubscription();
-    _heldAiEdit = null;
-    storageService?.setHeldAiEdit(null);
-    notifyListeners();
+    if (!hasActiveSubscription) return;
+    final edit = _heldAiEdit;
+    if (edit == null) return;
+    setHeldEdits(_heldAiEdits.where((e) => e.id != edit.id).toList());
   }
 
   void dismissHeldAiEdit() {
-    _heldAiEdit = null;
-    storageService?.setHeldAiEdit(null);
+    final edit = _heldAiEdit;
+    if (edit == null) return;
+    setHeldEdits(_heldAiEdits.where((e) => e.id != edit.id).toList());
+    final delegate = syncDelegate;
+    if (delegate != null) unawaited(delegate.dismissHeldEdit(edit.id));
+  }
+
+  /// Rotates the account recovery code, shown once. Null without an account.
+  Future<String?> createRecoveryCode() async =>
+      syncDelegate?.createRecoveryCode();
+
+  /// Attaches this device to the account behind [code].
+  Future<bool> recoverAccount(String code) async {
+    final delegate = syncDelegate;
+    if (delegate == null) return false;
+    final recovered = await delegate.recoverAccount(code);
+    if (recovered) await refreshEntitlement();
+    return recovered;
+  }
+
+  /// Called by the sync layer after a recovery code attached this device.
+  Future<void> accountRestored() async {
+    _hasAccount = true;
+    await storageService?.setHasAccount(true);
     notifyListeners();
   }
 

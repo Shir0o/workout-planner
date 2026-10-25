@@ -266,6 +266,7 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         final storage = LocalStorageService(prefs);
         final viewModel = WorkoutViewModel(storageService: storage);
+        viewModel.startFreeTrial();
 
         await tester.pumpWidget(
           MaterialApp(

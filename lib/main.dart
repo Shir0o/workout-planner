@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'config/api_config.dart';
+import 'config/feature_flags.dart';
 import 'data/services/api_client.dart';
+import 'data/services/billing_gateway.dart';
 import 'data/services/local_storage_service.dart';
 import 'data/services/secret_store.dart';
 import 'data/services/sync_service.dart';
@@ -42,7 +44,10 @@ class _WorkoutPlannerAppState extends State<WorkoutPlannerApp> {
   @override
   void initState() {
     super.initState();
-    _viewModel = WorkoutViewModel(storageService: widget.storageService);
+    _viewModel = WorkoutViewModel(
+      storageService: widget.storageService,
+      billing: kBusinessFeatures ? InAppPurchaseGateway() : null,
+    );
     final sync = widget.syncService;
     if (sync != null) {
       sync.attach(_viewModel);

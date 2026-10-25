@@ -1155,10 +1155,52 @@ extension SubscriptionTierExtension on SubscriptionTier {
 
 enum BillingCycle { monthly, yearly }
 
+/// The server's answer to "what is this account allowed to do". The app never
+/// invents a tier: `GET /v1/entitlement` is the source of truth once the device
+/// has an account, and the store receipt is checked before Pro is granted.
+class Entitlement {
+  final SubscriptionTier tier;
+  final DateTime? trialEndsAt;
+  final DateTime? periodEndsAt;
+  final bool canWrite;
+  final bool trialAvailable;
+
+  const Entitlement({
+    required this.tier,
+    this.trialEndsAt,
+    this.periodEndsAt,
+    this.canWrite = false,
+    this.trialAvailable = true,
+  });
+
+  static const Entitlement free = Entitlement(tier: SubscriptionTier.free);
+
+  bool get hasProAccess => tier.hasProAccess;
+
+  factory Entitlement.fromJson(Map<String, dynamic> json) {
+    final tier = switch (json['tier']) {
+      'pro' => SubscriptionTier.pro,
+      'trial' => SubscriptionTier.trial,
+      _ => SubscriptionTier.free,
+    };
+    return Entitlement(
+      tier: tier,
+      trialEndsAt: _parseDate(json['trialEndsAt']),
+      periodEndsAt: _parseDate(json['periodEndsAt']),
+      canWrite: json['canWrite'] as bool? ?? tier.hasProAccess,
+      trialAvailable: json['trialAvailable'] as bool? ?? true,
+    );
+  }
+
+  static DateTime? _parseDate(Object? value) =>
+      value is String ? DateTime.tryParse(value) : null;
+}
+
 class SubscriptionInfo {
   final SubscriptionTier tier;
   final BillingCycle billingCycle;
   final DateTime? trialStartDate;
+  final DateTime? trialEndsAt;
   final int trialDaysTotal;
   final DateTime? renewalDate;
   final double monthlyPrice;
@@ -1166,9 +1208,10 @@ class SubscriptionInfo {
   final int coachSeatsTotal;
 
   const SubscriptionInfo({
-    this.tier = SubscriptionTier.trial,
+    this.tier = SubscriptionTier.free,
     this.billingCycle = BillingCycle.yearly,
     this.trialStartDate,
+    this.trialEndsAt,
     this.trialDaysTotal = 7,
     this.renewalDate,
     this.monthlyPrice = 4.99,
@@ -1176,7 +1219,21 @@ class SubscriptionInfo {
     this.coachSeatsTotal = 20,
   });
 
+  /// Days left, counted from the server's trial end when it is known.
+  int get trialDaysRemaining {
+    final ends = trialEndsAt;
+    if (ends != null) {
+      final hours = ends.difference(DateTime.now()).inHours;
+      if (hours <= 0) return 0;
+      return (hours / 24).ceil().clamp(0, trialDaysTotal);
+    }
+    return (trialDaysTotal - trialDayCurrent).clamp(0, trialDaysTotal);
+  }
+
   int get trialDayCurrent {
+    if (trialEndsAt != null) {
+      return (trialDaysTotal - trialDaysRemaining + 1).clamp(1, trialDaysTotal);
+    }
     if (trialStartDate == null) return 1;
     final diff = DateTime.now().difference(trialStartDate!).inDays + 1;
     if (diff < 1) return 1;
@@ -1184,15 +1241,11 @@ class SubscriptionInfo {
     return diff;
   }
 
-  int get trialDaysRemaining {
-    final cur = trialDayCurrent;
-    return (trialDaysTotal - cur).clamp(0, trialDaysTotal);
-  }
-
   SubscriptionInfo copyWith({
     SubscriptionTier? tier,
     BillingCycle? billingCycle,
     DateTime? trialStartDate,
+    DateTime? trialEndsAt,
     int? trialDaysTotal,
     DateTime? renewalDate,
     double? monthlyPrice,
@@ -1203,6 +1256,7 @@ class SubscriptionInfo {
       tier: tier ?? this.tier,
       billingCycle: billingCycle ?? this.billingCycle,
       trialStartDate: trialStartDate ?? this.trialStartDate,
+      trialEndsAt: trialEndsAt ?? this.trialEndsAt,
       trialDaysTotal: trialDaysTotal ?? this.trialDaysTotal,
       renewalDate: renewalDate ?? this.renewalDate,
       monthlyPrice: monthlyPrice ?? this.monthlyPrice,
@@ -1216,6 +1270,7 @@ class SubscriptionInfo {
       'tier': tier.name,
       'billingCycle': billingCycle.name,
       'trialStartDate': trialStartDate?.toIso8601String(),
+      'trialEndsAt': trialEndsAt?.toIso8601String(),
       'trialDaysTotal': trialDaysTotal,
       'renewalDate': renewalDate?.toIso8601String(),
       'monthlyPrice': monthlyPrice,
@@ -1236,6 +1291,9 @@ class SubscriptionInfo {
       ),
       trialStartDate: json['trialStartDate'] != null
           ? DateTime.tryParse(json['trialStartDate'] as String)
+          : null,
+      trialEndsAt: json['trialEndsAt'] != null
+          ? DateTime.tryParse(json['trialEndsAt'] as String)
           : null,
       trialDaysTotal: json['trialDaysTotal'] as int? ?? 7,
       renewalDate: json['renewalDate'] != null
@@ -1282,6 +1340,20 @@ class HeldAiEdit {
       details: json['details'] as String,
       timestamp:
           DateTime.tryParse(json['timestamp'] as String? ?? '') ??
+          DateTime.now(),
+    );
+  }
+
+  /// `GET /v1/held-edits` returns the AI name, a one-line summary and the
+  /// rationale; the app card shows all three.
+  factory HeldAiEdit.fromServerJson(Map<String, dynamic> json) {
+    return HeldAiEdit(
+      id: json['id'] as String,
+      aiName: json['clientName'] as String? ?? 'AI',
+      summary: json['summary'] as String? ?? 'Plan change',
+      details: json['rationale'] as String? ?? '',
+      timestamp:
+          DateTime.tryParse(json['createdAt'] as String? ?? '') ??
           DateTime.now(),
     );
   }

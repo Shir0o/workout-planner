@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../config/feature_flags.dart';
+import '../../config/pricing.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
@@ -338,7 +339,7 @@ class TodayView extends StatelessWidget {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  'Your trial ends in ${viewModel.subscriptionInfo.trialDaysRemaining} days. Keep Pro to continue unlimited plans, full history, and AI coaching.',
+                                  'Your trial ends in ${viewModel.subscriptionInfo.trialDaysRemaining} days. Keep Pro to keep AI plan edits and unlimited plans. Logging stays free.',
                                   style: AppTypography.body(
                                     fontSize: 13,
                                     color: const Color(0xFFE4E5DC),
@@ -351,10 +352,9 @@ class TodayView extends StatelessWidget {
                                     ElevatedButton(
                                       key: const Key('today-keep-pro-btn'),
                                       onPressed: () {
-                                        viewModel.activateProSubscription(
-                                          cycle: viewModel
-                                              .subscriptionInfo
-                                              .billingCycle,
+                                        PaywallSheet.show(
+                                          context,
+                                          viewModel: viewModel,
                                         );
                                       },
                                       style: ElevatedButton.styleFrom(
@@ -371,7 +371,7 @@ class TodayView extends StatelessWidget {
                                         ),
                                       ),
                                       child: Text(
-                                        'Keep Pro (\$29.99/yr)',
+                                        'Keep Pro (${Pricing.perPeriodLabel(viewModel.subscriptionInfo.billingCycle)})',
                                         style: AppTypography.mono(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
@@ -544,11 +544,17 @@ class TodayView extends StatelessWidget {
                                   children: [
                                     ElevatedButton(
                                       key: const Key('apply-held-ai-pro-btn'),
-                                      onPressed: () {
-                                        PaywallSheet.show(
-                                          context,
-                                          viewModel: viewModel,
-                                        );
+                                      onPressed: () async {
+                                        if (viewModel.canEditPlans) {
+                                          await viewModel.applyHeldEdit(
+                                            viewModel.heldAiEdit!,
+                                          );
+                                        } else {
+                                          PaywallSheet.show(
+                                            context,
+                                            viewModel: viewModel,
+                                          );
+                                        }
                                       },
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: AppColors.surface2,

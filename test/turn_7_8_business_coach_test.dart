@@ -37,7 +37,7 @@ void main() {
 
     test('WorkoutViewModel subscription methods activate and switch tiers', () {
       final vm = WorkoutViewModel();
-      expect(vm.subscriptionTier, SubscriptionTier.trial);
+      expect(vm.subscriptionTier, SubscriptionTier.free);
 
       // Cancel to free
       vm.cancelSubscriptionToFree();
@@ -127,6 +127,7 @@ void main() {
       tester,
     ) async {
       final vm = WorkoutViewModel();
+      vm.startFreeTrial();
 
       await tester.pumpWidget(
         MaterialApp(
