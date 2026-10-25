@@ -37,7 +37,7 @@ Last updated: 2026-10-24. Scope: work that lives outside this repository. Each r
 | Item | Status | What remains | Where |
 |---|---|---|---|
 | Demo account for review | Blocked on owner | No sign-in is required, so App Review can use the free tier without credentials. For Pro and MCP, provide sandbox purchase steps and review notes. Do not put a live AI token in the notes. | `lib/ui/views/connect_ai_view.dart` says no email or sign-in is needed. |
-| iOS bundle identifier | Blocked on owner | The iOS target still uses `com.workoutplanner.workoutPlanner`, while Android uses `com.shir0o.forma`. Decide the final identifier before creating the App Store Connect app. Changing it later splits the app identity. | `ios/Runner.xcodeproj/project.pbxproj`, `android/app/build.gradle.kts`, `fastlane/Fastfile`. |
+| iOS bundle identifier | Ready | Both targets use `com.shir0o.forma`; the test target uses `com.shir0o.forma.RunnerTests`. Create the App Store Connect app with this id and register it in the Apple developer account. | `ios/Runner.xcodeproj/project.pbxproj`, `android/app/build.gradle.kts`. |
 | Analytics choice | Blocked on owner | The current build has none. Choose either to ship with none, which matches the privacy policy, or to add a tool and update the policy, the Free card copy in `site/index.html`, App Privacy answers, and the Play data safety form before release. | `pubspec.yaml`, `site/index.html`, `site/privacy.html`. |
 | Domain and site placeholders | Blocked on owner | Replace every `YOUR_DOMAIN`, legal placeholder, and store-link slot. Publish the site. | Checklist: `site/README.md`. |
 
