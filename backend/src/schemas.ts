@@ -234,3 +234,17 @@ export const NewPlanSchema = z.strictObject({
 export type NewPlan = z.infer<typeof NewPlanSchema>;
 
 export const CreatePlanInput = { plan: NewPlanSchema, rationale };
+
+// ---- billing, held edits and account recovery ----
+
+export const ReceiptBodySchema = z.strictObject({
+  platform: z.enum(['ios', 'android']),
+  productId: z.string().trim().min(1).max(200),
+  /** iOS: base64 app receipt. Android: the subscription purchase token. */
+  receipt: z.string().min(1).max(100_000),
+});
+export type ReceiptBody = z.infer<typeof ReceiptBodySchema>;
+
+export const RecoverBodySchema = z.strictObject({
+  code: z.string().trim().min(1).max(200),
+});

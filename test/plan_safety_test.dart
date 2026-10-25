@@ -41,8 +41,12 @@ void main() {
       reloaded.dispose();
     });
 
-    test('new plan leaves an empty plan out of Other plans', () {
-      final viewModel = WorkoutViewModel();
+    test('new plan leaves an empty plan out of Other plans', () async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = LocalStorageService(
+        await SharedPreferences.getInstance(),
+      );
+      final viewModel = WorkoutViewModel(storageService: storage);
       viewModel.completeOnboarding(chosenPlan: SeedData.createBlankPlan());
 
       viewModel.startNewPlan();

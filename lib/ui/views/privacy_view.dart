@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../config/feature_flags.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
 import 'connect_ai_view.dart';
@@ -73,6 +74,37 @@ class PrivacyView extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+
+  void _showPolicy(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface1,
+        title: Text(
+          'Privacy policy',
+          style: AppTypography.display(fontSize: 22),
+        ),
+        content: SelectableText(
+          kPrivacyPolicyUrl.isEmpty
+              ? 'The policy is not published in this build. Set PRIVACY_POLICY_URL when building.'
+              : kPrivacyPolicyUrl,
+          style: AppTypography.body(fontSize: 13, color: AppColors.textMuted),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              'Close',
+              style: AppTypography.mono(
+                fontSize: 12,
+                color: AppColors.primaryLime,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -423,11 +455,18 @@ class PrivacyView extends StatelessWidget {
                   const SizedBox(height: 20),
 
                   // Privacy policy link
-                  Text(
-                    'Privacy policy ›',
-                    style: AppTypography.mono(
-                      fontSize: 12,
-                      color: const Color(0xFFC9CAC1),
+                  InkWell(
+                    key: const Key('privacy-policy-link'),
+                    onTap: () => _showPolicy(context),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Text(
+                        'Privacy policy ›',
+                        style: AppTypography.mono(
+                          fontSize: 12,
+                          color: const Color(0xFFC9CAC1),
+                        ),
+                      ),
                     ),
                   ),
                 ],

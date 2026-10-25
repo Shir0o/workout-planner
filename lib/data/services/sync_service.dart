@@ -19,6 +19,7 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
 
   static const String opPutPlan = 'putPlan';
   static const String opPostSession = 'postSession';
+  static const String opDeleteSession = 'deleteSession';
   static const String opDeleteAccount = 'deleteAccount';
 
   final ApiClient? api;
@@ -178,6 +179,16 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
     unawaited(_enqueueSession(log).then((_) => _scheduleSync()));
   }
 
+  @override
+  void sessionDeleted(String id) {
+    if (!isRegistered) return;
+    final ops = storage.getOutbox()
+      ..removeWhere((o) => o['type'] == opDeleteSession && o['id'] == id)
+      ..removeWhere((o) => o['type'] == opPostSession && o['id'] == id);
+    ops.add({'type': opDeleteSession, 'seq': _nextSeq(), 'id': id});
+    unawaited(storage.setOutbox(ops).then((_) => _scheduleSync()));
+  }
+
   Future<void> _enqueuePutPlan() async {
     final ops = storage.getOutbox()..removeWhere((o) => o['type'] == opPutPlan);
     // The plan itself is read from the view model at flush time.
@@ -252,6 +263,8 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
     try {
       if (!await _flushOutbox(secret)) return;
       await _pull(secret, since);
+      await _pullSessions(secret);
+      await _refreshEntitlement(secret);
     } on ApiException catch (e) {
       if (e.isUnauthorized) {
         await _forgetAccount();
@@ -302,6 +315,10 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
               secret,
               WorkoutSessionLog.fromJson(op['log'] as Map<String, dynamic>),
             );
+            await _removeOp(op);
+          case opDeleteSession:
+            await client.deleteSession(secret, op['id'] as String);
+            await storage.removeSessionTombstone(op['id'] as String);
             await _removeOp(op);
           case opDeleteAccount:
             // Handled by _flushPendingDelete.
@@ -357,6 +374,31 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
     if (plan == null) return;
     _serverTemplate = _templateKey(plan);
     _viewModel?.adoptServerPlan(plan);
+  }
+
+  /// Restores history on a reinstall or a new phone. Local edits and
+  /// tombstones win over the server copy.
+  Future<void> _pullSessions(String secret) async {
+    final vm = _viewModel;
+    if (vm == null) return;
+    try {
+      vm.mergeServerSessions(await api!.getSessions(secret));
+    } on ApiException catch (e) {
+      debugPrint('sync: sessions: $e');
+    }
+  }
+
+  /// Keeps the paywall and the held-edit card in step with the server. A
+  /// failure here never blocks plan sync.
+  Future<void> _refreshEntitlement(String secret) async {
+    final vm = _viewModel;
+    if (vm == null) return;
+    try {
+      vm.setEntitlement(await api!.getEntitlement(secret));
+      vm.setHeldEdits(await api!.listHeldEdits(secret));
+    } on ApiException catch (e) {
+      debugPrint('sync: entitlement: $e');
+    }
   }
 
   // ---- undo ----
@@ -462,6 +504,90 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
     if (diff.inHours < 1) return '${diff.inMinutes} min ago';
     if (diff.inDays < 1) return '${diff.inHours} h ago';
     return '${diff.inDays} d ago';
+  }
+
+  // ---- SyncDelegate: entitlement & billing ----
+
+  @override
+  Future<Entitlement?> fetchEntitlement() async {
+    final secret = _secret;
+    if (api == null || secret == null) return null;
+    return _guard(() => api!.getEntitlement(secret));
+  }
+
+  @override
+  Future<Entitlement> startTrial() async {
+    final secret = await register();
+    final entitlement = await _guard(() => api!.startTrial(secret));
+    _viewModel?.setEntitlement(entitlement);
+    return entitlement;
+  }
+
+  @override
+  Future<Entitlement> verifyPurchase({
+    required String platform,
+    required String productId,
+    required String receipt,
+  }) async {
+    final secret = await register();
+    final entitlement = await _guard(
+      () => api!.verifyPurchase(
+        secret,
+        platform: platform,
+        productId: productId,
+        receipt: receipt,
+      ),
+    );
+    _viewModel?.setEntitlement(entitlement);
+    return entitlement;
+  }
+
+  @override
+  Future<List<HeldAiEdit>> listHeldEdits() async {
+    final secret = _secret;
+    if (api == null || secret == null) return [];
+    return _guard(() => api!.listHeldEdits(secret));
+  }
+
+  @override
+  Future<Plan?> applyHeldEdit(String id) async {
+    final secret = _requireSecret();
+    final applied = await _guard(() => api!.applyHeldEdit(secret, id));
+    await storage.setPlanVersion(applied.version);
+    final plan = applied.plan;
+    if (plan != null) _serverTemplate = _templateKey(plan);
+    return plan;
+  }
+
+  @override
+  Future<void> dismissHeldEdit(String id) async {
+    final secret = _secret;
+    if (api == null || secret == null) return;
+    await _guard(() => api!.dismissHeldEdit(secret, id));
+  }
+
+  @override
+  Future<String?> createRecoveryCode() async {
+    final secret = await register();
+    return _guard(() => api!.createRecoveryCode(secret));
+  }
+
+  @override
+  Future<bool> recoverAccount(String code) async {
+    if (api == null) return false;
+    try {
+      final recovered = await api!.recoverAccount(code.trim());
+      await secrets.write(deviceSecretKey, recovered.deviceSecret);
+      _secret = recovered.deviceSecret;
+      _serverTemplate = null;
+      await storage.setUserId(recovered.userId);
+      await storage.setPlanVersion(0);
+      await _viewModel?.accountRestored();
+      await sync();
+      return true;
+    } on ApiException {
+      return false;
+    }
   }
 
   // ---- account deletion ----

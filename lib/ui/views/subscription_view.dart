@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../config/pricing.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
@@ -101,9 +102,7 @@ class SubscriptionView extends StatelessWidget {
                               Text(
                                 tier == SubscriptionTier.coach
                                     ? 'Monthly · \$29.99'
-                                    : sub.billingCycle == BillingCycle.yearly
-                                    ? 'Yearly · \$29.99'
-                                    : 'Monthly · \$4.99',
+                                    : '${Pricing.cycleLabel(sub.billingCycle)} · ${Pricing.priceLabel(sub.billingCycle)}',
                                 style: AppTypography.mono(
                                   fontSize: 13,
                                   color: const Color(0xFFC9CAC1),
@@ -144,9 +143,7 @@ class SubscriptionView extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    sub.billingCycle == BillingCycle.yearly
-                                        ? '\$4.99 ›'
-                                        : '\$29.99 ›',
+                                    '${Pricing.priceLabel(sub.billingCycle == BillingCycle.yearly ? BillingCycle.monthly : BillingCycle.yearly)} ›',
                                     style: AppTypography.mono(
                                       fontSize: 13,
                                       color: const Color(0xFFC9CAC1),
@@ -165,20 +162,7 @@ class SubscriptionView extends StatelessWidget {
                         // Manage in App Store button
                         InkWell(
                           key: const Key('subscription-manage-store-btn'),
-                          onTap: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                backgroundColor: AppColors.surface2,
-                                content: Text(
-                                  'Opening App Store subscriptions…',
-                                  style: AppTypography.mono(
-                                    fontSize: 12,
-                                    color: AppColors.primaryLime,
-                                  ),
-                                ),
-                              ),
-                            );
-                          },
+                          onTap: () => _showStoreHelp(context),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
@@ -211,16 +195,21 @@ class SubscriptionView extends StatelessWidget {
                         // Restore purchases
                         InkWell(
                           key: const Key('subscription-restore-purchases-btn'),
-                          onTap: () {
-                            viewModel.restorePurchases();
+                          onTap: () async {
+                            final restored = await viewModel.restoreFromStore();
+                            if (!context.mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 backgroundColor: AppColors.surface2,
                                 content: Text(
-                                  'Purchases restored',
+                                  restored
+                                      ? 'Purchases restored'
+                                      : 'No purchase found for this account',
                                   style: AppTypography.mono(
                                     fontSize: 12,
-                                    color: AppColors.primaryLime,
+                                    color: restored
+                                        ? AppColors.primaryLime
+                                        : AppColors.textMuted,
                                   ),
                                 ),
                               ),
@@ -302,22 +291,10 @@ class SubscriptionView extends StatelessWidget {
                     child: InkWell(
                       key: const Key('subscription-cancel-trial-btn'),
                       onTap: () {
-                        if (tier != SubscriptionTier.free) {
-                          viewModel.cancelSubscriptionToFree();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              backgroundColor: AppColors.surface2,
-                              content: Text(
-                                'Switched to Free tier',
-                                style: AppTypography.mono(
-                                  fontSize: 12,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ),
-                          );
+                        if (tier == SubscriptionTier.free) {
+                          PaywallSheet.show(context, viewModel: viewModel);
                         } else {
-                          viewModel.activateProSubscription();
+                          _showStoreHelp(context);
                         }
                       },
                       child: Padding(
@@ -343,6 +320,37 @@ class SubscriptionView extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  /// Cancelling and switching plans belong to the store, not to us.
+  void _showStoreHelp(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surface1,
+        title: Text(
+          'Manage subscription',
+          style: AppTypography.display(fontSize: 22),
+        ),
+        content: Text(
+          'Open your store subscriptions to change or cancel Pro. Your logs and plans stay on this phone.',
+          style: AppTypography.body(fontSize: 14, color: AppColors.textMuted),
+        ),
+        actions: [
+          TextButton(
+            key: const Key('store-help-close'),
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              'Got it',
+              style: AppTypography.mono(
+                fontSize: 12,
+                color: AppColors.primaryLime,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

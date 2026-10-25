@@ -5,13 +5,8 @@ import '../view_models/workout_view_model.dart';
 
 class DeleteSuccessView extends StatelessWidget {
   final WorkoutViewModel viewModel;
-  final String email;
 
-  const DeleteSuccessView({
-    super.key,
-    required this.viewModel,
-    required this.email,
-  });
+  const DeleteSuccessView({super.key, required this.viewModel});
 
   @override
   Widget build(BuildContext context) {
@@ -54,15 +49,6 @@ class DeleteSuccessView extends StatelessWidget {
                 children: [
                   Text(
                     'Want an AI again? Connect AI makes a new account.',
-                    style: AppTypography.mono(
-                      fontSize: 12,
-                      color: AppColors.textMuted,
-                      height: 1.45,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Confirmation sent to $email.',
                     style: AppTypography.mono(
                       fontSize: 12,
                       color: AppColors.textMuted,

@@ -1,0 +1,37 @@
+Forma is an offline-first strength training logger built for the gym.
+
+Log every set on your phone. No account is needed to start, and no signal is needed to train. Forma keeps your plans, workout history, rest timer, and progress on your device.
+
+FREE TIER
+- Log sets, reps, and weight with a fast in-gym interface
+- Rest timer with a target for each exercise
+- Last session shown under every exercise
+- Progress, calendar, and full workout history
+- One active plan, editable by hand
+- Connect an AI to read your plan and history over MCP
+- Export your data as JSON or CSV
+
+PRO
+Pro adds write access to the same connection. Claude, ChatGPT, Gemini, or any MCP client can change the plan, and every change lands in the app with Undo.
+
+With Pro, your AI can:
+- Change an exercise in place: sets, reps, load, or rest
+- Add, remove, or swap an exercise
+- Write a new plan
+
+Every AI change appears in the app with a plain summary and an Undo button. You can give each AI client a read-only or read-write token, and revoke it at any time in Settings.
+
+WHAT FORMA IS NOT
+Forma has no AI model of its own. It does not coach you, prescribe training, or generate plans without your AI client. There is no hidden assistant and no automated programme. Your AI does the thinking; Forma stores the plan, serves the history, and keeps Undo.
+
+PRICING
+Free: manual logger, one plan, and read-only AI access, with no time limit.
+Pro: $4.99 per month or $29.99 per year, with a 7-day free trial.
+Subscriptions renew through the App Store or Google Play. Cancel in your store settings. Deleting the app does not cancel a subscription.
+
+PRIVACY
+Your logs start on your phone. If you connect an AI, the Worker stores a copy of your plan and workout sessions so the AI can read them. The account is anonymous. Tokens are scoped and revocable. The current build has no third-party analytics and no advertising SDKs.
+
+Forma is a strength logger, not a medical device. Consult a qualified professional before starting a new training programme.
+
+MCP is an open standard for connecting AI clients to tools and data. Learn more at modelcontextprotocol.io.

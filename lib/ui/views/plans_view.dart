@@ -1,14 +1,23 @@
 import 'package:flutter/material.dart';
 
+import '../../config/feature_flags.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
+import 'paywall_sheet.dart';
 import 'share_to_ai_sheet.dart';
 import 'workout_editor_view.dart';
 
 class PlansView extends StatelessWidget {
   final WorkoutViewModel viewModel;
 
-  const PlansView({super.key, required this.viewModel});
+  /// Coach / paywall / subscription UI; off in the MVP (see feature_flags.dart).
+  final bool businessFeatures;
+
+  const PlansView({
+    super.key,
+    required this.viewModel,
+    this.businessFeatures = kBusinessFeatures,
+  });
 
   bool _blockedByActiveSession(BuildContext context) {
     if (!viewModel.hasActiveSession) return false;
@@ -22,63 +31,116 @@ class PlansView extends StatelessWidget {
 
   Future<void> _startNewPlan(BuildContext context) async {
     if (_blockedByActiveSession(context)) return;
+    if (businessFeatures &&
+        !viewModel.hasActiveSubscription &&
+        viewModel.otherPlans.isNotEmpty) {
+      PaywallSheet.show(context, viewModel: viewModel);
+      return;
+    }
     final plan = viewModel.currentPlan;
     final hasExercises =
         plan != null && plan.workouts.any((w) => w.exercises.isNotEmpty);
-    if (hasExercises) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) {
-          return AlertDialog(
-            backgroundColor: AppColors.surface1,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-            title: Text(
-              'NEW PLAN',
-              style: AppTypography.display(fontSize: 20, height: 1.0),
-            ),
-            content: Text(
-              '${plan.name} moves to Other plans. You can switch back from there.',
-              style: AppTypography.body(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                height: 1.4,
-                color: AppColors.textMuted,
-              ),
-            ),
-            actions: [
-              TextButton(
-                key: const Key('plans-new-plan-cancel-btn'),
-                onPressed: () => Navigator.pop(context),
-                child: Text(
-                  'Cancel',
-                  style: AppTypography.mono(
-                    fontSize: 13,
-                    color: AppColors.textMuted,
+    var name = 'My Plan';
+    var weeks = '12';
+    var source = 'Custom Plan';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: AppColors.surface1,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: Text(
+            'NEW PLAN',
+            style: AppTypography.display(fontSize: 20, height: 1.0),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (hasExercises) ...[
+                  Text(
+                    '${plan.name} moves to Other plans. You can switch back from there.',
+                    style: AppTypography.body(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      height: 1.4,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                TextField(
+                  key: const Key('plans-new-plan-name'),
+                  autofocus: true,
+                  controller: TextEditingController(text: name),
+                  onChanged: (value) => name = value,
+                  decoration: const InputDecoration(labelText: 'Name'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  key: const Key('plans-new-plan-weeks'),
+                  keyboardType: TextInputType.number,
+                  controller: TextEditingController(text: weeks),
+                  onChanged: (value) => weeks = value,
+                  decoration: const InputDecoration(
+                    labelText: 'Weeks',
+                    helperText: '1 to 52',
                   ),
                 ),
-              ),
-              TextButton(
-                key: const Key('plans-new-plan-confirm-btn'),
-                onPressed: () => Navigator.pop(context, true),
-                child: Text(
-                  'Start plan',
-                  style: AppTypography.mono(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryLime,
+                const SizedBox(height: 8),
+                TextField(
+                  key: const Key('plans-new-plan-source'),
+                  controller: TextEditingController(text: source),
+                  onChanged: (value) => source = value,
+                  decoration: const InputDecoration(
+                    labelText: 'Source',
+                    helperText: 'Book, coach, or "Custom Plan"',
                   ),
                 ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              key: const Key('plans-new-plan-cancel-btn'),
+              onPressed: () => Navigator.pop(context),
+              child: Text(
+                'Cancel',
+                style: AppTypography.mono(
+                  fontSize: 13,
+                  color: AppColors.textMuted,
+                ),
               ),
-            ],
-          );
-        },
-      );
-      if (confirmed != true || !context.mounted) return;
-    }
+            ),
+            TextButton(
+              key: const Key('plans-new-plan-confirm-btn'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(
+                'Start plan',
+                style: AppTypography.mono(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primaryLime,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !context.mounted) return;
 
-    viewModel.startNewPlan();
+    final parsedWeeks = int.tryParse(weeks.trim());
+    viewModel.startNewPlan(
+      name: name.trim().isEmpty ? null : name.trim(),
+      totalWeeks: parsedWeeks != null && parsedWeeks >= 1 && parsedWeeks <= 52
+          ? parsedWeeks
+          : null,
+      sourceCitation: source.trim().isEmpty ? null : source.trim(),
+    );
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

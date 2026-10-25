@@ -65,11 +65,11 @@ _Avoid_: Reference, link, source URL
 ### Business & Roles
 
 **Free Tier**:
-The default tier providing offline manual workout logging and one active plan, without MCP connectivity.
+The default tier providing offline manual workout logging, one active plan, and read-only MCP access so an AI can read the plan and history.
 _Avoid_: Basic, trial, freemium
 
 **Pro Tier**:
-The paid individual tier (\$4.99/mo or \$29.99/yr with a 7-day trial) that unlocks remote MCP server connectivity for external AI plan editing.
+The paid individual tier (\$4.99/mo or \$29.99/yr with a 7-day trial) that unlocks AI plan editing over MCP and unlimited plans. Free keeps read-only AI access.
 _Avoid_: Premium, gold, paid plan
 
 **Coach**:

@@ -1,0 +1,1 @@
+Offline strength logger. Free AI reads your log; Pro edits plans with Undo.

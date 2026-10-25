@@ -181,6 +181,23 @@ class LocalStorageService {
     return _prefs.setStringList(keySessionLogs, rawList);
   }
 
+  /// Sessions deleted on this device. A pull must not bring them back, and the
+  /// id stays here until the server confirms the delete.
+  List<String> getSessionTombstones() =>
+      _prefs.getStringList(keySessionTombstones) ?? const [];
+
+  Future<bool> addSessionTombstone(String id) async {
+    final ids = List<String>.from(getSessionTombstones())..remove(id);
+    ids.add(id);
+    final capped = ids.length > 500 ? ids.sublist(ids.length - 500) : ids;
+    return _prefs.setStringList(keySessionTombstones, capped);
+  }
+
+  Future<bool> removeSessionTombstone(String id) async {
+    final ids = List<String>.from(getSessionTombstones())..remove(id);
+    return _prefs.setStringList(keySessionTombstones, ids);
+  }
+
   static const String keyPlanChanges = 'plan_changes';
   static const String keyPendingPlanChangeId = 'pending_plan_change_id';
 
@@ -353,6 +370,7 @@ class LocalStorageService {
   static const String keyCoachClients = 'coach_clients';
   static const String keyClientCoachRelationship = 'client_coach_relationship';
   static const String keyHeldAiEdit = 'held_ai_edit';
+  static const String keySessionTombstones = 'session_tombstones';
 
   // Turn 7: Subscription Info
   SubscriptionInfo getSubscriptionInfo() {

@@ -1,3 +1,4 @@
+import type { EntitlementRow } from './entitlements.js';
 import type { Scope } from './models.js';
 import type { Plan, WorkoutSessionLog } from './schemas.js';
 
@@ -30,6 +31,186 @@ export async function touchDevice(db: D1Database, secretHash: string): Promise<v
 export async function deleteUser(db: D1Database, userId: string): Promise<void> {
   // Every other table references users(id) ON DELETE CASCADE.
   await db.prepare('DELETE FROM users WHERE id = ?').bind(userId).run();
+}
+
+/** Attaches another device secret to an existing account (recovery code). */
+export async function attachDevice(db: D1Database, userId: string, secretHash: string): Promise<void> {
+  const ts = now();
+  await db
+    .prepare('INSERT INTO devices (secret_hash, user_id, created_at, last_seen_at) VALUES (?, ?, ?, ?)')
+    .bind(secretHash, userId, ts, ts)
+    .run();
+}
+
+// ---- entitlements ----
+
+export async function getEntitlementRow(db: D1Database, userId: string): Promise<EntitlementRow | null> {
+  return db
+    .prepare('SELECT trial_started_at, trial_ends_at, pro_until, source, updated_at FROM entitlements WHERE user_id = ?')
+    .bind(userId)
+    .first<EntitlementRow>();
+}
+
+/** Starts the one trial this account ever gets. False when it already started. */
+export async function startTrial(db: D1Database, userId: string, startedAt: string, endsAt: string): Promise<boolean> {
+  const res = await db
+    .prepare(
+      `INSERT INTO entitlements (user_id, trial_started_at, trial_ends_at, pro_until, source, updated_at)
+       VALUES (?, ?, ?, NULL, 'trial', ?)
+       ON CONFLICT(user_id) DO UPDATE SET
+         trial_started_at = excluded.trial_started_at,
+         trial_ends_at = excluded.trial_ends_at,
+         source = 'trial',
+         updated_at = excluded.updated_at
+       WHERE entitlements.trial_started_at IS NULL`,
+    )
+    .bind(userId, startedAt, endsAt, startedAt)
+    .run();
+  return res.meta.changes === 1;
+}
+
+export async function grantPro(db: D1Database, userId: string, proUntil: string, source: 'store' | 'comp'): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO entitlements (user_id, pro_until, source, updated_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET
+         pro_until = excluded.pro_until,
+         source = excluded.source,
+         updated_at = excluded.updated_at`,
+    )
+    .bind(userId, proUntil, source, now())
+    .run();
+}
+
+// ---- held AI edits ----
+
+export interface HeldEditRow {
+  id: string;
+  client_name: string;
+  tool: string;
+  input_json: string;
+  summary: string;
+  rationale: string;
+  created_at: string;
+  applied_at: string | null;
+  dismissed_at: string | null;
+}
+
+export interface HeldEdit {
+  id: string;
+  clientName: string;
+  tool: string;
+  input: unknown;
+  summary: string;
+  rationale: string;
+  createdAt: string;
+}
+
+function toHeldEdit(row: HeldEditRow): HeldEdit {
+  return {
+    id: row.id,
+    clientName: row.client_name,
+    tool: row.tool,
+    input: JSON.parse(row.input_json) as unknown,
+    summary: row.summary,
+    rationale: row.rationale,
+    createdAt: row.created_at,
+  };
+}
+
+export async function insertHeldEdit(
+  db: D1Database,
+  edit: { userId: string; clientName: string; tool: string; input: unknown; summary: string; rationale: string },
+): Promise<HeldEdit> {
+  const id = crypto.randomUUID();
+  const createdAt = now();
+  await db
+    .prepare(
+      `INSERT INTO held_edits (id, user_id, client_name, tool, input_json, summary, rationale, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      id,
+      edit.userId,
+      edit.clientName,
+      edit.tool,
+      JSON.stringify(edit.input),
+      edit.summary,
+      edit.rationale,
+      createdAt,
+    )
+    .run();
+  return {
+    id,
+    clientName: edit.clientName,
+    tool: edit.tool,
+    input: edit.input,
+    summary: edit.summary,
+    rationale: edit.rationale,
+    createdAt,
+  };
+}
+
+export async function listHeldEdits(db: D1Database, userId: string): Promise<HeldEdit[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT * FROM held_edits
+       WHERE user_id = ? AND applied_at IS NULL AND dismissed_at IS NULL
+       ORDER BY created_at DESC, id`,
+    )
+    .bind(userId)
+    .all<HeldEditRow>();
+  return results.map(toHeldEdit);
+}
+
+export async function getHeldEdit(db: D1Database, userId: string, id: string): Promise<HeldEdit | null> {
+  const row = await db
+    .prepare(
+      `SELECT * FROM held_edits
+       WHERE user_id = ? AND id = ? AND applied_at IS NULL AND dismissed_at IS NULL`,
+    )
+    .bind(userId, id)
+    .first<HeldEditRow>();
+  return row ? toHeldEdit(row) : null;
+}
+
+export async function markHeldEditApplied(db: D1Database, userId: string, id: string): Promise<void> {
+  await db
+    .prepare('UPDATE held_edits SET applied_at = ? WHERE user_id = ? AND id = ? AND applied_at IS NULL')
+    .bind(now(), userId, id)
+    .run();
+}
+
+export async function dismissHeldEdit(db: D1Database, userId: string, id: string): Promise<boolean> {
+  const res = await db
+    .prepare('UPDATE held_edits SET dismissed_at = ? WHERE user_id = ? AND id = ? AND dismissed_at IS NULL')
+    .bind(now(), userId, id)
+    .run();
+  return res.meta.changes === 1;
+}
+
+// ---- account recovery codes ----
+
+/** Replaces every earlier code for the user; the plaintext is shown once. */
+export async function resetRecoveryCode(db: D1Database, userId: string, codeHash: string): Promise<void> {
+  const ts = now();
+  await db.batch([
+    db.prepare('DELETE FROM recovery_codes WHERE user_id = ?').bind(userId),
+    db
+      .prepare('INSERT INTO recovery_codes (code_hash, user_id, created_at) VALUES (?, ?, ?)')
+      .bind(codeHash, userId, ts),
+  ]);
+}
+
+export async function findRecoveryUser(db: D1Database, codeHash: string): Promise<string | null> {
+  const row = await db
+    .prepare('SELECT user_id FROM recovery_codes WHERE code_hash = ?')
+    .bind(codeHash)
+    .first<{ user_id: string }>();
+  if (!row) return null;
+  await db.prepare('UPDATE recovery_codes SET last_used_at = ? WHERE code_hash = ?').bind(now(), codeHash).run();
+  return row.user_id;
 }
 
 // ---- AI tokens ----
@@ -358,6 +539,10 @@ export async function upsertSession(db: D1Database, userId: string, log: Workout
       JSON.stringify(log),
     )
     .run();
+}
+
+export async function deleteSession(db: D1Database, userId: string, id: string): Promise<void> {
+  await db.prepare('DELETE FROM sessions WHERE user_id = ? AND id = ?').bind(userId, id).run();
 }
 
 export async function listSessions(db: D1Database, userId: string, limit: number): Promise<WorkoutSessionLog[]> {

@@ -9,11 +9,15 @@ class ImportBundle {
   final List<WorkoutSessionLog> sessionLogs;
   final WeightUnit? preferredUnit;
 
+  /// When the block started, so a restore does not reset it to week 1.
+  final DateTime? planStartedAt;
+
   const ImportBundle({
     required this.activePlan,
     required this.otherPlans,
     required this.sessionLogs,
     this.preferredUnit,
+    this.planStartedAt,
   });
 
   int get totalPlans => 1 + otherPlans.length;
@@ -44,11 +48,13 @@ class DataImportService {
         ? _parseUnit(settings['preferredUnit'])
         : null;
 
+    final startedAt = decoded['planStartedAt'];
     return ImportBundle(
       activePlan: plans.$1,
       otherPlans: plans.$2,
       sessionLogs: logs,
       preferredUnit: unit,
+      planStartedAt: startedAt is String ? DateTime.tryParse(startedAt) : null,
     );
   }
 

@@ -4,6 +4,7 @@ import type { AiTokenContext, DeviceContext } from './models.js';
 
 export const DEVICE_SECRET_PREFIX = 'wpd_';
 export const AI_TOKEN_PREFIX = 'wp_';
+export const RECOVERY_CODE_PREFIX = 'wpr_';
 
 /** 32 random bytes, base64url without padding, behind a type prefix. */
 export function generateSecret(prefix: string): string {

@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms of use | Forma</title>
+<meta name="description" content="Terms for the Forma strength logger and the Forma Pro subscription, including trial, renewal, cancellation, acceptable use, and liability.">
+<meta name="theme-color" content="#0D0E0B">
+<link rel="canonical" href="https://YOUR_DOMAIN/terms.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23C8F25A'/%3E%3Crect x='6' y='13' width='4' height='6' rx='2' fill='%230D0E0B'/%3E%3Crect x='22' y='13' width='4' height='6' rx='2' fill='%230D0E0B'/%3E%3Crect x='10' y='15' width='12' height='2' fill='%230D0E0B'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0D0E0B;
+    --surface: #151613;
+    --surface-2: #1A1B18;
+    --line: #2E2F2A;
+    --line-soft: #22231F;
+    --text: #F2F2EC;
+    --text-soft: #C9CAC1;
+    --muted: #9A9B92;
+    --subtle: #85867D;
+    --lime: #C8F25A;
+    --lime-bg: #1C2310;
+    --lime-line: #3A4A1C;
+    --amber: #F2B84B;
+    --amber-bg: #221D10;
+    --amber-line: #4A3D1C;
+    --amber-text: #EADFC4;
+    --display: "Archivo Narrow", "Archivo Condensed", "Helvetica Neue Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+    --body: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  section[id] { scroll-margin-top: 84px; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(760px 420px at 92% -10%, rgba(200, 242, 90, 0.09), transparent 64%),
+      radial-gradient(520px 360px at -6% 38%, rgba(242, 184, 75, 0.035), transparent 66%);
+  }
+
+  ::selection { background: var(--lime); color: var(--bg); }
+  a { color: var(--text); text-underline-offset: 3px; }
+  a:hover { color: var(--lime); }
+
+  :focus-visible {
+    outline: 3px solid var(--lime);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 16px;
+    top: -72px;
+    z-index: 100;
+    padding: 12px 18px;
+    background: var(--lime);
+    color: var(--bg);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 0 0 10px 10px;
+  }
+
+  .skip-link:focus { top: 0; }
+
+  .wrap {
+    width: min(100% - 40px, 1120px);
+    margin-inline: auto;
+  }
+
+  .mono {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    line-height: 1.6;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .display {
+    margin: 0;
+    font-family: var(--display);
+    font-stretch: 75%;
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: -0.015em;
+    text-transform: uppercase;
+  }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(13, 14, 11, 0.86);
+    border-bottom: 1px solid rgba(46, 47, 42, 0.72);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 66px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    font-family: var(--display);
+    font-stretch: 75%;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .brand svg { display: block; flex: 0 0 auto; }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+
+  .nav-links a {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--muted);
+  }
+
+  .nav-links a:hover { color: var(--text); }
+
+  .doc-head {
+    padding: clamp(52px, 8vw, 88px) 0 clamp(30px, 4vw, 44px);
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .doc-head h1 {
+    margin: 14px 0 18px;
+    font-size: clamp(48px, 8vw, 94px);
+  }
+
+  .doc-head .lede {
+    max-width: 62ch;
+    margin: 0;
+    font-size: clamp(16px, 1.6vw, 18px);
+    color: var(--text-soft);
+  }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 22px;
+    margin-top: 26px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .pill::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--lime);
+  }
+
+  .doc-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+    gap: clamp(28px, 6vw, 76px);
+    padding: clamp(34px, 5vw, 56px) 0 clamp(56px, 8vw, 92px);
+    align-items: start;
+  }
+
+  .toc {
+    position: sticky;
+    top: 90px;
+    padding: 20px;
+    border: 1px solid var(--line-soft);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+
+  .toc h2 { margin-bottom: 12px; }
+
+  .toc ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: toc;
+  }
+
+  .toc li { counter-increment: toc; margin-bottom: 7px; }
+
+  .toc a {
+    display: flex;
+    gap: 8px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    text-decoration: none;
+    color: var(--muted);
+  }
+
+  .toc a::before {
+    content: counter(toc, decimal-leading-zero);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    color: var(--subtle);
+    padding-top: 2px;
+  }
+
+  .toc a:hover { color: var(--lime); }
+
+  .short-version {
+    padding: 24px 26px;
+    margin-bottom: 38px;
+    border: 1px solid var(--lime-line);
+    border-radius: 18px;
+    background: var(--lime-bg);
+  }
+
+  .short-version .mono { color: var(--lime); }
+
+  .short-version ul {
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .short-version li {
+    position: relative;
+    padding: 5px 0 5px 18px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text-soft);
+  }
+
+  .short-version li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 13px;
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--lime);
+  }
+
+  .policy section {
+    padding: 30px 0;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .policy section:first-of-type { border-top: 0; padding-top: 0; }
+
+  .policy h2 {
+    margin: 0 0 14px;
+    font-family: var(--display);
+    font-stretch: 75%;
+    font-size: clamp(25px, 3vw, 32px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.005em;
+    text-transform: uppercase;
+  }
+
+  .policy h2 .num {
+    display: inline-block;
+    margin-right: 9px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    vertical-align: 4px;
+    color: var(--lime);
+  }
+
+  .policy p {
+    margin: 0 0 14px;
+    font-size: 14.5px;
+    line-height: 1.75;
+    color: var(--text-soft);
+  }
+
+  .policy p:last-child { margin-bottom: 0; }
+
+  .policy ul {
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .policy ul li {
+    position: relative;
+    padding: 4px 0 4px 18px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text-soft);
+  }
+
+  .policy ul li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    width: 5px;
+    height: 5px;
+    border-radius: 1px;
+    background: var(--subtle);
+  }
+
+  .policy strong { color: var(--text); }
+
+  .placeholder {
+    padding: 1px 5px;
+    border: 1px dashed var(--amber-line);
+    border-radius: 4px;
+    background: var(--amber-bg);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--amber);
+    white-space: nowrap;
+  }
+
+  .callout {
+    padding: 18px 20px;
+    margin: 18px 0;
+    border: 1px solid var(--amber-line);
+    border-radius: 14px;
+    background: var(--amber-bg);
+  }
+
+  .callout .mono { color: var(--amber); margin-bottom: 8px; }
+
+  .callout p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--amber-text);
+  }
+
+  .site-footer {
+    padding: 34px 0 30px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .footer-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 28px;
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .footer-links a {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--muted);
+  }
+
+  .footer-links a:hover { color: var(--lime); }
+
+  .footer-note {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--subtle);
+  }
+
+  @media (max-width: 880px) {
+    .doc-grid { grid-template-columns: 1fr; }
+    .toc { position: static; }
+    .toc ol {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 18px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .nav-links { display: none; }
+    .toc ol { grid-template-columns: 1fr; }
+    .placeholder { white-space: normal; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <nav class="wrap nav" aria-label="Primary">
+    <a class="brand" href="index.html" aria-label="Forma home">
+      <svg width="28" height="28" viewBox="0 0 32 32" role="img" aria-label="Forma logo">
+        <title>Forma</title>
+        <rect width="32" height="32" rx="8" fill="#C8F25A"></rect>
+        <rect x="6" y="13" width="4" height="6" rx="2" fill="#0D0E0B"></rect>
+        <rect x="22" y="13" width="4" height="6" rx="2" fill="#0D0E0B"></rect>
+        <rect x="10" y="15" width="12" height="2" fill="#0D0E0B"></rect>
+      </svg>
+      <span>Forma</span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="privacy.html">Privacy policy</a>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+  <header class="doc-head">
+    <div class="wrap">
+      <p class="mono">Legal / Terms</p>
+      <h1 class="display">Terms of use</h1>
+      <p class="lede">These terms cover the Forma app, the optional Forma Pro subscription, and the private MCP connection that lets your own AI read and edit your plan.</p>
+      <div class="meta-row">
+        <span class="pill">Last updated: 2026-10-24</span>
+        <span class="pill">Applies to the Forma app and site</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap doc-grid">
+    <aside class="toc" aria-label="On this page">
+      <h2 class="mono">On this page</h2>
+      <ol>
+        <li><a href="#who">Who we are</a></li>
+        <li><a href="#agreement">The agreement</a></li>
+        <li><a href="#service">What Forma is</a></li>
+        <li><a href="#account">Your account</a></li>
+        <li><a href="#free">Free tier</a></li>
+        <li><a href="#pro">Pro and billing</a></li>
+        <li><a href="#trial">Trial and renewal</a></li>
+        <li><a href="#cancel">Cancelling</a></li>
+        <li><a href="#refunds">Refunds</a></li>
+        <li><a href="#ai">AI and MCP</a></li>
+        <li><a href="#use">Acceptable use</a></li>
+        <li><a href="#content">Your content</a></li>
+        <li><a href="#health">No medical advice</a></li>
+        <li><a href="#availability">Availability and changes</a></li>
+        <li><a href="#termination">Termination</a></li>
+        <li><a href="#disclaimers">Disclaimers</a></li>
+        <li><a href="#liability">Limitation of liability</a></li>
+        <li><a href="#law">Governing law</a></li>
+        <li><a href="#changes">Changes to these terms</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ol>
+    </aside>
+
+    <article class="policy">
+      <div class="short-version">
+        <p class="mono">The short version</p>
+        <ul>
+          <li>Forma is a strength logger. It is not a coach and not a medical device.</li>
+          <li>The free tier is yours to use for manual logging and one plan.</li>
+          <li>Pro is $4.99/month or $29.99/year with a 7-day trial. It renews through the App Store or Google Play until you cancel there.</li>
+          <li>The developer does not handle refunds. The store does.</li>
+          <li>Your AI is a third-party service. Review what it writes, and use Undo if you do not want the change.</li>
+        </ul>
+      </div>
+
+      <!-- BEFORE PUBLISHING: replace [LEGAL ENTITY NAME], [REGISTERED ADDRESS], [GOVERNING LAW], and support@YOUR_DOMAIN. See site/README.md. -->
+      <section id="who" aria-labelledby="who-title">
+        <h2 id="who-title"><span class="num">01</span>Who we are</h2>
+        <p>Forma is operated by <span class="placeholder">[LEGAL ENTITY NAME]</span>, <span class="placeholder">[REGISTERED ADDRESS]</span>. In these terms, "Forma", "we", and "us" mean that entity. "You" means the person using the app or this site.</p>
+        <p>You can contact us at <a href="mailto:support@YOUR_DOMAIN">support@YOUR_DOMAIN</a>.</p>
+      </section>
+
+      <section id="agreement" aria-labelledby="agreement-title">
+        <h2 id="agreement-title"><span class="num">02</span>The agreement</h2>
+        <p>By downloading, opening, or using Forma, you agree to these terms. If you do not agree, do not use the app. If you use Forma for an organisation, you confirm that you have authority to accept these terms for it.</p>
+        <p>The <a href="privacy.html">privacy policy</a> explains how data is handled and forms part of these terms.</p>
+      </section>
+
+      <section id="service" aria-labelledby="service-title">
+        <h2 id="service-title"><span class="num">03</span>What Forma is</h2>
+        <p>Forma is an offline-first strength training logger. It stores plans and workout logs on your device. With a Pro subscription, it can create a private MCP connection so an AI client you choose can read your plan and history and, if you grant write scope, edit the plan.</p>
+        <p>Forma does not provide an AI model, generate plans on its own, or act as a coach. Any plan or edit produced through your AI client comes from that third-party service, not from Forma.</p>
+      </section>
+
+      <section id="account" aria-labelledby="account-title">
+        <h2 id="account-title"><span class="num">04</span>Your account</h2>
+        <p>You do not need an account to log workouts. An anonymous account is created when you connect an AI. The current build does not ask for an email, password, name, or phone number.</p>
+        <p>Your device secret is the credential for the account. Keep your device and your AI tokens private. You are responsible for activity that happens through your account, your device secret, or a token you created. Tell us promptly if you think a token has been exposed, and revoke it in Settings.</p>
+        <p>You must be at least 13 years old to use Forma. If you are under the age of majority where you live, use Forma only with the involvement of a parent or guardian.</p>
+      </section>
+
+      <section id="free" aria-labelledby="free-title">
+        <h2 id="free-title"><span class="num">05</span>Free tier</h2>
+        <p>The free tier includes the offline logger, rest timer, progress, calendar, workout history, data export, and one active plan that you can edit by hand. It does not include an MCP connection or AI plan edits.</p>
+        <p>The free tier has no time limit. We may change what it includes in a future release, but we will not take away access to the data you have already logged.</p>
+      </section>
+
+      <section id="pro" aria-labelledby="pro-title">
+        <h2 id="pro-title"><span class="num">06</span>Pro and billing</h2>
+        <p>Pro is available as a monthly subscription at $4.99 per month or a yearly subscription at $29.99 per year. Both include a 7-day free trial. Prices are shown in USD on this site. The App Store or Google Play shows the price for your country and handles the transaction.</p>
+        <p>Subscriptions are sold and managed by Apple or Google, not by the developer. Your purchase is also subject to that store's terms. The store may require a payment method before the trial starts.</p>
+        <p>Pro features are tied to the account and the store purchase that verified them. The Worker checks the store receipt or purchase token before it grants Pro. A purchase made on one platform may not transfer to the other unless the store supports it.</p>
+      </section>
+
+      <section id="trial" aria-labelledby="trial-title">
+        <h2 id="trial-title"><span class="num">07</span>Trial and renewal</h2>
+        <p>The 7-day free trial converts into a paid subscription unless you cancel before the trial ends. The subscription then renews automatically at the price shown in your store account until you cancel.</p>
+        <p>Renewal is charged by the App Store or Google Play, usually within 24 hours before the current period ends. The store controls the exact timing and will show it at purchase. If the store cannot charge your payment method, access to Pro may end.</p>
+        <p>We may change the price of Pro in the future. A price change does not apply to a period you have already paid for, and the store will notify you before a new price takes effect where required.</p>
+      </section>
+
+      <section id="cancel" aria-labelledby="cancel-title">
+        <h2 id="cancel-title"><span class="num">08</span>Cancelling</h2>
+        <p>Cancel in your App Store or Google Play subscription settings. Deleting the app does not cancel a subscription, and neither does deleting your Forma account. If you delete your account while a subscription is active, the store subscription continues until you cancel it there.</p>
+        <p>After cancellation, Pro features remain available until the end of the period you have already paid for. Your plans and history stay in the app. You drop to the free tier: one plan stays editable by hand, extra plans become read-only, and AI connections stop working. Nothing is deleted.</p>
+      </section>
+
+      <section id="refunds" aria-labelledby="refunds-title">
+        <h2 id="refunds-title"><span class="num">09</span>Refunds</h2>
+        <p>The developer does not process payments and does not handle refunds. Refunds are handled by the App Store or Google Play under that store's policy. Contact the store where you bought the subscription. We cannot issue a refund, reverse a charge, or cancel a store subscription on your behalf.</p>
+      </section>
+
+      <section id="ai" aria-labelledby="ai-title">
+        <h2 id="ai-title"><span class="num">10</span>AI and MCP</h2>
+        <p>Pro lets you connect a third-party AI client over the Model Context Protocol. That client is not provided by Forma, and its availability, output, and data handling are controlled by its provider. Review the client's terms and privacy policy before you connect it.</p>
+        <p>An AI can make mistakes. It may misread your history, write an unsafe load, or produce a plan that does not fit you. You are responsible for reviewing any plan before you train with it. Undo restores the previous plan version, but it is a convenience, not a guarantee that no harm occurred.</p>
+        <p>Do not share a Forma token with someone you do not trust, and do not publish it. A token with write scope can change your plan. Revoke any token you no longer need in Settings.</p>
+      </section>
+
+      <section id="use" aria-labelledby="use-title">
+        <h2 id="use-title"><span class="num">11</span>Acceptable use</h2>
+        <p>You agree not to:</p>
+        <ul>
+          <li>Use Forma for anything unlawful, or to store or share illegal content.</li>
+          <li>Access another person's account, token, or data without permission.</li>
+          <li>Probe, scan, or attempt to bypass the security or rate limits of the Worker.</li>
+          <li>Overload, disrupt, or reverse engineer the service, except where the law expressly allows it.</li>
+          <li>Resell, sublicense, or provide Forma as a service to others without our written permission.</li>
+          <li>Use Forma to give medical advice, diagnose a condition, or prescribe treatment to another person.</li>
+        </ul>
+        <p>We may suspend or terminate access if you break these rules or if your use puts the service or another person at risk.</p>
+      </section>
+
+      <section id="content" aria-labelledby="content-title">
+        <h2 id="content-title"><span class="num">12</span>Your content</h2>
+        <p>You keep ownership of the plans, workout logs, and other content you create in Forma. You give us a limited licence to store, copy, and process that content only as needed to run the app, sync the optional account, serve your AI connection, and verify a purchase. This licence ends when you delete the content or the account, except for copies the store or your AI provider controls.</p>
+        <p>You are responsible for the content you create and for making sure you have the right to use any plan or source you import or ask an AI to write.</p>
+      </section>
+
+      <section id="health" aria-labelledby="health-title">
+        <h2 id="health-title"><span class="num">13</span>No medical advice</h2>
+        <p>Forma is not a medical device and does not provide medical advice, diagnosis, or treatment. Strength training carries a risk of injury. Consult a qualified medical professional before starting a new programme, especially if you are pregnant, recovering from an injury, or managing a health condition.</p>
+        <p>Stop training and seek professional help if you feel pain, dizziness, or another warning sign. You train at your own risk, and you are responsible for the loads, exercises, and plans you choose to follow.</p>
+      </section>
+
+      <section id="availability" aria-labelledby="availability-title">
+        <h2 id="availability-title"><span class="num">14</span>Availability and changes</h2>
+        <p>We aim to keep Forma working, but we do not promise uninterrupted service. The Worker may be unavailable for maintenance, network problems, or reasons outside our control. Local logging does not depend on the Worker.</p>
+        <p>We may add, change, or remove features. If we discontinue a paid feature, we will give reasonable notice and will not charge you for a period after the feature is removed. Nothing in this section affects a statutory right you may have.</p>
+      </section>
+
+      <section id="termination" aria-labelledby="termination-title">
+        <h2 id="termination-title"><span class="num">15</span>Termination</h2>
+        <p>You can stop using Forma at any time and delete your account from Settings. We may suspend or end your access if you materially breach these terms, if we are required to by law, or if continuing would create a security or legal risk. Where it is reasonable to do so, we will tell you why.</p>
+        <p>If your access ends, the licence to use the app ends. Sections that by their nature should survive, including content ownership, disclaimers, limitation of liability, and governing law, will survive.</p>
+      </section>
+
+      <section id="disclaimers" aria-labelledby="disclaimers-title">
+        <h2 id="disclaimers-title"><span class="num">16</span>Disclaimers</h2>
+        <p>To the maximum extent permitted by law, Forma is provided "as is" and "as available", without warranties of any kind, express or implied, including fitness for a particular purpose, accuracy, and non-infringement. We do not warrant that the app will be error free, that data will never be lost, or that an AI client will produce a safe or suitable plan.</p>
+        <p>Some jurisdictions do not allow the exclusion of certain warranties, so part of this section may not apply to you.</p>
+      </section>
+
+      <section id="liability" aria-labelledby="liability-title">
+        <h2 id="liability-title"><span class="num">17</span>Limitation of liability</h2>
+        <p>To the maximum extent permitted by law, the developer is not liable for indirect, incidental, special, consequential, or punitive damages, or for lost profits, lost data, loss of goodwill, or injury arising from your training, even if we were warned that such damage was possible.</p>
+        <p>To the maximum extent permitted by law, the total liability of the developer for all claims relating to Forma will not exceed the greater of USD 20 or the amount you paid for Pro in the 12 months before the claim. This cap does not apply to liability that cannot be limited by law, including liability for fraud or for death or personal injury caused by negligence where such a limitation is not permitted.</p>
+        <p>Nothing in these terms limits a consumer right that cannot be waived under the law of your country.</p>
+      </section>
+
+      <section id="law" aria-labelledby="law-title">
+        <h2 id="law-title"><span class="num">18</span>Governing law</h2>
+        <p>These terms are governed by the laws of <span class="placeholder">[GOVERNING LAW]</span>, without regard to conflict-of-law rules. The courts with jurisdiction over the operator's registered address have exclusive jurisdiction, except where consumer law gives you the right to bring a claim in your local courts.</p>
+      </section>
+
+      <section id="changes" aria-labelledby="changes-title">
+        <h2 id="changes-title"><span class="num">19</span>Changes to these terms</h2>
+        <p>We may update these terms from time to time. The new version will appear on this page with a new last-updated date. If a change is material, we will give reasonable notice before it takes effect. Continuing to use Forma after the change means you accept the new terms.</p>
+      </section>
+
+      <section id="contact" aria-labelledby="contact-title">
+        <h2 id="contact-title"><span class="num">20</span>Contact</h2>
+        <p>Questions about these terms: <a href="mailto:support@YOUR_DOMAIN">support@YOUR_DOMAIN</a>.</p>
+        <p>Operator: <span class="placeholder">[LEGAL ENTITY NAME]</span>, <span class="placeholder">[REGISTERED ADDRESS]</span>.</p>
+      </section>
+    </article>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <p class="footer-note">&copy; 2026 Forma. Last updated 2026-10-24.</p>
+    <div class="footer-links">
+      <a href="index.html">Home</a>
+      <a href="privacy.html">Privacy policy</a>
+      <a href="mailto:support@YOUR_DOMAIN">Support</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

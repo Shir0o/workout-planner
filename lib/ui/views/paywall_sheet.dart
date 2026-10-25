@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../config/pricing.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
@@ -37,6 +38,7 @@ class PaywallSheet extends StatefulWidget {
 class _PaywallSheetState extends State<PaywallSheet> {
   late PaywallStyle _style;
   BillingCycle _selectedCycle = BillingCycle.yearly;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -142,24 +144,9 @@ class _PaywallSheetState extends State<PaywallSheet> {
                 ),
                 elevation: 0,
               ),
-              onPressed: () {
-                widget.viewModel.startFreeTrial(cycle: _selectedCycle);
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: AppColors.surface2,
-                    content: Text(
-                      'Pro 7-day free trial started!',
-                      style: AppTypography.mono(
-                        fontSize: 12,
-                        color: AppColors.primaryLime,
-                      ),
-                    ),
-                  ),
-                );
-              },
+              onPressed: _busy ? null : _start,
               child: Text(
-                'START 7-DAY FREE TRIAL',
+                _busy ? 'STARTING…' : 'START 7-DAY FREE TRIAL',
                 style: AppTypography.display(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -174,9 +161,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  _selectedCycle == BillingCycle.yearly
-                      ? 'Then \$29.99/yr · cancel anytime · '
-                      : 'Then \$4.99/mo · cancel anytime · ',
+                  'Then ${Pricing.perPeriodLabel(_selectedCycle)} · cancel anytime · ',
                   style: AppTypography.mono(
                     fontSize: 11,
                     color: AppColors.textMuted,
@@ -184,22 +169,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                 ),
                 InkWell(
                   key: const Key('paywall-restore-btn'),
-                  onTap: () {
-                    widget.viewModel.restorePurchases();
-                    Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        backgroundColor: AppColors.surface2,
-                        content: Text(
-                          'Purchases restored',
-                          style: AppTypography.mono(
-                            fontSize: 12,
-                            color: AppColors.primaryLime,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+                  onTap: _busy ? null : _restore,
                   child: Text(
                     'Restore',
                     style: AppTypography.mono(
@@ -233,6 +203,75 @@ class _PaywallSheetState extends State<PaywallSheet> {
         ),
       ),
     );
+  }
+
+  Future<void> _start() async {
+    setState(() => _busy = true);
+    try {
+      final outcome = await widget.viewModel.purchasePro(_selectedCycle);
+      if (!mounted) return;
+      if (outcome == PurchaseOutcome.cancelled) return;
+      Navigator.pop(context);
+      final message = switch (outcome) {
+        PurchaseOutcome.purchased => "You're on Pro",
+        PurchaseOutcome.trialStarted => 'Pro trial started · 7 days left',
+        PurchaseOutcome.cancelled => 'Purchase cancelled',
+        PurchaseOutcome.unavailable => 'Store is not available in this build',
+      };
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.surface2,
+          content: Text(
+            message,
+            style: AppTypography.mono(
+              fontSize: 12,
+              color: AppColors.primaryLime,
+            ),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.surface2,
+          content: Text(
+            "Couldn't start: $e",
+            style: AppTypography.mono(
+              fontSize: 12,
+              color: AppColors.coachingAmber,
+            ),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _restore() async {
+    setState(() => _busy = true);
+    try {
+      final restored = await widget.viewModel.restoreFromStore();
+      if (!mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: AppColors.surface2,
+          content: Text(
+            restored
+                ? 'Purchases restored'
+                : 'No purchase found for this account',
+            style: AppTypography.mono(
+              fontSize: 12,
+              color: restored ? AppColors.primaryLime : AppColors.textMuted,
+            ),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Widget _buildStyleTab(String label, PaywallStyle style, String keyName) {
@@ -303,7 +342,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Log sets\nRest timer\nProgress\n1 plan, edit by hand',
+                      'Log sets\nRest timer\nProgress\n1 plan, edit by hand\nAI reads your logs',
                       style: AppTypography.body(
                         fontSize: 13,
                         height: 1.45,
@@ -399,8 +438,8 @@ class _PaywallSheetState extends State<PaywallSheet> {
               _buildTableRow(title: 'Data export', freeVal: '✓', proVal: '✓'),
               _buildTableRow(title: 'Plans', freeVal: '1', proVal: '∞'),
               _buildTableRow(
-                title: 'Connect AI (MCP)',
-                freeVal: '—',
+                title: 'Connect AI (reads logs)',
+                freeVal: '✓',
                 proVal: '✓',
               ),
               _buildTableRow(
@@ -518,9 +557,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     ),
                   ),
                   Text(
-                    _selectedCycle == BillingCycle.yearly
-                        ? '\$29.99/yr'
-                        : '\$4.99/mo',
+                    Pricing.perPeriodLabel(_selectedCycle),
                     style: AppTypography.display(fontSize: 24),
                   ),
                 ],
@@ -562,6 +599,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
               const SizedBox(height: 8),
               _buildBullet('Logger, timer, progress, calendar', isPro: false),
               _buildBullet('1 plan, edit by hand', isPro: false),
+              _buildBullet('AI reads your logs', isPro: false),
               _buildBullet('Export your data', isPro: false),
             ],
           ),
@@ -650,7 +688,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
-                            '−50%',
+                            Pricing.yearlyDiscountLabel,
                             style: AppTypography.mono(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -662,7 +700,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     ),
                   ),
                   Text(
-                    '\$29.99',
+                    Pricing.priceLabel(BillingCycle.yearly),
                     style: AppTypography.mono(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -712,7 +750,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     ),
                   ),
                   Text(
-                    '\$4.99',
+                    Pricing.priceLabel(BillingCycle.monthly),
                     style: AppTypography.mono(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,

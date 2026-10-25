@@ -1,0 +1,738 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy | Forma</title>
+<meta name="description" content="How Forma stores your training data, what the Worker holds when you connect an AI, and how to revoke access or delete your account.">
+<meta name="theme-color" content="#0D0E0B">
+<link rel="canonical" href="https://YOUR_DOMAIN/privacy.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23C8F25A'/%3E%3Crect x='6' y='13' width='4' height='6' rx='2' fill='%230D0E0B'/%3E%3Crect x='22' y='13' width='4' height='6' rx='2' fill='%230D0E0B'/%3E%3Crect x='10' y='15' width='12' height='2' fill='%230D0E0B'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0D0E0B;
+    --surface: #151613;
+    --surface-2: #1A1B18;
+    --line: #2E2F2A;
+    --line-soft: #22231F;
+    --text: #F2F2EC;
+    --text-soft: #C9CAC1;
+    --muted: #9A9B92;
+    --subtle: #85867D;
+    --lime: #C8F25A;
+    --lime-bg: #1C2310;
+    --lime-line: #3A4A1C;
+    --amber: #F2B84B;
+    --amber-bg: #221D10;
+    --amber-line: #4A3D1C;
+    --amber-text: #EADFC4;
+    --display: "Archivo Narrow", "Archivo Condensed", "Helvetica Neue Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+    --body: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  section[id] { scroll-margin-top: 84px; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--body);
+    font-size: 16px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(760px 420px at 92% -10%, rgba(200, 242, 90, 0.09), transparent 64%),
+      radial-gradient(520px 360px at -6% 38%, rgba(242, 184, 75, 0.035), transparent 66%);
+  }
+
+  ::selection { background: var(--lime); color: var(--bg); }
+  a { color: var(--text); text-underline-offset: 3px; }
+  a:hover { color: var(--lime); }
+
+  :focus-visible {
+    outline: 3px solid var(--lime);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 16px;
+    top: -72px;
+    z-index: 100;
+    padding: 12px 18px;
+    background: var(--lime);
+    color: var(--bg);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-radius: 0 0 10px 10px;
+  }
+
+  .skip-link:focus { top: 0; }
+
+  .wrap {
+    width: min(100% - 40px, 1120px);
+    margin-inline: auto;
+  }
+
+  .mono {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    line-height: 1.6;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .display {
+    margin: 0;
+    font-family: var(--display);
+    font-stretch: 75%;
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: -0.015em;
+    text-transform: uppercase;
+  }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(13, 14, 11, 0.86);
+    border-bottom: 1px solid rgba(46, 47, 42, 0.72);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    min-height: 66px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    font-family: var(--display);
+    font-stretch: 75%;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .brand svg { display: block; flex: 0 0 auto; }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+
+  .nav-links a {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--muted);
+  }
+
+  .nav-links a:hover { color: var(--text); }
+
+  .doc-head {
+    padding: clamp(52px, 8vw, 88px) 0 clamp(30px, 4vw, 44px);
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .doc-head h1 {
+    margin: 14px 0 18px;
+    font-size: clamp(48px, 8vw, 94px);
+  }
+
+  .doc-head .lede {
+    max-width: 62ch;
+    margin: 0;
+    font-size: clamp(16px, 1.6vw, 18px);
+    color: var(--text-soft);
+  }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 22px;
+    margin-top: 26px;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .pill::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--lime);
+  }
+
+  .doc-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
+    gap: clamp(28px, 6vw, 76px);
+    padding: clamp(34px, 5vw, 56px) 0 clamp(56px, 8vw, 92px);
+    align-items: start;
+  }
+
+  .toc {
+    position: sticky;
+    top: 90px;
+    padding: 20px;
+    border: 1px solid var(--line-soft);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+
+  .toc h2 { margin-bottom: 12px; }
+
+  .toc ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: toc;
+  }
+
+  .toc li { counter-increment: toc; margin-bottom: 7px; }
+
+  .toc a {
+    display: flex;
+    gap: 8px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    text-decoration: none;
+    color: var(--muted);
+  }
+
+  .toc a::before {
+    content: counter(toc, decimal-leading-zero);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    color: var(--subtle);
+    padding-top: 2px;
+  }
+
+  .toc a:hover { color: var(--lime); }
+
+  .short-version {
+    padding: 24px 26px;
+    margin-bottom: 38px;
+    border: 1px solid var(--lime-line);
+    border-radius: 18px;
+    background: var(--lime-bg);
+  }
+
+  .short-version .mono { color: var(--lime); }
+
+  .short-version ul {
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .short-version li {
+    position: relative;
+    padding: 5px 0 5px 18px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text-soft);
+  }
+
+  .short-version li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 13px;
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--lime);
+  }
+
+  .policy section {
+    padding: 30px 0;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .policy section:first-of-type { border-top: 0; padding-top: 0; }
+
+  .policy h2 {
+    margin: 0 0 14px;
+    font-family: var(--display);
+    font-stretch: 75%;
+    font-size: clamp(25px, 3vw, 32px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.005em;
+    text-transform: uppercase;
+  }
+
+  .policy h2 .num {
+    display: inline-block;
+    margin-right: 9px;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    vertical-align: 4px;
+    color: var(--lime);
+  }
+
+  .policy h3 {
+    margin: 24px 0 8px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .policy p {
+    margin: 0 0 14px;
+    font-size: 14.5px;
+    line-height: 1.75;
+    color: var(--text-soft);
+  }
+
+  .policy p:last-child { margin-bottom: 0; }
+
+  .policy ul {
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .policy ul li {
+    position: relative;
+    padding: 4px 0 4px 18px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text-soft);
+  }
+
+  .policy ul li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    width: 5px;
+    height: 5px;
+    border-radius: 1px;
+    background: var(--subtle);
+  }
+
+  .policy strong { color: var(--text); }
+
+  .placeholder {
+    padding: 1px 5px;
+    border: 1px dashed var(--amber-line);
+    border-radius: 4px;
+    background: var(--amber-bg);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--amber);
+    white-space: nowrap;
+  }
+
+  .callout {
+    padding: 18px 20px;
+    margin: 18px 0;
+    border: 1px solid var(--amber-line);
+    border-radius: 14px;
+    background: var(--amber-bg);
+  }
+
+  .callout .mono { color: var(--amber); margin-bottom: 8px; }
+
+  .callout p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--amber-text);
+  }
+
+  .data-table {
+    width: 100%;
+    margin: 10px 0 18px;
+    border-collapse: collapse;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line-soft);
+    text-align: left;
+    vertical-align: top;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .data-table th {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--surface);
+  }
+
+  .data-table td { color: var(--text-soft); }
+  .data-table tr:last-child td { border-bottom: 0; }
+  .data-table td:first-child { color: var(--text); font-weight: 600; }
+
+  .site-footer {
+    padding: 34px 0 30px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .footer-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 28px;
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+
+  .footer-links a {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--muted);
+  }
+
+  .footer-links a:hover { color: var(--lime); }
+
+  .footer-note {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--subtle);
+  }
+
+  @media (max-width: 880px) {
+    .doc-grid { grid-template-columns: 1fr; }
+    .toc { position: static; }
+    .toc ol {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 18px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .nav-links { display: none; }
+    .toc ol { grid-template-columns: 1fr; }
+    .data-table th,
+    .data-table td { padding: 10px; font-size: 12.5px; }
+    .placeholder { white-space: normal; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <nav class="wrap nav" aria-label="Primary">
+    <a class="brand" href="index.html" aria-label="Forma home">
+      <svg width="28" height="28" viewBox="0 0 32 32" role="img" aria-label="Forma logo">
+        <title>Forma</title>
+        <rect width="32" height="32" rx="8" fill="#C8F25A"></rect>
+        <rect x="6" y="13" width="4" height="6" rx="2" fill="#0D0E0B"></rect>
+        <rect x="22" y="13" width="4" height="6" rx="2" fill="#0D0E0B"></rect>
+        <rect x="10" y="15" width="12" height="2" fill="#0D0E0B"></rect>
+      </svg>
+      <span>Forma</span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="terms.html">Terms of use</a>
+    </div>
+  </nav>
+</header>
+
+<main id="main">
+  <header class="doc-head">
+    <div class="wrap">
+      <p class="mono">Legal / Privacy</p>
+      <h1 class="display">Privacy policy</h1>
+      <p class="lede">Forma is built to keep your training on your phone. This page explains the one case where data leaves the device: when you choose to connect an AI, and what you can do about it.</p>
+      <div class="meta-row">
+        <span class="pill">Last updated: 2026-10-24</span>
+        <span class="pill">Applies to the Forma app and site</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap doc-grid">
+    <aside class="toc" aria-label="On this page">
+      <h2 class="mono">On this page</h2>
+      <ol>
+        <li><a href="#controller">Who is responsible</a></li>
+        <li><a href="#device">What stays on your device</a></li>
+        <li><a href="#connect">When you connect an AI</a></li>
+        <li><a href="#access">What your AI can see</a></li>
+        <li><a href="#not-collected">What we do not collect</a></li>
+        <li><a href="#purchases">Purchases</a></li>
+        <li><a href="#retention">How long we keep it</a></li>
+        <li><a href="#delete">Deleting your data</a></li>
+        <li><a href="#security">Security</a></li>
+        <li><a href="#rights">Your rights and choices</a></li>
+        <li><a href="#international">International processing</a></li>
+        <li><a href="#children">Children</a></li>
+        <li><a href="#changes">Changes</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ol>
+    </aside>
+
+    <article class="policy">
+      <div class="short-version">
+        <p class="mono">The short version</p>
+        <ul>
+          <li>Your plans, logs, and settings live on your device first.</li>
+          <li>An anonymous account is created only when you connect an AI. No email or password is required.</li>
+          <li>The Worker stores your plan and workout sessions so your AI can read them. AI tokens are per client and scoped read or write.</li>
+          <li>You can revoke an AI, export your data, or delete the account and server rows at any time.</li>
+          <li>The current build has no third-party analytics and no advertising SDKs.</li>
+        </ul>
+      </div>
+
+      <!-- BEFORE PUBLISHING: replace [LEGAL ENTITY NAME], [REGISTERED ADDRESS], and support@YOUR_DOMAIN. See site/README.md. -->
+      <section id="controller" aria-labelledby="controller-title">
+        <h2 id="controller-title"><span class="num">01</span>Who is responsible</h2>
+        <p>The data controller for Forma is <span class="placeholder">[LEGAL ENTITY NAME]</span>, <span class="placeholder">[REGISTERED ADDRESS]</span>. You can reach the controller at <a href="mailto:support@YOUR_DOMAIN">support@YOUR_DOMAIN</a>.</p>
+        <p>This policy covers the Forma mobile app and this website. It does not cover an AI client that you connect to Forma, or the App Store and Google Play. Those services have their own privacy policies.</p>
+      </section>
+
+      <section id="device" aria-labelledby="device-title">
+        <h2 id="device-title"><span class="num">02</span>What stays on your device</h2>
+        <p>Forma is local-first. Before you connect an AI, the app does not need a network connection or an account. The app stores the following on your device:</p>
+        <ul>
+          <li>Your plans, workouts, exercises, sets, rep targets, and loads.</li>
+          <li>Your workout session logs, including completed sets, weights, reps, units, and timestamps.</li>
+          <li>An in-progress session, so you can leave the app and come back to the workout.</li>
+          <li>Settings such as units, logger view, coaching tip preference, progression reminder interval, and notification preferences.</li>
+          <li>Dismissed coaching tips and the last known plan start date.</li>
+          <li>Connected AI names and scopes, account flags, local subscription state, and a sync queue for changes made while offline.</li>
+        </ul>
+        <p>Most of this is stored as JSON in the app's local preferences storage. The device secret used for the optional server account is kept in the platform secure store, which is the iOS Keychain or Android Keystore backed storage. You can export a copy of your data from Settings, and you can erase local data from the delete screen.</p>
+      </section>
+
+      <section id="connect" aria-labelledby="connect-title">
+        <h2 id="connect-title"><span class="num">03</span>When you connect an AI</h2>
+        <p>Tapping Connect AI creates an anonymous account. Forma generates a random user ID and a device secret. There is no email, password, name, or phone number in the current build. The Worker stores a SHA-256 hash of the device secret, not the secret itself.</p>
+        <p>The Worker runs on Cloudflare and uses a Cloudflare D1 database. When your account exists, the Worker stores the data your AI needs to do its job:</p>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Stored on the Worker</th>
+              <th scope="col">Why</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>User ID and account dates</td>
+              <td>To keep your rows together and know when the account was created.</td>
+            </tr>
+            <tr>
+              <td>Hashed device secret</td>
+              <td>To authenticate the app on your device. The raw secret is not stored on the server.</td>
+            </tr>
+            <tr>
+              <td>Plan JSON and plan version</td>
+              <td>To give your AI the current plan and to resolve conflicting edits.</td>
+            </tr>
+            <tr>
+              <td>Workout session JSON</td>
+              <td>To give your AI the sets, weights, reps, and dates it needs to adjust future training.</td>
+            </tr>
+            <tr>
+              <td>Plan change history</td>
+              <td>To show what changed, who changed it, and to power Undo.</td>
+            </tr>
+            <tr>
+              <td>Per-AI token records</td>
+              <td>Client name, read or write scope, creation and last-used time, and a hash of the token.</td>
+            </tr>
+            <tr>
+              <td>Entitlement dates</td>
+              <td>Trial start and end, Pro end date, and whether the entitlement came from a store purchase.</td>
+            </tr>
+            <tr>
+              <td>Held AI edits</td>
+              <td>An AI edit that arrived while write access was unavailable, so it can be applied or dismissed later.</td>
+            </tr>
+            <tr>
+              <td>Recovery code hash</td>
+              <td>Only if account recovery is used. The code itself is not stored.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>When you create an AI connection, the app shows the MCP URL and token once. The Worker keeps only a hash of that token. You can give each AI client its own token and choose read or write scope. You can revoke one client or all clients in Settings, and revoked tokens are rejected on the next request.</p>
+        <div class="callout">
+          <p class="mono">Your AI is a separate service</p>
+          <p>When your AI reads or writes through MCP, the request goes from your AI client to the Worker. The company that runs your AI client may keep the content of that request under its own privacy policy. Forma does not control that copy and cannot delete it for you.</p>
+        </div>
+      </section>
+
+      <section id="access" aria-labelledby="access-title">
+        <h2 id="access-title"><span class="num">04</span>What your AI can see and change</h2>
+        <p>A token with read scope can read your active plan and your logged workout history. A token with write scope can also change an exercise, add or remove an exercise, swap an exercise, or replace the active plan. Every write creates a new plan version, and the app shows the change with an Undo button.</p>
+        <p>Forma does not have an AI model of its own. It does not analyse your training, generate recommendations, or send your data to an AI provider on its own. Data leaves the Worker only when an AI client you connected makes a request with its token.</p>
+        <p>The developer and the hosting provider can technically access the Worker database in order to operate and support the service. Forma does not sell your data, and does not use it for advertising.</p>
+      </section>
+
+      <section id="not-collected" aria-labelledby="not-collected-title">
+        <h2 id="not-collected-title"><span class="num">05</span>What we do not collect</h2>
+        <p>In the current build, Forma does not include third-party analytics, crash reporting, advertising SDKs, or cross-app tracking. We do not collect your location, contacts, photos, microphone, camera, or health platform data. We do not ask for an email address or a real name.</p>
+        <p>The app loads its typefaces through the Google Fonts package. On first use, font files may be requested from Google's font servers. That request includes standard network information such as your IP address. Forma does not use it for analytics.</p>
+        <p>This website is static. It does not set cookies, run analytics, or load third-party scripts.</p>
+        <p>If this changes in a future build, this policy and the store privacy disclosures will be updated before the change ships.</p>
+      </section>
+
+      <section id="purchases" aria-labelledby="purchases-title">
+        <h2 id="purchases-title"><span class="num">06</span>Purchases</h2>
+        <p>Pro is sold through the App Store or Google Play. The store processes your payment. Forma does not receive or store your payment card details.</p>
+        <p>To confirm a purchase, the app sends the store receipt or purchase token to the Worker, and the Worker verifies it with Apple or Google. The Worker then stores the expiry date and the fact that the entitlement came from a store. It does not store the full receipt after verification.</p>
+      </section>
+
+      <section id="retention" aria-labelledby="retention-title">
+        <h2 id="retention-title"><span class="num">07</span>How long we keep it</h2>
+        <p>Local data stays on your device until you erase it in the app or uninstall the app. Uninstalling removes the app's local storage, but it does not delete the server copy if you have connected an AI.</p>
+        <p>Server data stays until you delete your account. A revoked AI token stops working immediately, but its token record may remain so the app can show that it was revoked. Plan change history is kept so Undo can work, and older entries may be pruned as new changes are added.</p>
+        <p>Forma does not keep a separate archive of deleted accounts. Cloudflare, as the hosting provider, may maintain short-lived platform backups under its own terms. Those backups are not used by Forma to restore a deleted account.</p>
+      </section>
+
+      <section id="delete" aria-labelledby="delete-title">
+        <h2 id="delete-title"><span class="num">08</span>Deleting your data</h2>
+        <p>You can delete your account from Settings, Privacy, Delete account. The delete screen offers two choices:</p>
+        <ul>
+          <li><strong>Keep my data on this phone.</strong> The server account, server rows, and AI connections are deleted. Your plans and logs stay on the device, and you can keep training offline.</li>
+          <li><strong>Erase everything.</strong> The server account and rows are deleted, and all local app data is wiped. The app returns to a fresh state.</li>
+        </ul>
+        <p>Server deletion removes the user row and every row that references it, including plans, sessions, plan changes, tokens, entitlements, held edits, and recovery codes. The device secret stops working.</p>
+        <p>If you delete the account while offline, the app queues the request and sends it the next time it can reach the Worker. Until that request succeeds, the server copy remains. The app keeps only the secret needed to finish the queued delete.</p>
+        <p>To remove an AI's access without deleting your account, revoke that AI in Settings. To remove the local copy without touching the server, use the erase option only after you have decided you no longer need the account.</p>
+      </section>
+
+      <section id="security" aria-labelledby="security-title">
+        <h2 id="security-title"><span class="num">09</span>Security</h2>
+        <p>Production traffic between the app and the Worker uses HTTPS. Device secrets, AI tokens, and recovery codes are stored as SHA-256 hashes on the server. AI tokens can be scoped and revoked. The app keeps the device secret in the platform secure store.</p>
+        <p>No system is perfectly secure. Use a device passcode, keep your AI tokens private, and revoke any token you think has been exposed. If you find a security problem, contact <a href="mailto:support@YOUR_DOMAIN">support@YOUR_DOMAIN</a>.</p>
+      </section>
+
+      <section id="rights" aria-labelledby="rights-title">
+        <h2 id="rights-title"><span class="num">10</span>Your rights and choices</h2>
+        <p>You can export your plans, session logs, progress data, and settings as JSON or CSV from the app. You can correct a plan by editing it, revoke AI access, and delete the account and server rows. These controls are available without contacting support.</p>
+        <p>Depending on where you live, you may also have the right to request access to your personal data, correction, deletion, restriction, portability, or objection to processing. To make a request, contact <a href="mailto:support@YOUR_DOMAIN">support@YOUR_DOMAIN</a>. You may also complain to your local data protection authority.</p>
+        <p>If you are in the EEA or the UK, Forma processes synced data to provide the service you asked for, including the optional AI connection and Pro entitlement. Security and abuse prevention are handled as legitimate interests. You can object to processing based on legitimate interests.</p>
+      </section>
+
+      <section id="international" aria-labelledby="international-title">
+        <h2 id="international-title"><span class="num">11</span>International processing</h2>
+        <p>Cloudflare operates a global network, so the Worker and database may process your data outside your country. Cloudflare's own safeguards apply to that processing. If you do not want data processed outside your country, do not connect an AI; local logging stays on your device.</p>
+      </section>
+
+      <section id="children" aria-labelledby="children-title">
+        <h2 id="children-title"><span class="num">12</span>Children</h2>
+        <p>Forma is not directed at children under 13. We do not knowingly collect personal data from children under 13. If you believe a child has created an account, contact us and we will delete it.</p>
+      </section>
+
+      <section id="changes" aria-labelledby="changes-title">
+        <h2 id="changes-title"><span class="num">13</span>Changes</h2>
+        <p>If this policy changes, the new version will appear on this page with a new last-updated date. If the change is material, the app or the store listing will point it out before the change takes effect.</p>
+      </section>
+
+      <section id="contact" aria-labelledby="contact-title">
+        <h2 id="contact-title"><span class="num">14</span>Contact</h2>
+        <p>Questions about this policy or your data: <a href="mailto:support@YOUR_DOMAIN">support@YOUR_DOMAIN</a>.</p>
+        <p>Data controller: <span class="placeholder">[LEGAL ENTITY NAME]</span>, <span class="placeholder">[REGISTERED ADDRESS]</span>.</p>
+      </section>
+    </article>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <p class="footer-note">&copy; 2026 Forma. Last updated 2026-10-24.</p>
+    <div class="footer-links">
+      <a href="index.html">Home</a>
+      <a href="terms.html">Terms of use</a>
+      <a href="mailto:support@YOUR_DOMAIN">Support</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

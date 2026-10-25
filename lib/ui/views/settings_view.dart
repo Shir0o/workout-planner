@@ -4,13 +4,13 @@ import '../../config/feature_flags.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
+import 'account_recovery_view.dart';
 import 'calendar_view.dart';
 import 'clients_view.dart';
 import 'client_your_coach_view.dart';
 import 'connect_ai_view.dart';
 import 'notifications_view.dart';
 import 'onboarding_view.dart';
-import 'paywall_sheet.dart';
 import 'plan_detail_view.dart';
 import 'plans_view.dart';
 import 'privacy_view.dart';
@@ -39,12 +39,9 @@ class SettingsView extends StatelessWidget {
         final proGated =
             businessFeatures &&
             viewModel.subscriptionTier == SubscriptionTier.free;
+        final now = DateTime.now();
         final sessionsThisMonth = viewModel.pastSessions
-            .where(
-              (s) =>
-                  s.date.year == viewModel.calendarMonth.year &&
-                  s.date.month == viewModel.calendarMonth.month,
-            )
+            .where((s) => s.date.year == now.year && s.date.month == now.month)
             .length;
 
         return Scaffold(
@@ -139,6 +136,21 @@ class SettingsView extends StatelessWidget {
                           },
                         ),
                         const SizedBox(height: 8),
+                        _buildNavTile(
+                          title: 'Move to a new phone',
+                          subtitle: 'Recovery code for your account and Pro',
+                          subtitleColor: AppColors.textMuted,
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    AccountRecoveryView(viewModel: viewModel),
+                              ),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 8),
                       ],
                       if (businessFeatures &&
                           viewModel.clientCoachRelationship.hasCoach) ...[
@@ -162,23 +174,19 @@ class SettingsView extends StatelessWidget {
                       _buildNavTile(
                         title: 'Connect AI',
                         subtitle: proGated
-                            ? 'Pro required'
+                            ? 'Read-only on Free · edits need Pro'
                             : '$connectedCount connected',
                         subtitleColor: proGated
                             ? AppColors.textMuted
                             : AppColors.primaryLime,
                         onTap: () {
-                          if (proGated) {
-                            PaywallSheet.show(context, viewModel: viewModel);
-                          } else {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    ConnectAiView(viewModel: viewModel),
-                              ),
-                            );
-                          }
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  ConnectAiView(viewModel: viewModel),
+                            ),
+                          );
                         },
                       ),
                       const SizedBox(height: 8),

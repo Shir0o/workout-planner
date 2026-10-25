@@ -27,9 +27,17 @@ export async function createToken(
   scopes: string[] = ['read', 'write'],
   clientName = 'Claude',
 ): Promise<{ id: string; token: string; mcpUrl: string }> {
-  const res = await api('/v1/tokens', deviceSecret, 'POST', { clientName, scopes });
+  const body = { clientName, scopes };
+  // Write access needs Pro or a trial. Tests that need writes start the trial
+  // the same way the app does; tests about the paywall call the API directly.
+  if (scopes.includes('write')) await startTrial(deviceSecret);
+  const res = await api('/v1/tokens', deviceSecret, 'POST', body);
   if (res.status !== 201) throw new Error(`token failed: ${res.status} ${await res.text()}`);
   return res.json();
+}
+
+export async function startTrial(deviceSecret: string): Promise<Response> {
+  return api('/v1/entitlement/trial', deviceSecret, 'POST');
 }
 
 export async function pushPlan(deviceSecret: string, plan: Plan = samplePlan(), baseVersion = 0): Promise<number> {

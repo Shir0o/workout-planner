@@ -125,10 +125,8 @@ class HoldToConfirmDeleteView extends StatelessWidget {
                       Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => DeleteSuccessView(
-                            viewModel: viewModel,
-                            email: email,
-                          ),
+                          builder: (context) =>
+                              DeleteSuccessView(viewModel: viewModel),
                         ),
                       );
                     }

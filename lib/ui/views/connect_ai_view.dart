@@ -5,6 +5,7 @@ import '../../config/feature_flags.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
+import 'paywall_sheet.dart';
 
 class ConnectAiView extends StatefulWidget {
   final WorkoutViewModel viewModel;
@@ -140,6 +141,57 @@ class _ConnectAiViewState extends State<ConnectAiView> {
                             height: 1.45,
                           ),
                         ),
+                        if (widget.businessFeatures &&
+                            !viewModel.canEditPlans) ...[
+                          const SizedBox(height: 14),
+                          Container(
+                            key: const Key('connect-ai-free-banner'),
+                            padding: const EdgeInsets.all(14),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface1,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'READ-ONLY ON FREE',
+                                  style: AppTypography.mono(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.6,
+                                    color: AppColors.primaryLime,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  'Your AI can read your plan and logs. When it tries to edit, the change is saved on Today and waits for Pro.',
+                                  style: AppTypography.body(
+                                    fontSize: 13,
+                                    color: AppColors.textMuted,
+                                    height: 1.4,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                InkWell(
+                                  key: const Key('connect-ai-upgrade-btn'),
+                                  onTap: () => PaywallSheet.show(
+                                    context,
+                                    viewModel: viewModel,
+                                  ),
+                                  child: Text(
+                                    'Unlock edits ›',
+                                    style: AppTypography.mono(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.primaryLime,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 18),
 
                         if (isCoach)
