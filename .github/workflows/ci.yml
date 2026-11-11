@@ -58,9 +58,7 @@ jobs:
         run: npm ci
 
       - name: Install Playwright Browsers
-        run: |
-          sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g' /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list 2>/dev/null || true
-          npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium
 
       - name: Run Playwright Mobile E2E Tests
         run: npx playwright test
