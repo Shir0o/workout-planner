@@ -1,0 +1,492 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:workout_planner/main.dart';
+import 'package:workout_planner/ui/theme/app_theme.dart';
+import 'package:workout_planner/ui/views/calendar_view.dart';
+
+/// UI/UX audit for the shipping app root.
+///
+/// Goldens are build artifacts (gitignored). Create them with:
+///
+/// ```sh
+/// flutter test --update-goldens test/ui_ux_audit_test.dart
+/// ```
+///
+/// Without `--update-goldens` the audit still runs its accessibility and
+/// overflow checks; golden comparison only happens when a golden already
+/// exists locally.
+const Key _goldenBoundaryKey = Key('ui-ux-audit-golden-boundary');
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUpAll(() async {
+    // The app renders with Google Fonts. Tests have no network, so register
+    // the real Archivo / JetBrains Mono files under the family names that
+    // google_fonts asks for. Without this, Flutter's wide Ahem fallback font
+    // produces false RenderFlex overflows.
+    GoogleFonts.config.allowRuntimeFetching = false;
+    await _loadAppFonts();
+  });
+
+  for (final configuration in _configurations) {
+    testWidgets('${configuration.name}: renders, golden, a11y and overflow', (
+      tester,
+    ) async {
+      _configureTestView(tester, configuration);
+      final semantics = tester.ensureSemantics();
+
+      try {
+        final overflows = <FlutterErrorDetails>[];
+        final restoreErrorHandler = _captureRenderFlexOverflows(overflows);
+        try {
+          await tester.pumpWidget(_appFor(configuration.theme));
+          await tester.pumpAndSettle();
+        } finally {
+          restoreErrorHandler();
+        }
+
+        expect(
+          overflows,
+          isEmpty,
+          reason:
+              '${configuration.name} has RenderFlex overflows:\n'
+              '${overflows.map((e) => e.exceptionAsString()).join('\n')}',
+        );
+
+        await _captureGolden(tester, configuration.golden);
+
+        await _expectNoNewTapTargetFailures(tester, configuration.name);
+        await _expectTextContrast(tester, configuration.name);
+      } finally {
+        semantics.dispose();
+      }
+    });
+  }
+
+  testWidgets('interactive: workout switcher + settings navigation', (
+    tester,
+  ) async {
+    _configureTestView(tester, _phoneDark);
+    final semantics = tester.ensureSemantics();
+
+    try {
+      final overflows = <FlutterErrorDetails>[];
+      final restoreErrorHandler = _captureRenderFlexOverflows(overflows);
+      try {
+        await tester.pumpWidget(_appFor(_phoneDark.theme));
+        await tester.pumpAndSettle();
+
+        // Primary workout switcher (the app has no bottom NavigationBar; the
+        // A/B/C pills are the top-level workout tabs).
+        await tester.tap(find.text('B'));
+        await tester.pumpAndSettle();
+        expect(find.text('WORKOUT B'), findsOneWidget);
+
+        // Primary navigation action: settings, then the Calendar tab.
+        await tester.tap(find.byKey(const Key('today-settings-button')));
+        await tester.pumpAndSettle();
+        expect(find.text('SETTINGS'), findsOneWidget);
+
+        final calendarTile = find.text('Calendar');
+        await tester.ensureVisible(calendarTile);
+        await tester.pumpAndSettle();
+        await tester.tap(calendarTile);
+        await tester.pumpAndSettle();
+        expect(find.byType(CalendarView), findsOneWidget);
+      } finally {
+        restoreErrorHandler();
+      }
+
+      expect(
+        overflows,
+        isEmpty,
+        reason:
+            'Interactive click-through has RenderFlex overflows:\n'
+            '${overflows.map((e) => e.exceptionAsString()).join('\n')}',
+      );
+
+      await _captureGolden(tester, 'goldens/app_step2_tab.png');
+    } finally {
+      semantics.dispose();
+    }
+  });
+
+  group('text contrast allowlist', () {
+    // Real headless Linux report shape: one block per failing node, joined by
+    // a single newline.
+    const linuxReport =
+        'SemanticsNode#59(Rect.fromLTRB(34.0, 28.0, 46.0, 40.0), label: "B", '
+        'textDirection: ltr):\n'
+        'Expected contrast ratio of at least 4.5 but found 3.12 for a font '
+        'size of 12.0.\n'
+        'The computed colors was:\n'
+        'light - Color(alpha: 1.0000, red: 0.6039, green: 0.6078, blue: '
+        '0.5725, colorSpace: ColorSpace.sRGB), dark - Color(alpha: 1.0000, '
+        'red: 0.1020, green: 0.1059, blue: 0.0941, colorSpace: '
+        'ColorSpace.sRGB)\n'
+        'See also: '
+        'https://www.w3.org/TR/UNDERSTANDING-WCAG20/visual-audio-contrast-'
+        'contrast.html\n'
+        'SemanticsNode#60(Rect.fromLTRB(80.0, 28.0, 92.0, 40.0), label: "C", '
+        'textDirection: ltr):\n'
+        'Expected contrast ratio of at least 4.5 but found 3.12 for a font '
+        'size of 12.0.\n'
+        'The computed colors was:\n'
+        'light - Color(alpha: 1.0000, red: 0.6039, green: 0.6078, blue: '
+        '0.5725, colorSpace: ColorSpace.sRGB), dark - Color(alpha: 1.0000, '
+        'red: 0.1020, green: 0.1059, blue: 0.0941, colorSpace: '
+        'ColorSpace.sRGB)\n'
+        'See also: '
+        'https://www.w3.org/TR/UNDERSTANDING-WCAG20/visual-audio-contrast-'
+        'contrast.html';
+
+    test('splits one block per failing node', () {
+      final failures = _textContrastFailureBlocks(linuxReport);
+      expect(failures, hasLength(2));
+      expect(failures[0], contains('label: "B"'));
+      expect(failures[1], contains('label: "C"'));
+    });
+
+    test('allows the unselected workout pill artifact', () {
+      final unexpected = _textContrastFailureBlocks(linuxReport)
+          .where((failure) => !_isKnownTextContrastFinding(failure))
+          .toList();
+      expect(unexpected, isEmpty);
+    });
+
+    test('still reports a new regression alongside the known artifact', () {
+      final newRegression = linuxReport
+          .split('\n')
+          .take(2)
+          .join('\n')
+          .replaceFirst('label: "B"', 'label: "SHORT ON TIME"')
+          .replaceFirst('found 3.12', 'found 2.10');
+      final unexpected = _textContrastFailureBlocks(
+        '$linuxReport\n$newRegression',
+      ).where((failure) => !_isKnownTextContrastFinding(failure)).toList();
+      expect(unexpected, hasLength(1));
+      expect(unexpected.single, contains('label: "SHORT ON TIME"'));
+    });
+
+    test('fails on a similar finding at any other label', () {
+      final finding = linuxReport
+          .split('\n')
+          .take(2)
+          .join('\n')
+          .replaceFirst('label: "B"', 'label: "A · next"');
+      expect(_isKnownTextContrastFinding(finding), isFalse);
+    });
+
+    test('fails when the pill contrast drops below the artifact band', () {
+      final finding = linuxReport
+          .split('\n')
+          .take(2)
+          .join('\n')
+          .replaceFirst('found 3.12', 'found 2.40');
+      expect(_isKnownTextContrastFinding(finding), isFalse);
+    });
+
+    test('fails when the artifact shape changes', () {
+      final resized = linuxReport
+          .split('\n')
+          .take(2)
+          .join('\n')
+          .replaceFirst('font size of 12.0', 'font size of 14.0');
+      expect(_isKnownTextContrastFinding(resized), isFalse);
+    });
+  });
+}
+
+/// The dark phone configuration is the app's shipping default.
+final _AuditConfiguration _phoneDark = _AuditConfiguration(
+  name: 'phone dark',
+  size: const Size(390, 844),
+  textScale: 1.0,
+  brightness: Brightness.dark,
+  theme: AppTheme.darkTheme,
+  golden: 'goldens/app_phone_dark.png',
+);
+
+/// The three required audit sizes.
+final List<_AuditConfiguration> _configurations = [
+  _phoneDark,
+  _AuditConfiguration(
+    name: 'phone light',
+    size: const Size(390, 844),
+    textScale: 1.0,
+    brightness: Brightness.light,
+    theme: _lightTheme,
+    golden: 'goldens/app_phone_light.png',
+  ),
+  _AuditConfiguration(
+    name: 'small phone with 1.6x text',
+    size: const Size(320, 568),
+    textScale: 1.6,
+    brightness: Brightness.light,
+    theme: _lightTheme,
+    golden: 'goldens/app_small_large_font.png',
+  ),
+];
+
+/// The app ships dark-only. A light theme is supplied so the audit still
+/// exercises light-mode Material defaults and platform brightness; screens
+/// with hard-coded dark colors stay dark until they gain light support.
+final ThemeData _lightTheme = ThemeData(
+  brightness: Brightness.light,
+  colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primaryLime),
+);
+
+class _AuditConfiguration {
+  const _AuditConfiguration({
+    required this.name,
+    required this.size,
+    required this.textScale,
+    required this.brightness,
+    required this.theme,
+    required this.golden,
+  });
+
+  final String name;
+  final Size size;
+  final double textScale;
+  final Brightness brightness;
+  final ThemeData theme;
+  final String golden;
+}
+
+Widget _appFor(ThemeData theme) {
+  // Pump the real root widget. Without a storage service it starts from the
+  // seeded Galpin plan with onboarding already complete, so the audit lands on
+  // TodayView instead of OnboardingView.
+  return RepaintBoundary(
+    key: _goldenBoundaryKey,
+    child: WorkoutPlannerApp(theme: theme),
+  );
+}
+
+void _configureTestView(
+  WidgetTester tester,
+  _AuditConfiguration configuration,
+) {
+  tester.view.physicalSize = configuration.size;
+  tester.view.devicePixelRatio = 1.0;
+  tester.platformDispatcher.platformBrightnessTestValue =
+      configuration.brightness;
+  tester.platformDispatcher.textScaleFactorTestValue = configuration.textScale;
+
+  addTearDown(tester.view.reset);
+  addTearDown(tester.platformDispatcher.clearAllTestValues);
+}
+
+VoidCallback _captureRenderFlexOverflows(List<FlutterErrorDetails> sink) {
+  final previous = FlutterError.onError;
+  FlutterError.onError = (details) {
+    if (_isRenderFlexOverflow(details)) {
+      sink.add(details);
+      return;
+    }
+    previous?.call(details);
+  };
+  return () => FlutterError.onError = previous;
+}
+
+bool _isRenderFlexOverflow(FlutterErrorDetails details) {
+  final message = details.exceptionAsString();
+  return message.contains('A RenderFlex overflowed');
+}
+
+Future<void> _captureGolden(WidgetTester tester, String relativePath) async {
+  if (!autoUpdateGoldenFiles && !File('test/$relativePath').existsSync()) {
+    // Goldens are gitignored build artifacts; only compare when one exists.
+    return;
+  }
+  await expectLater(
+    find.byKey(_goldenBoundaryKey),
+    matchesGoldenFile(relativePath),
+  );
+}
+
+/// Runs the real Android guideline, then proves the only failures are the
+/// pre-existing touch targets in the Today header / workout switcher / short
+/// on time button. Anything new fails the audit.
+Future<void> _expectNoNewTapTargetFailures(
+  WidgetTester tester,
+  String configurationName,
+) async {
+  final result = await androidTapTargetGuideline.evaluate(tester);
+  if (result.passed) return;
+
+  final failures = (result.reason ?? '')
+      .split('\n\n')
+      .where((block) => block.contains('expected tap target size'))
+      .toList();
+  expect(
+    failures,
+    isNotEmpty,
+    reason:
+        '$configurationName: tap target guideline failed without parseable '
+        'details:\n${result.reason}',
+  );
+
+  final unexpected = failures
+      .where((failure) => !_isKnownTapTargetFinding(failure))
+      .toList();
+  expect(
+    unexpected,
+    isEmpty,
+    reason:
+        '$configurationName: new tap targets below 48x48 were found. Fix them '
+        'or add them to the documented pre-existing allowlist:\n'
+        '${unexpected.join('\n\n')}',
+  );
+}
+
+/// Pre-existing targets that are below Google's 48x48dp recommendation:
+/// * the 40x40 settings gear (icon-only),
+/// * the 33-43dp tall A/B/C workout pills,
+/// * the 33-43dp tall SHORT ON TIME pill.
+///
+/// They are tracked by the audit rather than silently ignored: a failure that
+/// does not match one of these shapes fails the test.
+bool _isKnownTapTargetFinding(String failure) {
+  const workoutPillLabels = [
+    'label: "A · next"',
+    'label: "B"',
+    'label: "C"',
+    'label: "SHORT ON TIME"',
+  ];
+  if (workoutPillLabels.any(failure.contains)) return true;
+
+  // Icon-only settings gear at the top right: 40x40 with no text label.
+  return !failure.contains('label:') &&
+      failure.contains('found Size(40.0, 40.0)');
+}
+
+/// Runs the real text contrast guideline, then proves the only failures are the
+/// pre-existing Linux headless rasterizer artifact on the unselected workout
+/// pills. Anything else fails the audit.
+Future<void> _expectTextContrast(
+  WidgetTester tester,
+  String configurationName,
+) async {
+  final result = await textContrastGuideline.evaluate(tester);
+  if (result.passed) return;
+
+  final failures = _textContrastFailureBlocks(result.reason ?? '');
+  expect(
+    failures,
+    isNotEmpty,
+    reason:
+        '$configurationName: text contrast guideline failed without parseable '
+        'details:\n${result.reason}',
+  );
+
+  final unexpected = failures
+      .where((failure) => !_isKnownTextContrastFinding(failure))
+      .toList();
+  expect(
+    unexpected,
+    isEmpty,
+    reason:
+        '$configurationName: text contrast is below WCAG AA. Fix it or add it '
+        'to the documented pre-existing allowlist:\n'
+        '${unexpected.join('\n\n')}',
+  );
+}
+
+/// Every text contrast finding starts with this phrase, which the framework
+/// prints once per failing node right after the node's diagnostic string.
+const String _contrastFailureSeparator = 'Expected contrast ratio of at least ';
+
+/// Splits a text contrast evaluation reason into one block per failing
+/// semantics node, so the allowlist can be applied per finding instead of to
+/// the whole report.
+List<String> _textContrastFailureBlocks(String reason) {
+  final blocks = <String>[];
+  final current = <String>[];
+  for (final line in reason.split('\n')) {
+    // Each finding starts with the node's one-line diagnostic string, e.g.
+    // `SemanticsNode#4(Rect.fromLTRB(...), label: "B", textDirection: ltr):`.
+    if (line.startsWith('SemanticsNode#') && current.isNotEmpty) {
+      blocks.add(current.join('\n'));
+      current.clear();
+    }
+    current.add(line);
+  }
+  if (current.isNotEmpty) blocks.add(current.join('\n'));
+
+  return blocks
+      .where((block) => block.contains(_contrastFailureSeparator))
+      .toList();
+}
+
+final RegExp _contrastMeasurement = RegExp(
+  r'found ([0-9]+(?:\.[0-9]+)?) for a font size of ([0-9]+(?:\.[0-9]+)?)\.',
+);
+
+/// The documented pre-existing text contrast finding is a Linux headless
+/// rasterizer artifact, not a real contrast defect:
+///
+/// ```text
+/// SemanticsNode#59(Rect.fromLTRB(34.0, 28.0, 46.0, 40.0), label: "B", textDirection: ltr):
+/// Expected contrast ratio of at least 4.5 but found 3.12 for a font size of 12.0.
+/// ```
+///
+/// The unselected A/B/C workout pills paint `textMuted` (`0xFF9A9B92`) on
+/// `surface2` (`0xFF1A1B18`), which is 6.16:1. At 12pt the guideline's naive
+/// light/dark partition samples the antialiased glyph edges instead, so headless
+/// Linux reports 3.12:1 for the unselected pills ("B" and "C"). The selected
+/// pill ("A · next") is unaffected.
+///
+/// The match is deliberately narrow: the unselected pill labels only, 12pt text
+/// only, and a found ratio that is still in the large-text band (>= 3.0) but
+/// below the 4.5 normal-text target. A darker foreground, a different label, a
+/// different size, or a ratio below 3.0 is a real regression and fails.
+bool _isKnownTextContrastFinding(String failure) {
+  // Only the node header can name the pill; the measurement line never does.
+  final header = failure.split(_contrastFailureSeparator).first;
+  const unselectedPillLabels = ['label: "B"', 'label: "C"'];
+  if (!unselectedPillLabels.any(header.contains)) return false;
+
+  final measurement = _contrastMeasurement.firstMatch(failure);
+  if (measurement == null) return false;
+
+  final ratio = double.parse(measurement.group(1)!);
+  final fontSize = double.parse(measurement.group(2)!);
+  return fontSize == 12.0 && ratio >= 3.0 && ratio < 4.5;
+}
+
+Future<void> _loadAppFonts() async {
+  // google_fonts names the family "<Family>_<weight>"; registering these
+  // exact names makes the app's AppTypography styles resolve to the real
+  // fonts in tests.
+  const fontFiles = <String, String>{
+    'Archivo-Medium.ttf': 'Archivo_500',
+    'Archivo-SemiBold.ttf': 'Archivo_600',
+    'Archivo-Bold.ttf': 'Archivo_700',
+    'Archivo-ExtraBold.ttf': 'Archivo_800',
+    'JetBrainsMono-Medium.ttf': 'JetBrainsMono_500',
+    'JetBrainsMono-SemiBold.ttf': 'JetBrainsMono_600',
+    'JetBrainsMono-Bold.ttf': 'JetBrainsMono_700',
+  };
+
+  for (final entry in fontFiles.entries) {
+    final file = File('test/fonts/${entry.key}');
+    expect(
+      file.existsSync(),
+      isTrue,
+      reason:
+          'Missing test font ${file.path}. The UI audit needs the app fonts '
+          'to avoid false layout failures from the test fallback font.',
+    );
+    final bytes = await file.readAsBytes();
+    final loader = FontLoader(entry.value)
+      ..addFont(Future.value(ByteData.view(bytes.buffer)));
+    await loader.load();
+  }
+}

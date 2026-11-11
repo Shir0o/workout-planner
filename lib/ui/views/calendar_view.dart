@@ -63,16 +63,24 @@ class CalendarView extends StatelessWidget {
                   // Month + Navigation Arrows
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Text(
-                        monthTitle.toUpperCase(),
-                        style: AppTypography.display(
-                          fontSize: 52,
-                          height: 0.95,
+                      Expanded(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            monthTitle.toUpperCase(),
+                            maxLines: 1,
+                            softWrap: false,
+                            style: AppTypography.display(
+                              fontSize: 52,
+                              height: 0.95,
+                            ),
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Row(
                         children: [
                           InkWell(

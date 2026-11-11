@@ -32,7 +32,16 @@ class WorkoutPlannerApp extends StatefulWidget {
   /// Backend sync; null in tests and when running without storage.
   final SyncService? syncService;
 
-  const WorkoutPlannerApp({super.key, this.storageService, this.syncService});
+  /// Theme override; the app ships dark-only, and UI audit tests use this to
+  /// render the same root under a light theme.
+  final ThemeData? theme;
+
+  const WorkoutPlannerApp({
+    super.key,
+    this.storageService,
+    this.syncService,
+    this.theme,
+  });
 
   @override
   State<WorkoutPlannerApp> createState() => _WorkoutPlannerAppState();
@@ -69,7 +78,7 @@ class _WorkoutPlannerAppState extends State<WorkoutPlannerApp> {
       child: MaterialApp(
         title: 'Workout Planner',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.darkTheme,
+        theme: widget.theme ?? AppTheme.darkTheme,
         home: Consumer<WorkoutViewModel>(
           builder: (context, viewModel, _) {
             if (!viewModel.isOnboardingComplete) {

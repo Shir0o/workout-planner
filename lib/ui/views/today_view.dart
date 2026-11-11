@@ -80,15 +80,18 @@ class TodayView extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Text(
-                              '${DateFormat('EEE d MMM').format(DateTime.now())} · ${viewModel.isPlanBlockComplete ? 'BLOCK COMPLETE' : 'WEEK ${viewModel.currentPlanWeek} OF ${plan.totalWeeks}'}'
-                                  .toUpperCase(),
-                              style: AppTypography.mono(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.8,
+                            Expanded(
+                              child: Text(
+                                '${DateFormat('EEE d MMM').format(DateTime.now())} · ${viewModel.isPlanBlockComplete ? 'BLOCK COMPLETE' : 'WEEK ${viewModel.currentPlanWeek} OF ${plan.totalWeeks}'}'
+                                    .toUpperCase(),
+                                style: AppTypography.mono(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.8,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             GestureDetector(
                               key: const Key('today-settings-button'),
                               onTap: () {
@@ -175,17 +178,26 @@ class TodayView extends StatelessWidget {
                         ],
 
                         // Workout Title (e.g. WORKOUT B)
-                        Text(
-                          workout.title.toUpperCase(),
-                          style: AppTypography.display(
-                            fontSize: 56,
-                            height: 0.92,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            workout.title.toUpperCase(),
+                            maxLines: 1,
+                            softWrap: false,
+                            style: AppTypography.display(
+                              fontSize: 56,
+                              height: 0.92,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 10),
 
                         // Meta: 5 exercises · ~60 min · Full Body 3×
-                        Row(
+                        Wrap(
+                          spacing: 14,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
                               '${workout.exercises.length} exercises',
@@ -194,7 +206,6 @@ class TodayView extends StatelessWidget {
                                 color: AppColors.textPrimary,
                               ),
                             ),
-                            const SizedBox(width: 14),
                             Text(
                               '~${workout.estimatedMinutes} min',
                               style: AppTypography.mono(
@@ -202,7 +213,6 @@ class TodayView extends StatelessWidget {
                                 color: AppColors.textPrimary,
                               ),
                             ),
-                            const SizedBox(width: 14),
                             Text(
                               workout.subtitle,
                               style: AppTypography.mono(
@@ -252,18 +262,19 @@ class TodayView extends StatelessWidget {
 
                         // A/B/C Workout Switcher Pills + Short on time button
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              children: List.generate(plan.workouts.length, (
-                                index,
-                              ) {
-                                final w = plan.workouts[index];
-                                final isSelected =
-                                    index == viewModel.selectedWorkoutIndex;
-                                return Padding(
-                                  padding: const EdgeInsets.only(right: 6.0),
-                                  child: InkWell(
+                            Expanded(
+                              child: Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: List.generate(plan.workouts.length, (
+                                  index,
+                                ) {
+                                  final w = plan.workouts[index];
+                                  final isSelected =
+                                      index == viewModel.selectedWorkoutIndex;
+                                  return InkWell(
                                     onTap: () => viewModel.selectWorkout(index),
                                     borderRadius: BorderRadius.circular(12),
                                     child: Container(
@@ -279,6 +290,8 @@ class TodayView extends StatelessWidget {
                                       ),
                                       child: Text(
                                         isSelected ? '${w.key} · next' : w.key,
+                                        maxLines: 1,
+                                        softWrap: false,
                                         style: AppTypography.mono(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
@@ -288,10 +301,11 @@ class TodayView extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                  ),
-                                );
-                              }),
+                                  );
+                                }),
+                              ),
                             ),
+                            const SizedBox(width: 6),
                             InkWell(
                               key: const Key('today-short-on-time-btn'),
                               onTap: () {
@@ -978,28 +992,41 @@ class TodayView extends StatelessWidget {
                                     ExerciseRoleBadge(role: ex.role),
                                     const SizedBox(width: 10),
                                     Expanded(
-                                      child: Row(
+                                      child: Wrap(
+                                        alignment: WrapAlignment.spaceBetween,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        spacing: 10,
+                                        runSpacing: 2,
                                         children: [
-                                          Text(
-                                            ex.name,
-                                            style: AppTypography.body(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          if (ex.changedByAi) ...[
-                                            const SizedBox(width: 4),
-                                            Container(
-                                              width: 6,
-                                              height: 6,
-                                              decoration: const BoxDecoration(
-                                                color: AppColors.primaryLime,
-                                                shape: BoxShape.circle,
+                                          Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Flexible(
+                                                child: Text(
+                                                  ex.name,
+                                                  style: AppTypography.body(
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
                                               ),
-                                            ),
-                                          ],
-                                          if (ex.canProgress) ...[
-                                            const SizedBox(width: 8),
+                                              if (ex.changedByAi) ...[
+                                                const SizedBox(width: 4),
+                                                Container(
+                                                  width: 6,
+                                                  height: 6,
+                                                  decoration:
+                                                      const BoxDecoration(
+                                                        color: AppColors
+                                                            .primaryLime,
+                                                        shape: BoxShape.circle,
+                                                      ),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                          if (ex.canProgress)
                                             Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
@@ -1020,15 +1047,14 @@ class TodayView extends StatelessWidget {
                                                 ),
                                               ),
                                             ),
-                                          ],
+                                          Text(
+                                            ex.meta,
+                                            style: AppTypography.mono(
+                                              fontSize: 12,
+                                              color: AppColors.textMuted,
+                                            ),
+                                          ),
                                         ],
-                                      ),
-                                    ),
-                                    Text(
-                                      ex.meta,
-                                      style: AppTypography.mono(
-                                        fontSize: 12,
-                                        color: AppColors.textMuted,
                                       ),
                                     ),
                                   ],
