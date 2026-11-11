@@ -32,6 +32,8 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+# UI/UX audit goldens are regenerated locally with `flutter test --update-goldens`.
+/test/goldens/
 
 # Symbolication related
 app.*.symbols

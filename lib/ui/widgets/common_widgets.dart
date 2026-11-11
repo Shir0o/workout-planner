@@ -84,13 +84,21 @@ class PillButton extends StatelessWidget {
           border: border,
         ),
         alignment: Alignment.center,
-        child: Text(
-          label.toUpperCase(),
-          style: AppTypography.display(
-            fontSize: height >= 70 ? 20 : 16,
-            fontWeight: FontWeight.w800,
-            color: textColor,
-            letterSpacing: 0.5,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label.toUpperCase(),
+              maxLines: 1,
+              softWrap: false,
+              style: AppTypography.display(
+                fontSize: height >= 70 ? 20 : 16,
+                fontWeight: FontWeight.w800,
+                color: textColor,
+                letterSpacing: 0.5,
+              ),
+            ),
           ),
         ),
       ),
