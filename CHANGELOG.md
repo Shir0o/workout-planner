@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/Shir0o/workout-planner/compare/v1.1.0...v1.1.1) (2026-11-11)
+
+
+### Bug Fixes
+
+* **ui:** prevent CTA pill overflow and add UI/UX audit test ([#58](https://github.com/Shir0o/workout-planner/issues/58)) ([4735c74](https://github.com/Shir0o/workout-planner/commit/4735c74b6e85159f31a9ce330995b9e5970bcd74))
+
 ## [1.1.0](https://github.com/Shir0o/workout-planner/compare/v1.0.2...v1.1.0) (2026-10-25)
 
 
