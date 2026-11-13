@@ -92,29 +92,43 @@ class TodayView extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            GestureDetector(
-                              key: const Key('today-settings-button'),
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        SettingsView(viewModel: viewModel),
+                            Semantics(
+                              button: true,
+                              label: 'Settings',
+                              child: SizedBox(
+                                key: const Key('today-settings-button'),
+                                width: 48,
+                                height: 48,
+                                child: Center(
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(20),
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => SettingsView(
+                                              viewModel: viewModel,
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                      child: Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: const BoxDecoration(
+                                          color: AppColors.surface2,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.settings_outlined,
+                                          size: 20,
+                                          color: AppColors.textMuted,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                );
-                              },
-                              child: Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  color: AppColors.surface2,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                alignment: Alignment.center,
-                                child: const Icon(
-                                  Icons.settings_outlined,
-                                  size: 20,
-                                  color: AppColors.textMuted,
                                 ),
                               ),
                             ),

@@ -347,7 +347,6 @@ Future<void> _expectNoNewTapTargetFailures(
 }
 
 /// Pre-existing targets that are below Google's 48x48dp recommendation:
-/// * the 40x40 settings gear (icon-only),
 /// * the 33-43dp tall A/B/C workout pills,
 /// * the 33-43dp tall SHORT ON TIME pill.
 ///
@@ -360,11 +359,7 @@ bool _isKnownTapTargetFinding(String failure) {
     'label: "C"',
     'label: "SHORT ON TIME"',
   ];
-  if (workoutPillLabels.any(failure.contains)) return true;
-
-  // Icon-only settings gear at the top right: 40x40 with no text label.
-  return !failure.contains('label:') &&
-      failure.contains('found Size(40.0, 40.0)');
+  return workoutPillLabels.any(failure.contains);
 }
 
 /// Runs the real text contrast guideline, then proves the only failures are the
