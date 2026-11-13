@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.2](https://github.com/Shir0o/workout-planner/compare/v1.1.1...v1.1.2) (2026-11-13)
+
+
+### Bug Fixes
+
+* **ui:** improve settings button tap target, ripple and a11y label ([#61](https://github.com/Shir0o/workout-planner/issues/61)) ([61b3e51](https://github.com/Shir0o/workout-planner/commit/61b3e511c49e2acd705d3d837280189751eeb93f))
+
 ## [1.1.1](https://github.com/Shir0o/workout-planner/compare/v1.1.0...v1.1.1) (2026-11-11)
 
 
