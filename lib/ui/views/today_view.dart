@@ -274,7 +274,9 @@ class TodayView extends StatelessWidget {
                           const SizedBox(height: 14),
                         ],
 
-                        // A/B/C Workout Switcher Pills + Short on time button
+                        // A/B/C Workout Switcher Pills + Short on time button.
+                        // Each keeps its compact visual pill inside a 48x48dp
+                        // minimum hit target (same pattern as the settings gear).
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -288,30 +290,47 @@ class TodayView extends StatelessWidget {
                                   final w = plan.workouts[index];
                                   final isSelected =
                                       index == viewModel.selectedWorkoutIndex;
-                                  return InkWell(
-                                    onTap: () => viewModel.selectWorkout(index),
-                                    borderRadius: BorderRadius.circular(12),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 8,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: isSelected
-                                            ? AppColors.textPrimary
-                                            : AppColors.surface2,
+                                  return ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      minWidth: 48,
+                                      minHeight: 48,
+                                    ),
+                                    child: Material(
+                                      color: Colors.transparent,
+                                      child: InkWell(
+                                        onTap: () =>
+                                            viewModel.selectWorkout(index),
                                         borderRadius: BorderRadius.circular(12),
-                                      ),
-                                      child: Text(
-                                        isSelected ? '${w.key} · next' : w.key,
-                                        maxLines: 1,
-                                        softWrap: false,
-                                        style: AppTypography.mono(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w600,
-                                          color: isSelected
-                                              ? AppColors.textDark
-                                              : AppColors.textMuted,
+                                        child: Center(
+                                          widthFactor: 1,
+                                          heightFactor: 1,
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 8,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: isSelected
+                                                  ? AppColors.textPrimary
+                                                  : AppColors.surface2,
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            child: Text(
+                                              isSelected
+                                                  ? '${w.key} · next'
+                                                  : w.key,
+                                              maxLines: 1,
+                                              softWrap: false,
+                                              style: AppTypography.mono(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                                color: isSelected
+                                                    ? AppColors.textDark
+                                                    : AppColors.textMuted,
+                                              ),
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -320,41 +339,55 @@ class TodayView extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 6),
-                            InkWell(
-                              key: const Key('today-short-on-time-btn'),
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) =>
-                                        ShortOnTimeView(viewModel: viewModel),
-                                  ),
-                                );
-                              },
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.coachingCardBg,
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minWidth: 48,
+                                minHeight: 48,
+                              ),
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  key: const Key('today-short-on-time-btn'),
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => ShortOnTimeView(
+                                          viewModel: viewModel,
+                                        ),
+                                      ),
+                                    );
+                                  },
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: AppColors.coachingCardBorder,
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Text(
-                                      'SHORT ON TIME',
-                                      style: AppTypography.mono(
-                                        fontSize: 10.5,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.coachingAmber,
+                                  child: Center(
+                                    widthFactor: 1,
+                                    heightFactor: 1,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.coachingCardBg,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: AppColors.coachingCardBorder,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Text(
+                                            'SHORT ON TIME',
+                                            style: AppTypography.mono(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.coachingAmber,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ],
+                                  ),
                                 ),
                               ),
                             ),
