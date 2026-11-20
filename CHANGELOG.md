@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.3](https://github.com/Shir0o/workout-planner/compare/v1.1.2...v1.1.3) (2026-11-20)
+
+
+### Bug Fixes
+
+* **ui:** expand workout pill and short-on-time tap targets to 48dp ([#63](https://github.com/Shir0o/workout-planner/issues/63)) ([e887a61](https://github.com/Shir0o/workout-planner/commit/e887a618df0bc8e5487c8af715b46f3827337a81))
+
 ## [1.1.2](https://github.com/Shir0o/workout-planner/compare/v1.1.1...v1.1.2) (2026-11-13)
 
 
