@@ -7,6 +7,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:workout_planner/main.dart';
 import 'package:workout_planner/ui/theme/app_theme.dart';
 import 'package:workout_planner/ui/views/calendar_view.dart';
+import 'package:workout_planner/ui/views/exercise_actions_sheet.dart';
 
 /// UI/UX audit for the shipping app root.
 ///
@@ -60,7 +61,14 @@ void main() {
 
         await _captureGolden(tester, configuration.golden);
 
-        await _expectNoNewTapTargetFailures(tester, configuration.name);
+        // Every interactive target must meet Google's 48x48dp minimum. No
+        // allowlist: the workout switcher pills and the SHORT ON TIME button
+        // were fixed in lib/ui/views/today_view.dart.
+        await expectLater(
+          tester,
+          meetsGuideline(androidTapTargetGuideline),
+          reason: '${configuration.name} has tap targets below 48x48dp.',
+        );
         await _expectTextContrast(tester, configuration.name);
       } finally {
         semantics.dispose();
@@ -68,7 +76,7 @@ void main() {
     });
   }
 
-  testWidgets('interactive: workout switcher + settings navigation', (
+  testWidgets('interactive: exercise sheet + workout switcher + settings', (
     tester,
   ) async {
     _configureTestView(tester, _phoneDark);
@@ -80,6 +88,34 @@ void main() {
       try {
         await tester.pumpWidget(_appFor(_phoneDark.theme));
         await tester.pumpAndSettle();
+
+        // Drill-down action: tapping an exercise asks progress-or-swap before
+        // opening a sheet, so the sheet is the app's primary in-row action.
+        final firstExercise = find.byKey(const Key('today-exercise-0'));
+        await tester.ensureVisible(firstExercise);
+        await tester.pumpAndSettle();
+        await tester.tap(firstExercise);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byType(ExerciseActionsSheet),
+          findsOneWidget,
+          reason: 'Tapping today-exercise-0 should open ExerciseActionsSheet.',
+        );
+        expect(
+          overflows,
+          isEmpty,
+          reason:
+              'ExerciseActionsSheet has RenderFlex overflows:\n'
+              '${overflows.map((e) => e.exceptionAsString()).join('\n')}',
+        );
+
+        await _captureGolden(tester, 'goldens/app_step3_dialog.png');
+
+        // Dismiss the sheet before continuing the click-through.
+        await tester.tap(find.byKey(const Key('exercise-action-cancel')));
+        await tester.pumpAndSettle();
+        expect(find.byType(ExerciseActionsSheet), findsNothing);
 
         // Primary workout switcher (the app has no bottom NavigationBar; the
         // A/B/C pills are the top-level workout tabs).
@@ -309,57 +345,6 @@ Future<void> _captureGolden(WidgetTester tester, String relativePath) async {
     find.byKey(_goldenBoundaryKey),
     matchesGoldenFile(relativePath),
   );
-}
-
-/// Runs the real Android guideline, then proves the only failures are the
-/// pre-existing touch targets in the Today header / workout switcher / short
-/// on time button. Anything new fails the audit.
-Future<void> _expectNoNewTapTargetFailures(
-  WidgetTester tester,
-  String configurationName,
-) async {
-  final result = await androidTapTargetGuideline.evaluate(tester);
-  if (result.passed) return;
-
-  final failures = (result.reason ?? '')
-      .split('\n\n')
-      .where((block) => block.contains('expected tap target size'))
-      .toList();
-  expect(
-    failures,
-    isNotEmpty,
-    reason:
-        '$configurationName: tap target guideline failed without parseable '
-        'details:\n${result.reason}',
-  );
-
-  final unexpected = failures
-      .where((failure) => !_isKnownTapTargetFinding(failure))
-      .toList();
-  expect(
-    unexpected,
-    isEmpty,
-    reason:
-        '$configurationName: new tap targets below 48x48 were found. Fix them '
-        'or add them to the documented pre-existing allowlist:\n'
-        '${unexpected.join('\n\n')}',
-  );
-}
-
-/// Pre-existing targets that are below Google's 48x48dp recommendation:
-/// * the 33-43dp tall A/B/C workout pills,
-/// * the 33-43dp tall SHORT ON TIME pill.
-///
-/// They are tracked by the audit rather than silently ignored: a failure that
-/// does not match one of these shapes fails the test.
-bool _isKnownTapTargetFinding(String failure) {
-  const workoutPillLabels = [
-    'label: "A · next"',
-    'label: "B"',
-    'label: "C"',
-    'label: "SHORT ON TIME"',
-  ];
-  return workoutPillLabels.any(failure.contains);
 }
 
 /// Runs the real text contrast guideline, then proves the only failures are the
