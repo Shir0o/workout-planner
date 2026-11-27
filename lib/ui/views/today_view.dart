@@ -67,11 +67,12 @@ class TodayView extends StatelessWidget {
         return Scaffold(
           backgroundColor: AppColors.background,
           body: SafeArea(
-            child: Stack(
+            child: Column(
               children: [
-                Positioned.fill(
+                Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+                    key: const Key('today-workout-scroll'),
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1115,11 +1116,16 @@ class TodayView extends StatelessWidget {
                   ),
                 ),
 
-                // Big Pill CTA: START WORKOUT B
-                Positioned(
-                  left: 20,
-                  right: 20,
-                  bottom: 30,
+                // Docked bottom CTA bar: START WORKOUT B
+                Container(
+                  key: const Key('today-bottom-cta-bar'),
+                  decoration: const BoxDecoration(
+                    color: AppColors.background,
+                    border: Border(
+                      top: BorderSide(color: AppColors.borderLight),
+                    ),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                   child: PillButton(
                     label:
                         '${viewModel.hasActiveSession ? 'RESUME' : 'START'} ${viewModel.hasActiveSession ? (activeWorkout ?? workout).title : workout.title}',
