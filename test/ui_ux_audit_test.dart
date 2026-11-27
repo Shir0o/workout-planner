@@ -59,6 +59,29 @@ void main() {
               '${overflows.map((e) => e.exceptionAsString()).join('\n')}',
         );
 
+        // The docked CTA bar must sit below the scrollable workout view: no
+        // exercise row may be overlapped or clipped behind floating chrome at
+        // 320px with 1.6x text.
+        final scrollFinder = find.byKey(const Key('today-workout-scroll'));
+        final ctaBarFinder = find.byKey(const Key('today-bottom-cta-bar'));
+        expect(
+          scrollFinder,
+          findsOneWidget,
+          reason: '${configuration.name} is missing today-workout-scroll.',
+        );
+        expect(
+          ctaBarFinder,
+          findsOneWidget,
+          reason: '${configuration.name} is missing today-bottom-cta-bar.',
+        );
+        expect(
+          tester.getRect(scrollFinder).bottom,
+          lessThanOrEqualTo(tester.getRect(ctaBarFinder).top + 0.01),
+          reason:
+              '${configuration.name}: the workout scroll view overlaps the '
+              'docked CTA bar, so content is hidden behind floating chrome.',
+        );
+
         await _captureGolden(tester, configuration.golden);
 
         // Every interactive target must meet Google's 48x48dp minimum. No
