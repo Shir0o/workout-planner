@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.4](https://github.com/Shir0o/workout-planner/compare/v1.1.3...v1.1.4) (2026-11-27)
+
+
+### Bug Fixes
+
+* **ui:** dock TodayView primary CTA below workout scroll list ([#66](https://github.com/Shir0o/workout-planner/issues/66)) ([274a81e](https://github.com/Shir0o/workout-planner/commit/274a81ebbb74d61e1fc414d37f654b9d739a894b))
+
 ## [1.1.3](https://github.com/Shir0o/workout-planner/compare/v1.1.2...v1.1.3) (2026-11-20)
 
 
