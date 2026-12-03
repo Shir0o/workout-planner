@@ -6,6 +6,18 @@ import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
 import 'day_log_view.dart';
 
+/// Weekday column headers, in Monday-first order. Full names feed the screen
+/// reader; the single letters are the visible grid labels.
+const Map<String, String> _weekdayHeaders = <String, String>{
+  'Monday': 'M',
+  'Tuesday': 'T',
+  'Wednesday': 'W',
+  'Thursday': 'T',
+  'Friday': 'F',
+  'Saturday': 'S',
+  'Sunday': 'S',
+};
+
 class CalendarView extends StatelessWidget {
   final WorkoutViewModel viewModel;
 
@@ -43,17 +55,30 @@ class CalendarView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // ← Settings Header
-                  InkWell(
-                    key: const Key('calendar-back-settings'),
+                  Semantics(
+                    button: true,
+                    label: 'Back to Settings',
                     onTap: () => Navigator.of(context).pop(),
-                    borderRadius: BorderRadius.circular(4),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text(
-                        '← Settings',
-                        style: AppTypography.mono(
-                          fontSize: 12,
-                          color: AppColors.textMuted,
+                    excludeSemantics: true,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      child: InkWell(
+                        key: const Key('calendar-back-settings'),
+                        onTap: () => Navigator.of(context).pop(),
+                        borderRadius: BorderRadius.circular(4),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: 1.0,
+                          child: Text(
+                            '← Settings',
+                            style: AppTypography.mono(
+                              fontSize: 12,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -83,33 +108,61 @@ class CalendarView extends StatelessWidget {
                       const SizedBox(width: 8),
                       Row(
                         children: [
-                          InkWell(
-                            key: const Key('calendar-prev-month'),
+                          Semantics(
+                            button: true,
+                            label: 'Previous month',
                             onTap: () => viewModel.previousCalendarMonth(),
-                            child: Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Text(
-                                '‹',
-                                style: AppTypography.mono(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textMuted,
+                            excludeSemantics: true,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minWidth: 48,
+                                minHeight: 48,
+                              ),
+                              child: InkWell(
+                                key: const Key('calendar-prev-month'),
+                                onTap: () => viewModel.previousCalendarMonth(),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Center(
+                                  child: ExcludeSemantics(
+                                    child: Text(
+                                      '‹',
+                                      style: AppTypography.mono(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                           const SizedBox(width: 8),
-                          InkWell(
-                            key: const Key('calendar-next-month'),
+                          Semantics(
+                            button: true,
+                            label: 'Next month',
                             onTap: () => viewModel.nextCalendarMonth(),
-                            child: Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Text(
-                                '›',
-                                style: AppTypography.mono(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textMuted,
+                            excludeSemantics: true,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(
+                                minWidth: 48,
+                                minHeight: 48,
+                              ),
+                              child: InkWell(
+                                key: const Key('calendar-next-month'),
+                                onTap: () => viewModel.nextCalendarMonth(),
+                                borderRadius: BorderRadius.circular(12),
+                                child: Center(
+                                  child: ExcludeSemantics(
+                                    child: Text(
+                                      '›',
+                                      style: AppTypography.mono(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.textMuted,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -145,16 +198,20 @@ class CalendarView extends StatelessWidget {
                   // Weekday headers: M T W T F S S
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+                    children: _weekdayHeaders.entries
                         .map(
                           (day) => Expanded(
                             child: Center(
-                              child: Text(
-                                day,
-                                style: AppTypography.mono(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textSubtle,
+                              child: Semantics(
+                                label: day.key,
+                                excludeSemantics: true,
+                                child: Text(
+                                  day.value,
+                                  style: AppTypography.mono(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.textMuted,
+                                  ),
                                 ),
                               ),
                             ),
@@ -237,12 +294,14 @@ class CalendarView extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                              const Text(
-                                '›',
-                                style: TextStyle(
-                                  color: AppColors.textSubtle,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w600,
+                              const ExcludeSemantics(
+                                child: Text(
+                                  '›',
+                                  style: TextStyle(
+                                    color: AppColors.textMuted,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ],
@@ -254,6 +313,8 @@ class CalendarView extends StatelessWidget {
                     ],
                   ] else if (selectedDate != null) ...[
                     Container(
+                      key: const Key('calendar-rest-day-card'),
+                      width: double.infinity,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 14,
@@ -320,7 +381,7 @@ class CalendarView extends StatelessWidget {
               final dayNumber = cellIndex - leadingEmptyDays + 1;
 
               if (dayNumber < 1 || dayNumber > daysInMonth) {
-                return const Expanded(child: SizedBox(height: 44));
+                return const Expanded(child: SizedBox(height: 48));
               }
 
               final cellDate = DateTime(
@@ -340,17 +401,43 @@ class CalendarView extends StatelessWidget {
                   viewModel.selectedCalendarDate!.month == cellDate.month &&
                   viewModel.selectedCalendarDate!.day == cellDate.day;
 
+              final semanticsLabel = [
+                DateFormat('d MMMM').format(cellDate),
+                if (session != null)
+                  'Workout ${session.workoutKey}'
+                else
+                  'Rest day',
+                if (isToday) 'Today',
+              ].join(', ');
+
               return Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3.0),
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: _buildDayCell(
-                      dayNumber: dayNumber,
-                      session: session,
-                      isToday: isToday,
-                      isSelected: isSelected,
-                      onTap: () => viewModel.selectCalendarDate(cellDate),
+                child: Semantics(
+                  button: true,
+                  selected: isSelected,
+                  label: semanticsLabel,
+                  onTap: () => viewModel.selectCalendarDate(cellDate),
+                  excludeSemantics: true,
+                  child: InkWell(
+                    key: Key('calendar-day-$dayNumber'),
+                    onTap: () => viewModel.selectCalendarDate(cellDate),
+                    borderRadius: BorderRadius.circular(12),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 3.0,
+                          vertical: 2.0,
+                        ),
+                        child: AspectRatio(
+                          aspectRatio: 1,
+                          child: _buildDayCell(
+                            dayNumber: dayNumber,
+                            session: session,
+                            isToday: isToday,
+                            isSelected: isSelected,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -367,7 +454,6 @@ class CalendarView extends StatelessWidget {
     required PastSession? session,
     required bool isToday,
     required bool isSelected,
-    required VoidCallback onTap,
   }) {
     Color bgColor = AppColors.surface1;
     Color textColor = AppColors.textMuted;
@@ -386,48 +472,29 @@ class CalendarView extends StatelessWidget {
         bgColor = AppColors.primaryLime;
         textColor = AppColors.textDark;
       }
+    } else if (isSelected) {
+      // Rest-day selection needs an unmistakable, high-contrast state.
+      bgColor = AppColors.surface2;
+      textColor = AppColors.textPrimary;
+      border = Border.all(color: AppColors.textPrimary, width: 1.5);
     } else if (isToday) {
       bgColor = Colors.transparent;
       textColor = AppColors.textPrimary;
-      border = Border.all(color: AppColors.borderMedium, width: 1.5);
+      border = Border.all(color: AppColors.textMuted, width: 1.5);
     }
 
-    return InkWell(
-      key: Key('calendar-day-$dayNumber'),
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(12),
-          border: border,
-          boxShadow: shadows,
-        ),
-        child: session != null
-            ? Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    '$dayNumber',
-                    style: AppTypography.mono(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: textColor,
-                    ),
-                  ),
-                  Text(
-                    session.workoutKey,
-                    style: AppTypography.display(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      color: textColor,
-                      height: 1.0,
-                    ),
-                  ),
-                ],
-              )
-            : Center(
-                child: Text(
+    return Container(
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(12),
+        border: border,
+        boxShadow: shadows,
+      ),
+      child: session != null
+          ? Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
                   '$dayNumber',
                   style: AppTypography.mono(
                     fontSize: 12,
@@ -435,8 +502,27 @@ class CalendarView extends StatelessWidget {
                     color: textColor,
                   ),
                 ),
+                Text(
+                  session.workoutKey,
+                  style: AppTypography.display(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: textColor,
+                    height: 1.0,
+                  ),
+                ),
+              ],
+            )
+          : Center(
+              child: Text(
+                '$dayNumber',
+                style: AppTypography.mono(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: textColor,
+                ),
               ),
-      ),
+            ),
     );
   }
 }
