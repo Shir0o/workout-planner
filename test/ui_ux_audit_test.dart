@@ -157,6 +157,56 @@ void main() {
         await tester.tap(calendarTile);
         await tester.pumpAndSettle();
         expect(find.byType(CalendarView), findsOneWidget);
+
+        // CalendarView must clear the same tap-target and contrast bar as the
+        // rest of the app.
+        await expectLater(
+          tester,
+          meetsGuideline(androidTapTargetGuideline),
+          reason: 'CalendarView has tap targets below 48x48dp.',
+        );
+        await _expectTextContrast(tester, 'calendar');
+
+        // The rest-day summary card must span the full 7-column calendar grid
+        // instead of shrink-wrapping to its label.
+        final restDayCard = find.byKey(const Key('calendar-rest-day-card'));
+        expect(restDayCard, findsOneWidget);
+        final calendarGridRow = find
+            .ancestor(
+              of: find.byKey(const Key('calendar-day-1')),
+              matching: find.byType(Row),
+            )
+            .first;
+        expect(
+          tester.getSize(restDayCard).width,
+          closeTo(tester.getSize(calendarGridRow).width, 1.0),
+          reason:
+              'calendar-rest-day-card must align with the 7-column calendar '
+              'grid, not shrink-wrap.',
+        );
+
+        await _captureGolden(tester, 'goldens/app_step2_tab.png');
+
+        // Selecting another rest day updates the summary card and gives the
+        // cell a high-contrast selected border without overflowing.
+        final today = DateTime.now();
+        final restDay = _findAnotherRestDay(tester, today.day);
+        final restDayFinder = find.byKey(Key('calendar-day-$restDay'));
+        await tester.ensureVisible(restDayFinder);
+        await tester.pumpAndSettle();
+        await tester.tap(restDayFinder);
+        await tester.pumpAndSettle();
+        expect(restDayCard, findsOneWidget);
+        expect(find.text('Rest day'), findsOneWidget);
+        final selectedCell = tester.widget<Container>(
+          find.descendant(of: restDayFinder, matching: find.byType(Container)),
+        );
+        final selectedDecoration = selectedCell.decoration! as BoxDecoration;
+        expect(
+          (selectedDecoration.border! as Border).top.color,
+          AppColors.textPrimary,
+          reason: 'A selected rest day must show the high-contrast border.',
+        );
       } finally {
         restoreErrorHandler();
       }
@@ -168,8 +218,6 @@ void main() {
             'Interactive click-through has RenderFlex overflows:\n'
             '${overflows.map((e) => e.exceptionAsString()).join('\n')}',
       );
-
-      await _captureGolden(tester, 'goldens/app_step2_tab.png');
     } finally {
       semantics.dispose();
     }
@@ -462,6 +510,27 @@ bool _isKnownTextContrastFinding(String failure) {
   final ratio = double.parse(measurement.group(1)!);
   final fontSize = double.parse(measurement.group(2)!);
   return fontSize == 12.0 && ratio >= 3.0 && ratio < 4.5;
+}
+
+/// Finds a day in the visible month that is not [todayDay] and renders as an
+/// unselected rest day (surface1 tile). Keeps the interactive audit
+/// deterministic even when the seeded sessions shift by month.
+int _findAnotherRestDay(WidgetTester tester, int todayDay) {
+  for (var day = 1; day <= 28; day++) {
+    if (day == todayDay) continue;
+    final cell = find.byKey(Key('calendar-day-$day'));
+    if (cell.evaluate().isEmpty) continue;
+    final container = find.descendant(
+      of: cell,
+      matching: find.byType(Container),
+    );
+    if (container.evaluate().isEmpty) continue;
+    final decoration = tester.widget<Container>(container).decoration;
+    if (decoration is BoxDecoration && decoration.color == AppColors.surface1) {
+      return day;
+    }
+  }
+  fail('CalendarView did not expose another unselected rest day.');
 }
 
 Future<void> _loadAppFonts() async {
