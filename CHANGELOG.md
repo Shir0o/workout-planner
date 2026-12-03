@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.5](https://github.com/Shir0o/workout-planner/compare/v1.1.4...v1.1.5) (2026-12-03)
+
+
+### Bug Fixes
+
+* **ui:** polish CalendarView layout, tap targets and contrast ([#69](https://github.com/Shir0o/workout-planner/issues/69)) ([6ec4a71](https://github.com/Shir0o/workout-planner/commit/6ec4a7130e026d4a84c580ea909d9b3b5ced1108))
+
 ## [1.1.4](https://github.com/Shir0o/workout-planner/compare/v1.1.3...v1.1.4) (2026-11-27)
 
 
