@@ -270,9 +270,9 @@ class CalendarView extends StatelessWidget {
                                           .format(selectedSessions[i].date)
                                           .toUpperCase(),
                                       style: AppTypography.mono(
-                                        fontSize: 10.5,
+                                        fontSize: 12,
                                         letterSpacing: 0.6,
-                                        color: AppColors.textMuted,
+                                        color: const Color(0xFFC9CAC1),
                                       ),
                                     ),
                                     const SizedBox(height: 3),
@@ -329,9 +329,9 @@ class CalendarView extends StatelessWidget {
                           Text(
                             DateFormat('EEE d MMM').format(selectedDate),
                             style: AppTypography.mono(
-                              fontSize: 10.5,
+                              fontSize: 12,
                               letterSpacing: 0.6,
-                              color: AppColors.textMuted,
+                              color: const Color(0xFFC9CAC1),
                             ),
                           ),
                           const SizedBox(height: 3),
@@ -340,7 +340,7 @@ class CalendarView extends StatelessWidget {
                             style: AppTypography.body(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
-                              color: AppColors.textMuted,
+                              color: const Color(0xFFC9CAC1),
                             ),
                           ),
                         ],
