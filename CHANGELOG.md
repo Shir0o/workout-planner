@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.6](https://github.com/Shir0o/workout-planner/compare/v1.1.5...v1.1.6) (2026-12-09)
+
+
+### Bug Fixes
+
+* **ui:** raise CalendarView card date and rest-day contrast ([#71](https://github.com/Shir0o/workout-planner/issues/71)) ([df939af](https://github.com/Shir0o/workout-planner/commit/df939af882bd6716e64d72505d1f299456bfcbe0))
+
 ## [1.1.5](https://github.com/Shir0o/workout-planner/compare/v1.1.4...v1.1.5) (2026-12-03)
 
 
