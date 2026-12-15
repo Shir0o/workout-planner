@@ -56,14 +56,14 @@ class _ConnectAiViewState extends State<ConnectAiView> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (_) => const _ConnectAiSheet(),
+      builder: (_) => _ConnectAiSheet(canWriteAllowed: viewModel.canEditPlans),
     );
     if (choice == null || !mounted) return;
     setState(() => _busy = true);
     try {
       await viewModel.connectAi(
         clientName: choice.name,
-        canWrite: choice.canWrite,
+        canWrite: choice.canWrite && viewModel.canEditPlans,
       );
     } catch (e) {
       _snack("Couldn't connect: $e");
@@ -649,7 +649,9 @@ class _ConnectChoice {
 
 /// Picks the AI's display name and access level before creating a token.
 class _ConnectAiSheet extends StatefulWidget {
-  const _ConnectAiSheet();
+  final bool canWriteAllowed;
+
+  const _ConnectAiSheet({required this.canWriteAllowed});
 
   @override
   State<_ConnectAiSheet> createState() => _ConnectAiSheetState();
@@ -659,7 +661,7 @@ class _ConnectAiSheetState extends State<_ConnectAiSheet> {
   static const _names = ['Claude', 'ChatGPT', 'Gemini', 'Other'];
 
   String _name = 'Claude';
-  bool _canWrite = true;
+  bool _canWrite = false;
   final _otherController = TextEditingController();
 
   @override
@@ -775,12 +777,13 @@ class _ConnectAiSheetState extends State<_ConnectAiSheet> {
                 selected: !_canWrite,
                 onTap: () => setState(() => _canWrite = false),
               ),
-              _chip(
-                key: const Key('connect-ai-access-readwrite'),
-                label: 'Read & write',
-                selected: _canWrite,
-                onTap: () => setState(() => _canWrite = true),
-              ),
+              if (widget.canWriteAllowed)
+                _chip(
+                  key: const Key('connect-ai-access-readwrite'),
+                  label: 'Read & write',
+                  selected: _canWrite,
+                  onTap: () => setState(() => _canWrite = true),
+                ),
             ],
           ),
           const SizedBox(height: 6),
@@ -798,9 +801,12 @@ class _ConnectAiSheetState extends State<_ConnectAiSheet> {
           InkWell(
             key: const Key('connect-ai-create-btn'),
             onTap: canCreate
-                ? () =>
-                      Navigator.of(context)
-                          .pop(_ConnectChoice(_resolvedName, _canWrite))
+                ? () => Navigator.of(context).pop(
+                    _ConnectChoice(
+                      _resolvedName,
+                      widget.canWriteAllowed && _canWrite,
+                    ),
+                  )
                 : null,
             borderRadius: BorderRadius.circular(29),
             child: Container(

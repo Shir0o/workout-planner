@@ -561,4 +561,28 @@ Future<void> _loadAppFonts() async {
       ..addFont(Future.value(ByteData.view(bytes.buffer)));
     await loader.load();
   }
+
+  // AppTypography uses the bundled family names directly.
+  const bundledFamilies = <String, List<String>>{
+    'Archivo': [
+      'Archivo-Medium.ttf',
+      'Archivo-SemiBold.ttf',
+      'Archivo-Bold.ttf',
+      'Archivo-ExtraBold.ttf',
+    ],
+    'JetBrainsMono': [
+      'JetBrainsMono-Medium.ttf',
+      'JetBrainsMono-SemiBold.ttf',
+      'JetBrainsMono-Bold.ttf',
+    ],
+  };
+
+  for (final entry in bundledFamilies.entries) {
+    final loader = FontLoader(entry.key);
+    for (final name in entry.value) {
+      final bytes = await File('test/fonts/$name').readAsBytes();
+      loader.addFont(Future.value(ByteData.view(bytes.buffer)));
+    }
+    await loader.load();
+  }
 }

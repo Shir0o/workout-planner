@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
   AppColors._();
@@ -54,7 +53,10 @@ class AppColors {
 class AppTypography {
   AppTypography._();
 
-  /// Display font: Archivo
+  static const _displayFamily = 'Archivo';
+  static const _monoFamily = 'JetBrainsMono';
+
+  /// Display font: Archivo (bundled in assets/fonts; runtime fetch is off)
   static TextStyle display({
     double fontSize = 56,
     FontWeight fontWeight = FontWeight.w800,
@@ -62,7 +64,8 @@ class AppTypography {
     double? height,
     double? letterSpacing,
   }) {
-    return GoogleFonts.archivo(
+    return TextStyle(
+      fontFamily: _displayFamily,
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
@@ -71,14 +74,15 @@ class AppTypography {
     );
   }
 
-  /// Body / Section title font: Archivo
+  /// Body / Section title font: Archivo (bundled in assets/fonts)
   static TextStyle body({
     double fontSize = 16,
     FontWeight fontWeight = FontWeight.w600,
     Color color = AppColors.textPrimary,
     double? height,
   }) {
-    return GoogleFonts.archivo(
+    return TextStyle(
+      fontFamily: _displayFamily,
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
@@ -86,7 +90,7 @@ class AppTypography {
     );
   }
 
-  /// Mono font for numbers, metadata, labels, tags: JetBrains Mono
+  /// Mono font for numbers, metadata, labels, tags: JetBrains Mono (bundled)
   static TextStyle mono({
     double fontSize = 12,
     FontWeight fontWeight = FontWeight.w500,
@@ -94,7 +98,8 @@ class AppTypography {
     double? letterSpacing,
     double? height,
   }) {
-    return GoogleFonts.jetBrainsMono(
+    return TextStyle(
+      fontFamily: _monoFamily,
       fontSize: fontSize,
       fontWeight: fontWeight,
       color: color,
