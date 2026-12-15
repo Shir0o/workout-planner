@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import 'config/api_config.dart';
@@ -14,6 +15,7 @@ import 'ui/views/onboarding_view.dart';
 import 'ui/views/today_view.dart';
 
 void main() async {
+  GoogleFonts.config.allowRuntimeFetching = false;
   WidgetsFlutterBinding.ensureInitialized();
   final storageService = await LocalStorageService.init();
   final syncService = SyncService(

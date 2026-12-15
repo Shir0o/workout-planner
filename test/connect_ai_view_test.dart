@@ -112,6 +112,7 @@ void main() {
     await pumpView(tester);
     await tester.tap(find.byKey(const Key('connect-ai-connect-btn')));
     await tester.pumpAndSettle();
+    expect(find.byKey(const Key('connect-ai-access-readwrite')), findsNothing);
     await tester.tap(find.byKey(const Key('connect-ai-name-other')));
     await tester.pump();
     await tester.enterText(
@@ -123,6 +124,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(worker.tokens.single['clientName'], 'Le Chat');
+    expect(worker.tokens.single['scopes'], ['read']);
+  });
+
+  testWidgets('Pro can create a read & write token', (tester) async {
+    vm.activateProSubscription();
+    await pumpView(tester);
+    await tester.tap(find.byKey(const Key('connect-ai-connect-btn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('connect-ai-access-readwrite')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('connect-ai-create-btn')));
+    await tester.pumpAndSettle();
+
+    expect(worker.tokens.single['clientName'], 'Claude');
     expect(worker.tokens.single['scopes'], ['read', 'write']);
   });
 
