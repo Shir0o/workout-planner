@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.7](https://github.com/Shir0o/workout-planner/compare/v1.1.6...v1.1.7) (2026-12-15)
+
+
+### Bug Fixes
+
+* **privacy:** bundle fonts, default free AI tokens read-only, disable backup ([#74](https://github.com/Shir0o/workout-planner/issues/74)) ([d7fb6f7](https://github.com/Shir0o/workout-planner/commit/d7fb6f7c6677721d2e5a52a9639552d5e4c196a1))
+* **ui:** keep workout switcher pills grouped on narrow screens ([#75](https://github.com/Shir0o/workout-planner/issues/75)) ([5b655a8](https://github.com/Shir0o/workout-planner/commit/5b655a8b54258446518dd628c8ea191ea88a59d6))
+
 ## [1.1.6](https://github.com/Shir0o/workout-planner/compare/v1.1.5...v1.1.6) (2026-12-09)
 
 
