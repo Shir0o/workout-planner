@@ -99,6 +99,59 @@ void main() {
     });
   }
 
+  group('workout switcher layout', () {
+    testWidgets(
+      'small phone with 1.6x text keeps pills grouped above SHORT ON TIME',
+      (tester) async {
+        _configureTestView(tester, _smallLargeFont);
+        await tester.pumpWidget(_appFor(_smallLargeFont.theme));
+        await tester.pumpAndSettle();
+
+        final selectedPill = tester.getRect(find.text('A · next'));
+        final pillB = tester.getRect(find.text('B'));
+        final pillC = tester.getRect(find.text('C'));
+        final shortOnTime = tester.getRect(find.text('SHORT ON TIME'));
+
+        // A · next, B, C stay on one row (same vertical center).
+        expect(pillB.center.dy, closeTo(selectedPill.center.dy, 1.0));
+        expect(pillC.center.dy, closeTo(selectedPill.center.dy, 1.0));
+
+        // SHORT ON TIME wraps cleanly onto its own row below the pills instead
+        // of splitting B and C underneath A · next.
+        expect(
+          shortOnTime.top,
+          greaterThan(pillB.bottom),
+          reason:
+              'SHORT ON TIME must wrap below the grouped workout pills at '
+              '320px with 1.6x text.',
+        );
+        expect(shortOnTime.top, greaterThan(pillC.bottom));
+      },
+    );
+
+    testWidgets('phone dark keeps SHORT ON TIME on the pill row', (
+      tester,
+    ) async {
+      _configureTestView(tester, _phoneDark);
+      await tester.pumpWidget(_appFor(_phoneDark.theme));
+      await tester.pumpAndSettle();
+
+      final selectedPill = tester.getRect(find.text('A · next'));
+      final pillB = tester.getRect(find.text('B'));
+      final pillC = tester.getRect(find.text('C'));
+      final shortOnTime = tester.getRect(find.text('SHORT ON TIME'));
+
+      expect(shortOnTime.center.dy, closeTo(pillB.center.dy, 1.0));
+      expect(shortOnTime.center.dy, closeTo(selectedPill.center.dy, 1.0));
+      expect(shortOnTime.center.dy, closeTo(pillC.center.dy, 1.0));
+      expect(
+        shortOnTime.left,
+        greaterThan(pillC.right),
+        reason: 'SHORT ON TIME stays on the right of the pills at 390px.',
+      );
+    });
+  });
+
   testWidgets('interactive: exercise sheet + workout switcher + settings', (
     tester,
   ) async {
@@ -319,6 +372,16 @@ final _AuditConfiguration _phoneDark = _AuditConfiguration(
   golden: 'goldens/app_phone_dark.png',
 );
 
+/// Small phone with 1.6x accessibility text.
+final _AuditConfiguration _smallLargeFont = _AuditConfiguration(
+  name: 'small phone with 1.6x text',
+  size: const Size(320, 568),
+  textScale: 1.6,
+  brightness: Brightness.light,
+  theme: _lightTheme,
+  golden: 'goldens/app_small_large_font.png',
+);
+
 /// The three required audit sizes.
 final List<_AuditConfiguration> _configurations = [
   _phoneDark,
@@ -330,14 +393,7 @@ final List<_AuditConfiguration> _configurations = [
     theme: _lightTheme,
     golden: 'goldens/app_phone_light.png',
   ),
-  _AuditConfiguration(
-    name: 'small phone with 1.6x text',
-    size: const Size(320, 568),
-    textScale: 1.6,
-    brightness: Brightness.light,
-    theme: _lightTheme,
-    golden: 'goldens/app_small_large_font.png',
-  ),
+  _smallLargeFont,
 ];
 
 /// The app ships dark-only. A light theme is supplied so the audit still
