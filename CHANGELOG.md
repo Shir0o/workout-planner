@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/Shir0o/workout-planner/compare/v1.1.7...v1.2.0) (2026-12-16)
+
+
+### Features
+
+* **privacy:** add Notice at Collection and policy links in onboarding and Connect AI (closes [#84](https://github.com/Shir0o/workout-planner/issues/84)) ([#85](https://github.com/Shir0o/workout-planner/issues/85)) ([4191602](https://github.com/Shir0o/workout-planner/commit/4191602a4b8940138b176021d41c7c456da08e09))
+
+
+### Bug Fixes
+
+* **android:** bump Android Gradle Plugin to 9.1.1 ([#78](https://github.com/Shir0o/workout-planner/issues/78)) ([f544ff9](https://github.com/Shir0o/workout-planner/commit/f544ff9b2221066c148a65c7aa00310d26ef3e31))
+
 ## [1.1.7](https://github.com/Shir0o/workout-planner/compare/v1.1.6...v1.1.7) (2026-12-15)
 
 
