@@ -60,7 +60,7 @@ class RecordingSync implements SyncDelegate {
   @override
   Future<bool> recoverAccount(String code) async => false;
   @override
-  Future<void> deleteAccount() async {}
+  Future<bool> deleteAccount() async => true;
 }
 
 WorkoutSessionLog logAt(
