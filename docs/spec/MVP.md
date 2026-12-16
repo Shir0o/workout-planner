@@ -79,6 +79,8 @@ Every caller resolves to one AI connection (an `api_tokens` row), whose name and
 - **`Authorization: Bearer wp_…`** on `/mcp`. Unknown token → 401, revoked → 403.
 - **Deprecated `/mcp/wp_…`** (secret in the path, so in request logs and history). Works while `MCP_LEGACY_TOKEN_URLS` is on (default; `false`/`0`/`off` turns it off). Each use logs a deprecation notice naming the connection id, never the token. Off → 410 with the connector URL, without reading the token.
 
+All three go through the same MCP rate limits (#41, `src/ratelimit.ts`): per IP before the connection is looked up, then per connection id. An invalid OAuth token is refused by the OAuth library from KV before that.
+
 #### 4.4.1 OAuth 2.1 (`@cloudflare/workers-oauth-provider`, KV binding `OAUTH_KV`)
 
 | Path | Purpose |
