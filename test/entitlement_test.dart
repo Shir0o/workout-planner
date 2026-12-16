@@ -77,7 +77,7 @@ class FakeSyncDelegate implements SyncDelegate {
   @override
   Future<void> revokeAllAis() async {}
   @override
-  Future<void> deleteAccount() async {}
+  Future<bool> deleteAccount() async => true;
 }
 
 void main() {

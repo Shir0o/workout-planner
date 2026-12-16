@@ -17,6 +17,7 @@ class HoldToConfirmDeleteView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasAccount = viewModel.hasAccount;
     final email = viewModel.userEmail.isNotEmpty
         ? viewModel.userEmail
         : 'anonymous device account';
@@ -65,32 +66,47 @@ class HoldToConfirmDeleteView extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    _buildRow(
-                      label: 'Sign-in $email',
-                      status: 'erased',
-                      statusColor: AppColors.dangerRed,
-                      isLast: false,
-                    ),
-                    _buildRow(
-                      label: 'Server copy',
-                      status: 'erased',
-                      statusColor: AppColors.dangerRed,
-                      isLast: false,
-                    ),
-                    _buildRow(
-                      label: connectedAisList,
-                      status: 'disconnected',
-                      statusColor: AppColors.dangerRed,
-                      isLast: false,
-                    ),
-                    _buildRow(
-                      label: 'Plans + logs on this phone',
-                      status: eraseEverything ? 'erased' : 'kept',
-                      statusColor: eraseEverything
-                          ? AppColors.dangerRed
-                          : AppColors.primaryLime,
-                      isLast: true,
-                    ),
+                    if (hasAccount) ...[
+                      _buildRow(
+                        label: 'Sign-in $email',
+                        status: 'erased',
+                        statusColor: AppColors.dangerRed,
+                        isLast: false,
+                      ),
+                      _buildRow(
+                        label: 'Server copy',
+                        status: 'erased',
+                        statusColor: AppColors.dangerRed,
+                        isLast: false,
+                      ),
+                      _buildRow(
+                        label: connectedAisList,
+                        status: 'disconnected',
+                        statusColor: AppColors.dangerRed,
+                        isLast: false,
+                      ),
+                      _buildRow(
+                        label: 'Plans + logs on this phone',
+                        status: eraseEverything ? 'erased' : 'kept',
+                        statusColor: eraseEverything
+                            ? AppColors.dangerRed
+                            : AppColors.primaryLime,
+                        isLast: true,
+                      ),
+                    ] else ...[
+                      _buildRow(
+                        label: 'Plans + logs on this phone',
+                        status: 'erased',
+                        statusColor: AppColors.dangerRed,
+                        isLast: false,
+                      ),
+                      _buildRow(
+                        label: 'Settings + preferences',
+                        status: 'erased',
+                        statusColor: AppColors.dangerRed,
+                        isLast: true,
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -98,7 +114,9 @@ class HoldToConfirmDeleteView extends StatelessWidget {
 
               // Informational footnote
               Text(
-                'Erased from our server right away. Backups clear within 30 days.',
+                hasAccount
+                    ? 'Erased from our server right away when online. If you\'re offline, the delete is queued and sent the next time you connect. Backups clear within 30 days.'
+                    : 'Erased from this phone right away.',
                 style: AppTypography.mono(
                   fontSize: 12,
                   color: AppColors.textMuted,

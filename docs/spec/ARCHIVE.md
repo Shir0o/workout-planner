@@ -62,7 +62,7 @@ Guiding principles
 
 **Settings contains:** Connect AI (MCP) · Progress (weekly sets per muscle, upper/lower balance, deload countdown, e1RM list) · Calendar (tap a past day → that day's log) · Units · Privacy
 
-**Privacy:** revoke AI access anytime · per-AI read/write scopes · full data export · delete account + data. Turn 12 decisions: export built on-device (works offline, no account needed), JSON default; delete = choose keep data on phone (default) or erase everything; hold 3 s to confirm; server erased now, backups within 30 days; offline delete is queued; no account → only Export shows.
+**Privacy:** revoke AI access anytime · per-AI read/write scopes · full data export · delete account + data. Turn 12 decisions: export built on-device (works offline, no account needed), JSON default; delete = choose keep data on phone (default) or erase everything; hold 3 s to confirm; server erased when online, backups within 30 days; offline delete is queued and the confirmation/success copy says so; no account → Export and Erase local data show (local erase added for privacy compliance #89).
 
 **MCP tools exposed:** read plan & history (incl. logged sets, so the AI can adjust future plans) · create/edit workouts · swap exercises · adjust load/progression · read recovery · export. Supported clients: Claude, Gemini, ChatGPT, any MCP client. Sources reach the AI by pasting a link in chat, plus an in-app Share-to-AI button. New or changed plans just appear in the app + push notification.
 
