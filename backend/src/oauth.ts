@@ -23,6 +23,7 @@ import { findAiTokenById } from './db.js';
 import { HttpError, errorResponse } from './http.js';
 import { handleMcp } from './mcp.js';
 import type { AiTokenContext, Env } from './models.js';
+import { limitConsentPost, limitOAuthIp, limitOAuthRegister } from './ratelimit.js';
 
 export const AUTHORIZE_PATH = '/oauth/authorize';
 export const TOKEN_PATH = '/oauth/token';
@@ -30,8 +31,19 @@ export const REGISTER_PATH = '/oauth/register';
 export const MCP_PATH = '/mcp';
 
 const ACCESS_TOKEN_TTL = 60 * 60; // 1 hour
-const REFRESH_TOKEN_TTL = 30 * 24 * 60 * 60; // a new grant lives 30 days…
-const REFRESH_TOKEN_IDLE_TTL = 30 * 24 * 60 * 60; // …and each refresh extends it, so only idle grants expire.
+// A grant (its refresh token) expires after 14 days without a refresh: a new grant
+// gets 14 days, and each refresh moves the expiry to 14 days after it.
+//
+// Why 14 and not 30: refresh tokens rotate, but the library (1.4.x) keeps accepting
+// the previous refresh token until the new one is used and does not treat reuse as
+// replay (it neither refuses it nor revokes the grant). So a copied refresh token
+// stays usable for as long as the grant is alive. The idle limit bounds that for a
+// token copied from a client that is no longer in use; someone who talks to their AI
+// about training every week or two stays signed in. The real kill switch is Revoke in
+// Settings → Connect AI: every MCP request and every refresh re-checks the connection
+// in D1, so access ends on the next request.
+const REFRESH_TOKEN_TTL = 14 * 24 * 60 * 60;
+const REFRESH_TOKEN_IDLE_TTL = REFRESH_TOKEN_TTL;
 
 /** Paths served by the OAuth provider (the legacy MCP routes are matched before these). */
 export function isOAuthPath(path: string): boolean {
@@ -136,6 +148,18 @@ function providerFor(origin: string): OAuthProvider<Env> {
 
 function requireKv(env: Env): asserts env is Env & { OAUTH_KV: KVNamespace } {
   if (!env.OAUTH_KV) throw new HttpError(500, 'Server misconfigured: OAuth storage binding missing');
+}
+
+/**
+ * Per-IP limits for the OAuth endpoints, applied before the library (KV) or the
+ * consent page (D1) does any work. `/mcp` has its own (limitMcpIp, in index.ts);
+ * discovery documents are static and not limited.
+ */
+export function limitOAuthRequest(request: Request, env: Env, path: string): Promise<void> {
+  if (path === REGISTER_PATH) return limitOAuthRegister(request, env);
+  if (path === AUTHORIZE_PATH && request.method === 'POST') return limitConsentPost(request, env);
+  if (path === AUTHORIZE_PATH || path === TOKEN_PATH) return limitOAuthIp(request, env);
+  return Promise.resolve();
 }
 
 /** Serves discovery, registration, token, authorize and OAuth-protected `/mcp`. */

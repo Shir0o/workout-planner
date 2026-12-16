@@ -54,14 +54,13 @@ export async function handleAuthorize(request: Request, env: Env, oauth: OAuthHe
 }
 
 async function authorize(request: Request, env: Env, oauth: OAuthHelpers): Promise<Response> {
-  const authRequest = await oauth.parseAuthRequest(request);
-  // MCP requires PKCE; the library insists only for public clients, we insist for all.
-  if (!hasPkce(authRequest)) {
-    return redirect(authorizationErrorRedirect(authRequest, 'invalid_request', 'PKCE with S256 is required'));
-  }
-  const details = await oauth.describeConsent(authRequest);
-
   if (request.method === 'GET') {
+    const authRequest = await oauth.parseAuthRequest(request);
+    // MCP requires PKCE; the library insists only for public clients, we insist for all.
+    if (!hasPkce(authRequest)) {
+      return redirect(authorizationErrorRedirect(authRequest, 'invalid_request', 'PKCE with S256 is required'));
+    }
+    const details = await oauth.describeConsent(authRequest);
     const consent = await oauth.beginConsent(authRequest);
     return htmlPage(200, consentPage(details, consent.handle), consent.headers);
   }
@@ -77,14 +76,22 @@ async function authorize(request: Request, env: Env, oauth: OAuthHelpers): Promi
     return new Response(null, { status: 302, headers: denied.headers });
   }
 
-  const connection = await findConnection(form.get('connection') ?? '', env.DB);
-  if ('error' in connection) {
-    // Not consumed yet (only approve/deny do that), so the same handle can retry.
-    return htmlPage(400, consentPage(details, handle, connection.error));
-  }
-
+  // Check the handle and its cookie (and use them up) before the pasted secret is
+  // looked up in D1, so only a browser that opened this page can try a connection.
+  // The stored request is the one parseAuthRequest() validated on GET.
   const approved = await oauth.approveConsent(request, handle);
   if (!hasPkce(approved.request)) throw new HttpError(400, 'PKCE with S256 is required');
+
+  const connection = await findConnection(form.get('connection') ?? '', env.DB);
+  if ('error' in connection) {
+    // Let the user correct it: a new single-use handle for the same request. The
+    // headers clear the used cookie and set the new one.
+    const retry = await oauth.beginConsent(approved.request);
+    for (const cookie of approved.headers.getSetCookie()) retry.headers.append('Set-Cookie', cookie);
+    const details = await oauth.describeConsent(approved.request);
+    return htmlPage(400, consentPage(details, retry.handle, connection.error), retry.headers);
+  }
+
   const props: OAuthGrantProps = { userId: connection.userId, tokenId: connection.id };
   const { redirectTo } = await oauth.completeAuthorization({
     request: approved.request,
@@ -142,8 +149,10 @@ async function findConnection(pasted: string, db: D1Database): Promise<AiTokenRe
     return { error: 'Paste the connection URL from Forma (Settings → Connect AI). It starts with https:// and ends in /mcp/wp_…' };
   }
   const row = await findAiToken(db, await sha256Hex(token));
-  if (!row) return { error: 'That connection was not found. Check you copied the whole URL, or create a new connection in the app.' };
-  if (row.revokedAt) return { error: 'That connection was revoked in the app. Create a new one and paste its URL here.' };
+  // One message for unknown and revoked, so the page does not reveal which it was.
+  if (!row || row.revokedAt) {
+    return { error: 'That connection is not active. Check you copied the whole URL, or create a new connection in the app and paste its URL here.' };
+  }
   return row;
 }
 
@@ -160,8 +169,29 @@ function htmlPage(status: number, body: string, extra?: Headers): Response {
   return new Response(body, { status, headers: pageHeaders(extra) });
 }
 
-function messagePage(status: number, title: string, message: string): Response {
-  return htmlPage(status, layout(title, `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>`));
+function messagePage(status: number, title: string, message: string, extra?: Headers): Response {
+  return htmlPage(status, layout(title, `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(message)}</p>`), extra);
+}
+
+/** Errors raised before the consent page runs (rate limit, missing KV), shown as a page. */
+export function authorizeErrorPage(err: HttpError): Response {
+  const title = err.status === 429 ? 'Too many attempts' : 'Something went wrong';
+  return messagePage(err.status, title, err.message, new Headers(err.headers));
+}
+
+const MAX_CLIENT_NAME = 60;
+
+/**
+ * A client-chosen name, made safe to show as plain text: no control or format
+ * characters (which include the bidi overrides and isolates that can make text
+ * read backwards, and zero-width characters), whitespace collapsed, and at most
+ * MAX_CLIENT_NAME characters so it cannot push the rest of the page out of view.
+ */
+export function displayClientName(name: string): string {
+  const cleaned = name.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/gu, ' ').trim();
+  const chars = Array.from(cleaned);
+  if (chars.length === 0) return 'An unnamed app';
+  return chars.length > MAX_CLIENT_NAME ? `${chars.slice(0, MAX_CLIENT_NAME - 1).join('').trimEnd()}…` : cleaned;
 }
 
 const STYLE = `
@@ -173,6 +203,9 @@ h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 1rem; }
 .card { background: #151816; border: 1px solid #2a2f2b; border-radius: 14px; padding: 1rem 1.1rem; margin: 1rem 0; }
 .warn { border-color: #f2b84b; color: #f2d9a4; }
 .error { border-color: #f26b5b; color: #ffc9c2; }
+.dest { border-color: #c8f25a; }
+.dest .label { color: #9ba39c; font-size: .875rem; }
+.dest .host { color: #fff; font: 700 1.25rem/1.3 ui-monospace, monospace; overflow-wrap: anywhere; margin-top: .25rem; }
 ul { margin: .5rem 0 0; padding-left: 1.2rem; }
 label { display: block; font-weight: 600; margin: 1.25rem 0 .4rem; }
 input[type=password] { box-sizing: border-box; width: 100%; padding: .8rem; border-radius: 10px; border: 1px solid #3a403b; background: #0b0d0c; color: inherit; font: 14px ui-monospace, monospace; }
@@ -198,7 +231,8 @@ function layout(title: string, content: string): string {
 }
 
 export function consentPage(details: ConsentDescription, handle: string, error?: string): string {
-  const name = escapeHtml(details.clientName);
+  const shownName = displayClientName(details.clientName);
+  const name = escapeHtml(shownName);
   const origin = details.clientDomain
     ? `Published by <strong>${escapeHtml(details.clientDomain)}</strong>.`
     : 'This app registered itself, so its name is not verified.';
@@ -207,9 +241,10 @@ export function consentPage(details: ConsentDescription, handle: string, error?:
     : '';
   const canEdit = grantedScopes(details.scope).includes('write');
   return layout(
-    `Allow ${details.clientName}`,
+    `Allow ${shownName}`,
     `<h1>Allow ${name} to use your Forma plan?</h1>
-<p>${origin} Access will be sent to <strong>${escapeHtml(details.redirectHost)}</strong>.</p>
+<p>${origin}</p>
+<div class="card dest"><div class="label">If you allow, access is sent to</div><div class="host">${escapeHtml(details.redirectHost)}</div></div>
 ${loopback}
 <div class="card">It will be able to:<ul>
 <li>Read your training plan and logged workouts</li>

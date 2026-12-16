@@ -677,6 +677,7 @@
         <h2 id="retention-title"><span class="num">07</span>How long we keep it</h2>
         <p>Local data stays on your device until you erase it in the app or uninstall the app. Uninstalling removes the app's local storage, but it does not delete the server copy if you have connected an AI.</p>
         <p>Server data stays until you delete your account. A revoked AI token stops working immediately, but its token record may remain so the app can show that it was revoked. Plan change history is kept so Undo can work, and older entries may be pruned as new changes are added.</p>
+        <p>AI sign-in records (OAuth) expire on their own: a sign-in code after 10 minutes if it is not used, an access token after 1 hour, a sign-in and its refresh token after 14 days without use, and an AI app's registration after 90 days without use. Revoking the AI connection or deleting your account removes its sign-ins and tokens sooner. An AI app's registration holds only the name and callback address the app gave, not your account.</p>
         <p>Forma does not keep a separate archive of deleted accounts. Cloudflare, as the hosting provider, may maintain short-lived platform backups under its own terms. Those backups are not used by Forma to restore a deleted account.</p>
       </section>
 
@@ -688,8 +689,9 @@
           <li><strong>Erase everything.</strong> The server account and rows are deleted, and all local app data is wiped. The app returns to a fresh state.</li>
         </ul>
         <p>Server deletion removes the user row and every row that references it, including plans, sessions, plan changes, tokens, entitlements, held edits, and recovery codes, and it removes the AI sign-in records linked to the account. The device secret stops working.</p>
+        <p>Removing AI sign-in records is best effort. If it fails, a leftover record cannot be used, because every AI request and every sign-in refresh is checked against the connection, which is already revoked or deleted. Leftover records are removed when they expire, on the schedule in How long we keep it.</p>
         <p>If you delete the account while offline, the app queues the request and sends it the next time it can reach the Worker. Until that request succeeds, the server copy remains. The app keeps only the secret needed to finish the queued delete.</p>
-        <p>To remove an AI's access without deleting your account, revoke that AI in Settings. To remove the local copy without touching the server, use the erase option only after you have decided you no longer need the account.</p>
+        <p>To remove an AI's access without deleting your account, revoke that AI in Settings. Revoking also removes that AI's sign-in records, on the same best-effort basis. To remove the local copy without touching the server, use the erase option only after you have decided you no longer need the account.</p>
       </section>
 
       <section id="security" aria-labelledby="security-title">

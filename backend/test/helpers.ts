@@ -1,6 +1,7 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { env } from 'cloudflare:workers';
 import worker from '../src/index';
+import type { Limiter } from '../src/ratelimit';
 import type { Plan, WorkoutSessionLog } from '../src/schemas';
 
 export const BASE = 'https://api.test';
@@ -8,6 +9,21 @@ export const BASE = 'https://api.test';
 /** Storage bindings only: rate limiters are left out unless a test passes fakes. */
 export function testBindings(): Pick<typeof env, 'DB' | 'OAUTH_KV'> {
   return { DB: env.DB, OAUTH_KV: env.OAUTH_KV };
+}
+
+/** Fake rate-limit binding: allows `allowed` calls per key, then denies. Records keys seen. */
+export function fakeLimiter(allowed: number): Limiter & { keys: string[] } {
+  const counts = new Map<string, number>();
+  const keys: string[] = [];
+  return {
+    keys,
+    async limit({ key }) {
+      keys.push(key);
+      const n = (counts.get(key) ?? 0) + 1;
+      counts.set(key, n);
+      return { success: n <= allowed };
+    },
+  };
 }
 
 export function call(path: string, init: RequestInit = {}, envOverride: Record<string, unknown> = {}): Promise<Response> {

@@ -36,7 +36,15 @@
     { "name": "MCP_IP_LIMITER", "namespace_id": "41002", "simple": { "limit": 300, "period": 60 } },
     { "name": "MCP_TOKEN_LIMITER", "namespace_id": "41003", "simple": { "limit": 120, "period": 60 } }
   ],
+  // Workers Logs keeps console output and errors. Invocation logs are off: each one
+  // records the request method and full URL, which for the deprecated /mcp/<token>
+  // URLs would store the connection secret (issue #33). The Worker's own log lines
+  // name connections by id, never by token. Live tails (`wrangler tail`, the
+  // dashboard's Live view) still show URLs while someone watches; they are not kept.
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "logs": {
+      "invocation_logs": false
+    }
   }
 }

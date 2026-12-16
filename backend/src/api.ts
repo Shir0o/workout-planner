@@ -16,7 +16,6 @@ import * as db from './db.js';
 import { resolveEntitlement, trialAvailable, trialEndsAt } from './entitlements.js';
 import { HttpError, decodePathSegment, json, noContent, readJson } from './http.js';
 import type { Env } from './models.js';
-import { legacyTokenUrlsEnabled } from './legacy.js';
 import { MCP_PATH, revokeOAuthGrants } from './oauth.js';
 import { toTemplate } from './plan.js';
 import {
@@ -209,11 +208,12 @@ async function createToken(request: Request, env: Env, userId: string): Promise<
   const id = crypto.randomUUID();
   const token = generateSecret(AI_TOKEN_PREFIX);
   await db.insertToken(env.DB, { id, tokenHash: await sha256Hex(token), userId, clientName, scopes });
-  // connectorUrl carries no secret: AI apps add it and sign in with OAuth, pasting
-  // mcpUrl (or token) on the consent page. mcpUrl keeps the deprecated token-in-URL
-  // form only while those URLs still work (MCP_LEGACY_TOKEN_URLS).
+  // connectorUrl carries no secret: AI apps add it and sign in with OAuth. mcpUrl is
+  // the connection URL the user pastes on that sign-in page, so it always carries the
+  // token. MCP_LEGACY_TOKEN_URLS only decides whether /mcp/<token> is also accepted as
+  // an MCP endpoint, never what is handed out here.
   const connectorUrl = `${new URL(request.url).origin}${MCP_PATH}`;
-  const mcpUrl = legacyTokenUrlsEnabled(env) ? `${connectorUrl}/${token}` : connectorUrl;
+  const mcpUrl = `${connectorUrl}/${token}`;
   return json({ id, token, mcpUrl, connectorUrl }, 201);
 }
 

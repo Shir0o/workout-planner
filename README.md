@@ -56,9 +56,11 @@ variable. Set `PRIVACY_POLICY_URL` the same way once the policy is published. On
 ### Connect an AI app
 Connect AI creates a connection (name plus read or read/write) and shows its connection URL once, `<API_BASE_URL>/mcp/wp_…`. Treat that URL as a password.
 
-- **AI apps with OAuth sign-in (recommended):** MCP clients that support the MCP authorization spec with dynamic client registration, such as Claude custom connectors and Claude Code. Add the connector URL **without** the token, `<API_BASE_URL>/mcp` (e.g. `claude mcp add --transport http workout-planner http://localhost:8787/mcp`). The app opens the Forma sign-in page; paste the connection URL there and choose Allow. The secret goes only to the Worker, never into the AI app or a URL. Revoking the connection in Connect AI ends the sign-in, and its Write toggle applies at once.
+- **AI apps with OAuth sign-in (recommended):** MCP clients that support the MCP authorization spec with dynamic client registration, such as Claude custom connectors and Claude Code. Add the connector URL **without** the token, `<API_BASE_URL>/mcp` (e.g. `claude mcp add --transport http workout-planner http://localhost:8787/mcp`). The app opens the Forma sign-in page; paste the connection URL there and choose Allow. The secret goes only to the Worker, never into the AI app or a URL. The sign-in lasts while the AI app uses it at least once every 14 days.
 - **Header token:** clients that only take a static header can send `Authorization: Bearer wp_…` to `<API_BASE_URL>/mcp`.
-- **Token URL (deprecated):** pasting the full `/mcp/wp_…` URL into the AI app still works while the Worker's `MCP_LEGACY_TOKEN_URLS` var is `true` (the default), but the secret then ends up in request logs and history. It will be turned off; reconnect with OAuth.
+- **Token URL (deprecated):** pasting the full `/mcp/wp_…` URL into the AI app still works while the Worker's `MCP_LEGACY_TOKEN_URLS` var is `true` (the default), but the secret then sits in the AI app's settings and history, and in any log that records request URLs (the Worker's invocation logs are off for this reason). It will be turned off; reconnect with OAuth. Turning it off does not change the connection URL Connect AI shows: that is still what you paste on the sign-in page.
+
+**Revoke in Connect AI is the kill switch.** It ends that AI's access at the next request, whichever way it connected: OAuth access and refresh tokens, header tokens and token URLs. Its Write toggle applies at once too.
 
 OAuth needs `https`, or `http://localhost` for local development; remote AI apps need a public URL (`npx wrangler dev --remote` or a tunnel). Locally, `wrangler dev` simulates the `OAUTH_KV` namespace. Details: `docs/spec/MVP.md` D1 and §4.4.
 

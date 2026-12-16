@@ -12,7 +12,7 @@ import * as db from './db.js';
 import { resolveEntitlement, type Entitlement } from './entitlements.js';
 import { GalpinGuardrails } from './guardrails.js';
 import { HttpError } from './http.js';
-import { limitMcpIp, limitMcpToken } from './ratelimit.js';
+import { limitMcpToken } from './ratelimit.js';
 import type { AiTokenContext, Env } from './models.js';
 import {
   AddExerciseInput,
@@ -53,8 +53,11 @@ const fail = (message: string): CallToolResult => ({ isError: true, content: [{ 
 /** Resolves the caller to an AI connection, or throws an HttpError (401/403). */
 export type McpAuthenticator = (db: D1Database) => Promise<AiTokenContext>;
 
+/**
+ * The per-IP MCP limit (`limitMcpIp`) runs in index.ts for every `/mcp` request,
+ * before any token is looked up; this adds the per-connection limit.
+ */
 export async function handleMcp(request: Request, env: Env, authenticate: McpAuthenticator): Promise<Response> {
-  await limitMcpIp(request, env);
   const auth = await authenticate(env.DB);
   await limitMcpToken(auth.tokenId, env);
   if (request.method !== 'POST') {
