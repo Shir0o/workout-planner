@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/Shir0o/workout-planner/compare/v1.3.0...v1.3.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **deps:** patch backend advisories via npm audit fix ([#81](https://github.com/Shir0o/workout-planner/issues/81)) ([9eada28](https://github.com/Shir0o/workout-planner/commit/9eada2821e8c4e31f6bce44e27953c6d471d9487))
+
 ## [1.3.0](https://github.com/Shir0o/workout-planner/compare/v1.2.0...v1.3.0) (2026-12-16)
 
 
