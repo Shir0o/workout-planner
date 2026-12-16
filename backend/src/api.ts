@@ -1,5 +1,6 @@
 // App API (docs/spec/MVP.md §4.3), authenticated by a device secret.
 
+import { limitRegister } from './ratelimit.js';
 import { applyToolEdit, isToolName } from './apply.js';
 import type { ToolName } from './apply.js';
 import {
@@ -32,6 +33,7 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
 
   if (path === '/v1/register') {
     if (method !== 'POST') throw methodNotAllowed('POST');
+    await limitRegister(request, env);
     return register(env);
   }
 
