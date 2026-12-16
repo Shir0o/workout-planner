@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/Shir0o/workout-planner/compare/v1.2.0...v1.3.0) (2026-12-16)
+
+
+### Features
+
+* **backend:** rate-limit registration and MCP ([#82](https://github.com/Shir0o/workout-planner/issues/82)) ([63e2b23](https://github.com/Shir0o/workout-planner/commit/63e2b237858cbc7a0c9ad4dbacbadd98a805d596)), closes [#41](https://github.com/Shir0o/workout-planner/issues/41)
+
 ## [1.2.0](https://github.com/Shir0o/workout-planner/compare/v1.1.7...v1.2.0) (2026-12-16)
 
 
