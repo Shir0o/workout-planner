@@ -521,9 +521,17 @@ void main() {
 
         // Read is always on; only write toggles
         final claude = viewModel.connectedAis.first;
+        await tester.ensureVisible(
+          find.byKey(const Key('ai-claude-read-toggle')),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('ai-claude-read-toggle')));
         await tester.pump();
         expect(viewModel.connectedAis.first.canRead, isTrue);
+        await tester.ensureVisible(
+          find.byKey(const Key('ai-claude-write-toggle')),
+        );
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('ai-claude-write-toggle')));
         await tester.pump();
         expect(viewModel.connectedAis.first.canWrite, !claude.canWrite);

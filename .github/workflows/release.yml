@@ -125,9 +125,13 @@ jobs:
           if [ -n "${API_BASE_URL:-}" ]; then
             extra_args+=(--dart-define="API_BASE_URL=$API_BASE_URL")
           fi
+          if [ -n "${PRIVACY_POLICY_URL:-}" ]; then
+            extra_args+=(--dart-define="PRIVACY_POLICY_URL=$PRIVACY_POLICY_URL")
+          fi
           flutter build appbundle --release --no-tree-shake-icons --build-number="${{ steps.vc.outputs.code }}" "${extra_args[@]}"
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL }}
+          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
 
       - name: Build signed release APK
         run: |
@@ -135,9 +139,13 @@ jobs:
           if [ -n "${API_BASE_URL:-}" ]; then
             extra_args+=(--dart-define="API_BASE_URL=$API_BASE_URL")
           fi
+          if [ -n "${PRIVACY_POLICY_URL:-}" ]; then
+            extra_args+=(--dart-define="PRIVACY_POLICY_URL=$PRIVACY_POLICY_URL")
+          fi
           flutter build apk --release --no-tree-shake-icons --build-number="${{ steps.vc.outputs.code }}" "${extra_args[@]}"
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL }}
+          PRIVACY_POLICY_URL: ${{ vars.PRIVACY_POLICY_URL }}
 
       - name: Locate built artifacts
         id: locate

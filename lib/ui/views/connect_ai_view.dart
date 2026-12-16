@@ -5,6 +5,7 @@ import '../../config/feature_flags.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
+import '../widgets/privacy_notice.dart';
 import 'paywall_sheet.dart';
 
 class ConnectAiView extends StatefulWidget {
@@ -192,6 +193,12 @@ class _ConnectAiViewState extends State<ConnectAiView> {
                             ),
                           ),
                         ],
+                        const SizedBox(height: 14),
+                        const NoticeAtCollection(
+                          key: Key('connect-ai-notice-at-collection'),
+                          linkKey: Key('connect-ai-privacy-policy-link'),
+                          compact: true,
+                        ),
                         const SizedBox(height: 18),
 
                         if (isCoach)
@@ -722,115 +729,123 @@ class _ConnectAiSheetState extends State<_ConnectAiSheet> {
         20,
         20 + MediaQuery.of(context).viewInsets.bottom,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('CONNECT AN AI', style: AppTypography.display(fontSize: 28)),
-          const SizedBox(height: 16),
-          _label('WHICH AI'),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _names
-                .map(
-                  (n) => _chip(
-                    key: Key('connect-ai-name-${n.toLowerCase()}'),
-                    label: n,
-                    selected: _name == n,
-                    onTap: () => setState(() => _name = n),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('CONNECT AN AI', style: AppTypography.display(fontSize: 28)),
+            const SizedBox(height: 16),
+            _label('WHICH AI'),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: _names
+                  .map(
+                    (n) => _chip(
+                      key: Key('connect-ai-name-${n.toLowerCase()}'),
+                      label: n,
+                      selected: _name == n,
+                      onTap: () => setState(() => _name = n),
+                    ),
+                  )
+                  .toList(),
+            ),
+            if (_name == 'Other') ...[
+              const SizedBox(height: 10),
+              TextField(
+                key: const Key('connect-ai-name-other-field'),
+                controller: _otherController,
+                autofocus: true,
+                maxLength: 60,
+                onChanged: (_) => setState(() {}),
+                style: AppTypography.body(fontSize: 15),
+                decoration: InputDecoration(
+                  hintText: 'Name, e.g. Le Chat',
+                  counterText: '',
+                  filled: true,
+                  fillColor: AppColors.surface2,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
                   ),
-                )
-                .toList(),
-          ),
-          if (_name == 'Other') ...[
-            const SizedBox(height: 10),
-            TextField(
-              key: const Key('connect-ai-name-other-field'),
-              controller: _otherController,
-              autofocus: true,
-              maxLength: 60,
-              onChanged: (_) => setState(() {}),
-              style: AppTypography.body(fontSize: 15),
-              decoration: InputDecoration(
-                hintText: 'Name, e.g. Le Chat',
-                counterText: '',
-                filled: true,
-                fillColor: AppColors.surface2,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
+                ),
+              ),
+            ],
+            const SizedBox(height: 18),
+            _label('ACCESS'),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              children: [
+                _chip(
+                  key: const Key('connect-ai-access-read'),
+                  label: 'Read only',
+                  selected: !_canWrite,
+                  onTap: () => setState(() => _canWrite = false),
+                ),
+                if (widget.canWriteAllowed)
+                  _chip(
+                    key: const Key('connect-ai-access-readwrite'),
+                    label: 'Read & write',
+                    selected: _canWrite,
+                    onTap: () => setState(() => _canWrite = true),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _canWrite
+                  ? 'Can read your plan and history and edit your plan. Every edit shows up here with Undo.'
+                  : 'Can read your plan and history. It cannot change anything.',
+              style: AppTypography.mono(
+                fontSize: 11.5,
+                color: AppColors.textMuted,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const NoticeAtCollection(
+              key: Key('connect-ai-sheet-notice-at-collection'),
+              linkKey: Key('connect-ai-sheet-privacy-policy-link'),
+              compact: true,
+            ),
+            const SizedBox(height: 16),
+            InkWell(
+              key: const Key('connect-ai-create-btn'),
+              onTap: canCreate
+                  ? () => Navigator.of(context).pop(
+                      _ConnectChoice(
+                        _resolvedName,
+                        widget.canWriteAllowed && _canWrite,
+                      ),
+                    )
+                  : null,
+              borderRadius: BorderRadius.circular(29),
+              child: Container(
+                height: 52,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: canCreate
+                      ? AppColors.primaryLime
+                      : AppColors.surfaceHighlight,
+                  borderRadius: BorderRadius.circular(29),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  'CREATE URL',
+                  style: AppTypography.display(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: canCreate ? AppColors.textDark : AppColors.textMuted,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
             ),
           ],
-          const SizedBox(height: 18),
-          _label('ACCESS'),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: [
-              _chip(
-                key: const Key('connect-ai-access-read'),
-                label: 'Read only',
-                selected: !_canWrite,
-                onTap: () => setState(() => _canWrite = false),
-              ),
-              if (widget.canWriteAllowed)
-                _chip(
-                  key: const Key('connect-ai-access-readwrite'),
-                  label: 'Read & write',
-                  selected: _canWrite,
-                  onTap: () => setState(() => _canWrite = true),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            _canWrite
-                ? 'Can read your plan and history and edit your plan. Every edit shows up here with Undo.'
-                : 'Can read your plan and history. It cannot change anything.',
-            style: AppTypography.mono(
-              fontSize: 11.5,
-              color: AppColors.textMuted,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 20),
-          InkWell(
-            key: const Key('connect-ai-create-btn'),
-            onTap: canCreate
-                ? () => Navigator.of(context).pop(
-                    _ConnectChoice(
-                      _resolvedName,
-                      widget.canWriteAllowed && _canWrite,
-                    ),
-                  )
-                : null,
-            borderRadius: BorderRadius.circular(29),
-            child: Container(
-              height: 52,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: canCreate
-                    ? AppColors.primaryLime
-                    : AppColors.surfaceHighlight,
-                borderRadius: BorderRadius.circular(29),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                'CREATE URL',
-                style: AppTypography.display(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                  color: canCreate ? AppColors.textDark : AppColors.textMuted,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
