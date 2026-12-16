@@ -251,6 +251,9 @@ class WorkoutViewModel extends ChangeNotifier {
   List<PastSession> get pastSessions => PastSession.fromLogs(_sessionLogs);
   DateTime get calendarMonth => _calendarMonth;
   DateTime? get selectedCalendarDate => _selectedCalendarDate;
+
+  /// Today's date from the injected clock, for date-dependent views.
+  DateTime get today => _now();
   bool get isWorkoutActive => _isWorkoutActive;
   bool get hasActiveSession => _activeSession != null;
 

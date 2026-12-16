@@ -390,7 +390,7 @@ class CalendarView extends StatelessWidget {
                 dayNumber,
               );
               final session = viewModel.getSessionForDate(cellDate);
-              final now = DateTime.now();
+              final now = viewModel.today;
               final isToday =
                   dayNumber == now.day &&
                   monthDate.month == now.month &&
