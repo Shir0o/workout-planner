@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
+import '../widgets/privacy_notice.dart';
 import 'connect_ai_view.dart';
 
 class OnboardingView extends StatelessWidget {
@@ -155,6 +156,12 @@ class OnboardingView extends StatelessWidget {
                               ),
                             ],
                           ),
+                        ),
+                        const SizedBox(height: 18),
+                        const NoticeAtCollection(
+                          key: Key('onboarding-notice-at-collection'),
+                          linkKey: Key('onboarding-privacy-policy-link'),
+                          compact: true,
                         ),
                       ],
                     ),

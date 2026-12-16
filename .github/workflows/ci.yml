@@ -46,7 +46,7 @@ jobs:
         run: flutter test --coverage
 
       - name: Build Web Application
-        run: flutter build web --release --dart-define=API_BASE_URL=${{ vars.API_BASE_URL }}
+        run: flutter build web --release --dart-define=API_BASE_URL=${{ vars.API_BASE_URL }} --dart-define=PRIVACY_POLICY_URL=${{ vars.PRIVACY_POLICY_URL }}
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

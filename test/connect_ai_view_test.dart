@@ -89,6 +89,10 @@ void main() {
     await tester.pump();
     expect(clipboard, url);
 
+    await tester.ensureVisible(
+      find.byKey(const Key('connect-ai-url-done-btn')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('connect-ai-url-done-btn')));
     await tester.pumpAndSettle();
     expect(find.text(url), findsNothing);
@@ -148,12 +152,16 @@ void main() {
     await pumpView(tester);
     worker.requests.clear();
 
+    await tester.ensureVisible(find.byKey(Key('ai-$id-write-toggle')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(Key('ai-$id-write-toggle')));
     await tester.pumpAndSettle();
     expect(worker.calls, ['PATCH /v1/tokens/$id']);
     expect(worker.tokens.single['scopes'], ['read']);
     expect(vm.connectedAis.single.canWrite, isFalse);
 
+    await tester.ensureVisible(find.byKey(Key('ai-$id-revoke-btn')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(Key('ai-$id-revoke-btn')));
     await tester.pumpAndSettle();
     expect(worker.calls.last, 'DELETE /v1/tokens/$id');
@@ -170,6 +178,8 @@ void main() {
     await pumpView(tester);
 
     worker.offline = true;
+    await tester.ensureVisible(find.byKey(Key('ai-$id-revoke-btn')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(Key('ai-$id-revoke-btn')));
     await tester.pumpAndSettle();
     expect(find.textContaining("Couldn't revoke"), findsOneWidget);
