@@ -19,8 +19,13 @@ import 'package:workout_planner/ui/views/today_view.dart';
 import 'package:workout_planner/ui/views/workout_editor_view.dart';
 
 /// A Workout A session logged today (2 sets of back squat, 100 kg x 4).
-WorkoutSessionLog _todayLog() {
-  final start = DateTime.now().subtract(const Duration(minutes: 54));
+/// Fixed "now" for date-sensitive tests, so they never depend on the wall
+/// clock (a session started 54 minutes before 00:10 lands on yesterday).
+final _fixedNow = DateTime(2026, 6, 17, 12, 0);
+
+/// A 54-minute session ending at [now] (defaults to [_fixedNow]).
+WorkoutSessionLog _todayLog([DateTime? now]) {
+  final start = (now ?? _fixedNow).subtract(const Duration(minutes: 54));
   return WorkoutSessionLog(
     id: 'log-today',
     workoutKey: 'A',
@@ -122,7 +127,7 @@ void main() {
     late WorkoutViewModel viewModel;
 
     setUp(() {
-      viewModel = WorkoutViewModel();
+      viewModel = WorkoutViewModel(now: () => _fixedNow);
     });
 
     tearDown(() {
@@ -151,17 +156,34 @@ void main() {
       vm.dispose();
     });
 
-    test('History reads real logs: hint, weekly sets, e1RM, past sessions', () {
-      viewModel.setStateForTest(sessionLogs: [_todayLog()]);
-      expect(viewModel.lastSessionHint('Back squat'), 'last: 100×4');
-      expect(viewModel.lastSessionHint('Bench press'), isNull);
-      expect(viewModel.weeklySetsByMuscle[MuscleGroup.quads], 2);
-      final e1rm = viewModel.e1rmEntries.single;
-      expect(e1rm.exerciseName, 'Back squat');
-      expect(e1rm.e1rmKg, closeTo(113.33, 0.01));
-      expect(viewModel.pastSessions.single.totalSets, 2);
-      expect(viewModel.selectedDaySession?.id, 'log-today');
-    });
+    // Month end, year end, a Monday and a Sunday, plus the earliest clock at
+    // which a 54-minute session still started "today" (00:54). Sessions are
+    // dated by their start time, so earlier clocks belong to the prior day.
+    final historyClocks = <DateTime>[
+      DateTime(2026, 12, 16, 0, 54),
+      DateTime(2026, 6, 17, 12, 0),
+      DateTime(2026, 6, 30, 23, 59),
+      DateTime(2026, 12, 31, 23, 59),
+      DateTime(2027, 1, 1, 0, 54),
+      DateTime(2026, 6, 15, 1, 0), // Monday
+      DateTime(2026, 6, 21, 23, 30), // Sunday
+    ];
+    for (final clock in historyClocks) {
+      test('History reads real logs: hint, weekly sets, e1RM, past sessions '
+          '($clock)', () {
+        final vm = WorkoutViewModel(now: () => clock);
+        vm.setStateForTest(sessionLogs: [_todayLog(clock)]);
+        expect(vm.lastSessionHint('Back squat'), 'last: 100×4');
+        expect(vm.lastSessionHint('Bench press'), isNull);
+        expect(vm.weeklySetsByMuscle[MuscleGroup.quads], 2);
+        final e1rm = vm.e1rmEntries.single;
+        expect(e1rm.exerciseName, 'Back squat');
+        expect(e1rm.e1rmKg, closeTo(113.33, 0.01));
+        expect(vm.pastSessions.single.totalSets, 2);
+        expect(vm.selectedDaySession?.id, 'log-today');
+        vm.dispose();
+      });
+    }
 
     test('Switch workout updates selectedWorkout', () {
       viewModel.selectWorkout(0);
@@ -548,9 +570,9 @@ void main() {
     testWidgets(
       'CalendarView: displays month grid, badges, and day preview card',
       (tester) async {
-        final viewModel = WorkoutViewModel();
+        final viewModel = WorkoutViewModel(now: () => _fixedNow);
         viewModel.setStateForTest(sessionLogs: [_todayLog()]);
-        final today = DateTime.now();
+        final today = _fixedNow;
         final thisMonth = DateFormat('MMMM').format(today).toUpperCase();
         final nextMonth = DateFormat('MMMM')
             .format(DateTime(today.year, today.month + 1, 1))

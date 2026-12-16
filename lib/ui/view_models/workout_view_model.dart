@@ -2669,7 +2669,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   /// Working sets per muscle group over the last 7 days.
   Map<MuscleGroup, int> get weeklySetsByMuscle {
-    final cutoff = DateTime.now().subtract(const Duration(days: 7));
+    final cutoff = _now().subtract(const Duration(days: 7));
     final counts = {for (final m in MuscleGroup.values) m: 0};
     for (final log in _sessionLogs) {
       if (log.endTime.isBefore(cutoff)) continue;
