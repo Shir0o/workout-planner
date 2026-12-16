@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:workout_planner/data/services/local_storage_service.dart';
 import 'package:workout_planner/domain/models/models.dart';
 import 'package:workout_planner/ui/view_models/sync_delegate.dart';
@@ -60,7 +61,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    storage = await LocalStorageService.init();
+    storage = LocalStorageService(await SharedPreferences.getInstance());
     vm = WorkoutViewModel(storageService: storage);
   });
 

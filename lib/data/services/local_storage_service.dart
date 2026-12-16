@@ -1,9 +1,16 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite/sqflite.dart' show DatabaseFactory;
 
 import '../../domain/models/models.dart';
+import 'sqlite_store.dart';
 
+/// App storage. Small settings live in shared_preferences. Session history,
+/// plans, the active session, plan changes and the sync outbox live in SQLite
+/// ([SqliteStore]) on Android and iOS; on web, and when built without a
+/// [SqliteStore], everything stays in shared_preferences as before.
 class LocalStorageService {
   static const String keyUnit = 'unit';
   static const String keyLoggerView = 'wp-logger-view';
@@ -15,13 +22,152 @@ class LocalStorageService {
   static const String keySessionLogs = 'workout_session_logs';
   static const String keyOnboardingComplete = 'onboarding_complete';
 
+  /// Set once the old shared_preferences data was copied to SQLite and
+  /// verified. From then on SQLite holds the newest data, so a SQLite failure
+  /// must not fall back to the older copy.
+  static const String keySqliteMigrated = 'storage_sqlite_migrated_v1';
+
+  /// Keys whose documents move to SQLite. The old values stay in
+  /// shared_preferences, unread, for one more release as a fallback copy.
+  static const List<String> sqliteKeys = [
+    keyActivePlan,
+    keyOtherPlans,
+    keyActiveSession,
+    keyPlanChanges,
+    keyPendingPlanChangeId,
+    keyOutbox,
+    keySessionTombstones,
+  ];
+
+  /// Of [sqliteKeys], the ones shared_preferences stored as a string list.
+  static const Set<String> _stringListKeys = {
+    keyOtherPlans,
+    keyPlanChanges,
+    keyOutbox,
+    keySessionTombstones,
+  };
+
   final SharedPreferences _prefs;
+  final SqliteStore? _sql;
 
-  LocalStorageService(this._prefs);
+  LocalStorageService(this._prefs, {SqliteStore? sqlite}) : _sql = sqlite;
 
+  /// SQLite store behind this service, if any.
+  SqliteStore? get sqlite => _sql;
+
+  /// True when history and plans are stored in SQLite.
+  bool get usesSqlite => _sql != null;
+
+  /// Opens storage for the app: SQLite where available (migrating the old
+  /// shared_preferences data once), shared_preferences only on web.
   static Future<LocalStorageService> init() async {
     final prefs = await SharedPreferences.getInstance();
-    return LocalStorageService(prefs);
+    if (kIsWeb) return LocalStorageService(prefs);
+    return open(prefs);
+  }
+
+  /// Opens the SQLite store and imports the old data on first run.
+  ///
+  /// If SQLite cannot be opened or the import does not verify before the
+  /// migration ever finished, the app keeps running on shared_preferences
+  /// (still the source of truth) and the import is retried next launch. Once
+  /// the migration finished, a failure is rethrown rather than showing the
+  /// older copy.
+  static Future<LocalStorageService> open(
+    SharedPreferences prefs, {
+    DatabaseFactory? databaseFactory,
+    String path = SqliteStore.fileName,
+    DateTime Function()? now,
+  }) async {
+    SqliteStore? store;
+    try {
+      store = await SqliteStore.open(
+        factory: databaseFactory,
+        path: path,
+        now: now,
+      );
+      if (!store.legacyImported) {
+        await store.importLegacy(
+          values: legacyDocuments(prefs),
+          sessionLogs: prefs.getStringList(keySessionLogs) ?? const [],
+        );
+      }
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'workout_planner storage',
+          context: ErrorDescription('while opening SQLite storage'),
+        ),
+      );
+      if (prefs.getBool(keySqliteMigrated) ?? false) rethrow;
+      try {
+        await store?.close();
+      } catch (_) {}
+      return LocalStorageService(prefs);
+    }
+    if (!(prefs.getBool(keySqliteMigrated) ?? false)) {
+      await prefs.setBool(keySqliteMigrated, true);
+    }
+    return LocalStorageService(prefs, sqlite: store);
+  }
+
+  /// The old store's documents for [sqliteKeys], as SQLite stores them.
+  @visibleForTesting
+  static Map<String, String?> legacyDocuments(SharedPreferences prefs) => {
+    for (final key in sqliteKeys) key: _legacyValue(prefs, key),
+  };
+
+  /// A legacy document as SQLite stores it: string lists become JSON arrays.
+  static String? _legacyValue(SharedPreferences prefs, String key) {
+    if (_stringListKeys.contains(key)) {
+      final list = prefs.getStringList(key);
+      return list == null ? null : jsonEncode(list);
+    }
+    return prefs.getString(key);
+  }
+
+  String? _getString(String key) {
+    final sql = _sql;
+    if (sql != null && sqliteKeys.contains(key)) return sql.getValue(key);
+    return _prefs.getString(key);
+  }
+
+  Future<bool> _setString(String key, String value) {
+    final sql = _sql;
+    if (sql != null && sqliteKeys.contains(key)) {
+      return sql.setValue(key, value);
+    }
+    return _prefs.setString(key, value);
+  }
+
+  List<String>? _getStringList(String key) {
+    final sql = _sql;
+    if (sql != null && sqliteKeys.contains(key)) {
+      final raw = sql.getValue(key);
+      if (raw == null) return null;
+      try {
+        return (jsonDecode(raw) as List<dynamic>).cast<String>().toList();
+      } catch (_) {
+        return null;
+      }
+    }
+    return _prefs.getStringList(key);
+  }
+
+  Future<bool> _setStringList(String key, List<String> value) {
+    final sql = _sql;
+    if (sql != null && sqliteKeys.contains(key)) {
+      return sql.setValue(key, jsonEncode(value));
+    }
+    return _prefs.setStringList(key, value);
+  }
+
+  Future<bool> _remove(String key) {
+    final sql = _sql;
+    if (sql != null && sqliteKeys.contains(key)) return sql.setValue(key, null);
+    return _prefs.remove(key);
   }
 
   // Onboarding Complete: bool, default false
@@ -73,7 +219,7 @@ class LocalStorageService {
 
   // Active Plan: JSON string representation
   Plan? getActivePlan() {
-    final raw = _prefs.getString(keyActivePlan);
+    final raw = _getString(keyActivePlan);
     if (raw == null || raw.isEmpty) return null;
     try {
       final jsonMap = jsonDecode(raw) as Map<String, dynamic>;
@@ -85,7 +231,7 @@ class LocalStorageService {
 
   Future<bool> setActivePlan(Plan plan) async {
     final raw = jsonEncode(plan.toJson());
-    return _prefs.setString(keyActivePlan, raw);
+    return _setString(keyActivePlan, raw);
   }
 
   DateTime? getPlanStartedAt() {
@@ -101,7 +247,7 @@ class LocalStorageService {
 
   /// Plans set aside when a new plan starts or another plan is activated.
   List<Plan> getOtherPlans() {
-    final rawList = _prefs.getStringList(keyOtherPlans);
+    final rawList = _getStringList(keyOtherPlans);
     if (rawList == null) return [];
     final plans = <Plan>[];
     for (final raw in rawList) {
@@ -116,12 +262,12 @@ class LocalStorageService {
 
   Future<bool> setOtherPlans(List<Plan> plans) async {
     final rawList = plans.map((p) => jsonEncode(p.toJson())).toList();
-    return _prefs.setStringList(keyOtherPlans, rawList);
+    return _setStringList(keyOtherPlans, rawList);
   }
 
   // Active session: JSON string, cleared when the workout finishes or is discarded.
   ActiveSession? getActiveSession() {
-    final raw = _prefs.getString(keyActiveSession);
+    final raw = _getString(keyActiveSession);
     if (raw == null || raw.isEmpty) return null;
     try {
       return ActiveSession.fromJson(jsonDecode(raw) as Map<String, dynamic>);
@@ -131,16 +277,17 @@ class LocalStorageService {
   }
 
   Future<bool> setActiveSession(ActiveSession session) async {
-    return _prefs.setString(keyActiveSession, jsonEncode(session.toJson()));
+    return _setString(keyActiveSession, jsonEncode(session.toJson()));
   }
 
   Future<bool> clearActiveSession() {
-    return _prefs.remove(keyActiveSession);
+    return _remove(keyActiveSession);
   }
 
   // Workout Session Logs
   List<WorkoutSessionLog> getWorkoutSessionLogs() {
-    final rawList = _prefs.getStringList(keySessionLogs);
+    final rawList =
+        _sql?.sessionLogJson ?? _prefs.getStringList(keySessionLogs);
     if (rawList == null) return [];
     final logs = <WorkoutSessionLog>[];
     for (final raw in rawList) {
@@ -154,7 +301,10 @@ class LocalStorageService {
     return logs;
   }
 
+  /// Appends one log. On SQLite this writes only the new rows.
   Future<bool> saveWorkoutSessionLog(WorkoutSessionLog log) async {
+    final sql = _sql;
+    if (sql != null) return sql.appendSessionLog(log);
     final logs = getWorkoutSessionLogs();
     logs.add(log);
     final rawList = logs.map((l) => jsonEncode(l.toJson())).toList();
@@ -162,12 +312,16 @@ class LocalStorageService {
   }
 
   Future<bool> setWorkoutSessionLogs(List<WorkoutSessionLog> logs) async {
+    final sql = _sql;
+    if (sql != null) return sql.replaceSessionLogs(logs);
     final rawList = logs.map((l) => jsonEncode(l.toJson())).toList();
     return _prefs.setStringList(keySessionLogs, rawList);
   }
 
   /// Replaces the stored log with the same id (e.g. after editing a past day).
   Future<bool> updateWorkoutSessionLog(WorkoutSessionLog log) async {
+    final sql = _sql;
+    if (sql != null) return sql.updateSessionLog(log);
     final logs = getWorkoutSessionLogs()
         .map((l) => l.id == log.id ? log : l)
         .toList();
@@ -176,26 +330,53 @@ class LocalStorageService {
   }
 
   Future<bool> deleteWorkoutSessionLog(String id) async {
+    final sql = _sql;
+    if (sql != null) return sql.deleteSessionLog(id);
     final logs = getWorkoutSessionLogs()..removeWhere((l) => l.id == id);
     final rawList = logs.map((l) => jsonEncode(l.toJson())).toList();
     return _prefs.setStringList(keySessionLogs, rawList);
   }
 
+  /// Sessions that started in [from, to), oldest first (indexed on SQLite).
+  Future<List<WorkoutSessionLog>> getWorkoutSessionLogsBetween(
+    DateTime from,
+    DateTime to,
+  ) async {
+    final sql = _sql;
+    if (sql != null) return sql.sessionLogsBetween(from, to);
+    return getWorkoutSessionLogs()
+        .where((l) => !l.startTime.isBefore(from) && l.startTime.isBefore(to))
+        .toList()
+      ..sort((a, b) => a.startTime.compareTo(b.startTime));
+  }
+
+  /// Every completed set of one exercise, oldest first (indexed on SQLite).
+  Future<List<CompletedSetLog>> getCompletedSetsForExercise(
+    String exerciseId,
+  ) async {
+    final sql = _sql;
+    if (sql != null) return sql.setsForExercise(exerciseId);
+    return [
+      for (final log in getWorkoutSessionLogs())
+        ...log.completedSets.where((s) => s.exerciseId == exerciseId),
+    ]..sort((a, b) => a.completedAt.compareTo(b.completedAt));
+  }
+
   /// Sessions deleted on this device. A pull must not bring them back, and the
   /// id stays here until the server confirms the delete.
   List<String> getSessionTombstones() =>
-      _prefs.getStringList(keySessionTombstones) ?? const [];
+      _getStringList(keySessionTombstones) ?? const [];
 
   Future<bool> addSessionTombstone(String id) async {
     final ids = List<String>.from(getSessionTombstones())..remove(id);
     ids.add(id);
     final capped = ids.length > 500 ? ids.sublist(ids.length - 500) : ids;
-    return _prefs.setStringList(keySessionTombstones, capped);
+    return _setStringList(keySessionTombstones, capped);
   }
 
   Future<bool> removeSessionTombstone(String id) async {
     final ids = List<String>.from(getSessionTombstones())..remove(id);
-    return _prefs.setStringList(keySessionTombstones, ids);
+    return _setStringList(keySessionTombstones, ids);
   }
 
   static const String keyPlanChanges = 'plan_changes';
@@ -206,7 +387,7 @@ class LocalStorageService {
 
   // Recent plan changes (AI change card + Undo), oldest first
   List<PlanChange> getPlanChanges() {
-    final rawList = _prefs.getStringList(keyPlanChanges);
+    final rawList = _getStringList(keyPlanChanges);
     if (rawList == null) return [];
     final changes = <PlanChange>[];
     for (final raw in rawList) {
@@ -225,19 +406,19 @@ class LocalStorageService {
         ? changes.sublist(changes.length - maxPlanChanges)
         : changes;
     final rawList = kept.map((c) => jsonEncode(c.toJson())).toList();
-    return _prefs.setStringList(keyPlanChanges, rawList);
+    return _setStringList(keyPlanChanges, rawList);
   }
 
   // Id of a remote change held until the active workout finishes (§5.5)
   String? getPendingPlanChangeId() {
-    return _prefs.getString(keyPendingPlanChangeId);
+    return _getString(keyPendingPlanChangeId);
   }
 
   Future<bool> setPendingPlanChangeId(String? id) async {
     if (id == null) {
-      return _prefs.remove(keyPendingPlanChangeId);
+      return _remove(keyPendingPlanChangeId);
     }
-    return _prefs.setString(keyPendingPlanChangeId, id);
+    return _setString(keyPendingPlanChangeId, id);
   }
 
   static const String keyConnectedAis = 'connected_ais';
@@ -312,7 +493,7 @@ class LocalStorageService {
 
   /// Pending sync operations, oldest first.
   List<Map<String, dynamic>> getOutbox() {
-    final rawList = _prefs.getStringList(keyOutbox);
+    final rawList = _getStringList(keyOutbox);
     if (rawList == null) return [];
     final ops = <Map<String, dynamic>>[];
     for (final raw in rawList) {
@@ -327,9 +508,9 @@ class LocalStorageService {
 
   Future<bool> setOutbox(List<Map<String, dynamic>> ops) async {
     if (ops.isEmpty) {
-      return _prefs.remove(keyOutbox);
+      return _remove(keyOutbox);
     }
-    return _prefs.setStringList(keyOutbox, ops.map(jsonEncode).toList());
+    return _setStringList(keyOutbox, ops.map(jsonEncode).toList());
   }
 
   static const String keyNotificationPrefs = 'notification_preferences';
@@ -447,11 +628,13 @@ class LocalStorageService {
     return _prefs.setString(keyClientCoachRelationship, raw);
   }
 
+  /// Removes all local data, in SQLite and shared_preferences (including the
+  /// old pre-SQLite copy).
   Future<bool> clearAll() async {
-    return _prefs.clear();
+    final sqlCleared = await _sql?.clearData() ?? true;
+    final prefsCleared = await _prefs.clear();
+    return sqlCleared && prefsCleared;
   }
 
-  Future<bool> wipeData() async {
-    return _prefs.clear();
-  }
+  Future<bool> wipeData() => clearAll();
 }

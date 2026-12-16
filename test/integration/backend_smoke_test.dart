@@ -60,7 +60,7 @@ Future<Map<String, dynamic>> _tool(
 void main() {
   test('register → push → MCP edit → sync → undo → history → delete', () async {
     SharedPreferences.setMockInitialValues({});
-    final storage = await LocalStorageService.init();
+    final storage = LocalStorageService(await SharedPreferences.getInstance());
     final api = ApiClient(baseUrl: kApiBaseUrl);
     final secrets = MemorySecretStore();
     final vm = WorkoutViewModel(storageService: storage);

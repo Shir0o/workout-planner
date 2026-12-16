@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/sqlite_test_storage.dart';
+
 import 'package:workout_planner/data/services/api_client.dart';
 import 'package:workout_planner/data/services/local_storage_service.dart';
 import 'package:workout_planner/data/services/secret_store.dart';
@@ -83,7 +86,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    storage = await LocalStorageService.init();
+    storage = await openSqliteTestStorage();
     worker = FakeWorker();
     secrets = _FlakySecretStore();
     vm = WorkoutViewModel(storageService: storage);

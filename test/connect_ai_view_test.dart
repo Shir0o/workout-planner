@@ -20,7 +20,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    final storage = await LocalStorageService.init();
+    final storage = LocalStorageService(await SharedPreferences.getInstance());
     worker = FakeWorker();
     vm = WorkoutViewModel(storageService: storage);
     sync = SyncService(

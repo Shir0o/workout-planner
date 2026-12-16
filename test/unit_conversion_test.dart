@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/sqlite_test_storage.dart';
+
 import 'package:workout_planner/data/services/local_storage_service.dart';
 import 'package:workout_planner/domain/models/models.dart';
 import 'package:workout_planner/ui/view_models/workout_view_model.dart';
@@ -12,7 +15,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    storage = await LocalStorageService.init();
+    storage = await openSqliteTestStorage();
     vm = WorkoutViewModel(storageService: storage);
     vm.setWeightUnit(WeightUnit.lb);
   });
