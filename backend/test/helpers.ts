@@ -5,8 +5,8 @@ import type { Plan, WorkoutSessionLog } from '../src/schemas';
 
 export const BASE = 'https://api.test';
 
-export function call(path: string, init: RequestInit = {}): Promise<Response> {
-  return worker.fetch(new Request(`${BASE}${path}`, init), env);
+export function call(path: string, init: RequestInit = {}, envOverride: Record<string, unknown> = {}): Promise<Response> {
+  return worker.fetch(new Request(`${BASE}${path}`, init), { DB: env.DB, ...envOverride } as typeof env);
 }
 
 export function api(path: string, secret: string | null, method = 'GET', body?: unknown): Promise<Response> {

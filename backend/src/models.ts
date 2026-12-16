@@ -1,3 +1,5 @@
+import type { Limiter } from './ratelimit.js';
+
 export interface Env {
   DB: D1Database;
   /** Apple app-specific shared secret for verifyReceipt. Unset disables iOS purchases. */
@@ -5,6 +7,10 @@ export interface Env {
   /** Play Developer service account JSON. Unset disables Android purchases. */
   GOOGLE_SERVICE_ACCOUNT_JSON?: string;
   ANDROID_PACKAGE_NAME?: string;
+  /** Rate-limit bindings (wrangler `ratelimits`). Unset disables the limit. */
+  REGISTER_LIMITER?: Limiter;
+  MCP_IP_LIMITER?: Limiter;
+  MCP_TOKEN_LIMITER?: Limiter;
 }
 
 export type Scope = 'read' | 'write';

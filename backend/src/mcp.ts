@@ -11,6 +11,7 @@ import * as db from './db.js';
 import { resolveEntitlement, type Entitlement } from './entitlements.js';
 import { GalpinGuardrails } from './guardrails.js';
 import { HttpError, bearerToken } from './http.js';
+import { limitMcpIp, limitMcpToken } from './ratelimit.js';
 import type { AiTokenContext, Env } from './models.js';
 import {
   AddExerciseInput,
@@ -49,7 +50,9 @@ const ok = (value: unknown): CallToolResult => ({ content: [{ type: 'text', text
 const fail = (message: string): CallToolResult => ({ isError: true, content: [{ type: 'text', text: message }] });
 
 export async function handleMcp(request: Request, env: Env, pathToken: string | null): Promise<Response> {
+  await limitMcpIp(request, env);
   const auth = await authenticateAiToken(pathToken ?? bearerToken(request), env.DB);
+  await limitMcpToken(auth.tokenId, env);
   if (request.method !== 'POST') {
     throw new HttpError(405, 'This MCP server is stateless: send JSON-RPC messages with POST', {}, { Allow: 'POST' });
   }
