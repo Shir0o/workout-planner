@@ -5,8 +5,13 @@ import type { Plan, WorkoutSessionLog } from '../src/schemas';
 
 export const BASE = 'https://api.test';
 
+/** Storage bindings only: rate limiters are left out unless a test passes fakes. */
+export function testBindings(): Pick<typeof env, 'DB' | 'OAUTH_KV'> {
+  return { DB: env.DB, OAUTH_KV: env.OAUTH_KV };
+}
+
 export function call(path: string, init: RequestInit = {}, envOverride: Record<string, unknown> = {}): Promise<Response> {
-  return worker.fetch(new Request(`${BASE}${path}`, init), { DB: env.DB, ...envOverride } as typeof env);
+  return worker.fetch(new Request(`${BASE}${path}`, init), { ...testBindings(), ...envOverride } as typeof env);
 }
 
 export function api(path: string, secret: string | null, method = 'GET', body?: unknown): Promise<Response> {
@@ -26,7 +31,7 @@ export async function createToken(
   deviceSecret: string,
   scopes: string[] = ['read', 'write'],
   clientName = 'Claude',
-): Promise<{ id: string; token: string; mcpUrl: string }> {
+): Promise<{ id: string; token: string; mcpUrl: string; connectorUrl: string }> {
   const body = { clientName, scopes };
   // Write access needs Pro or a trial. Tests that need writes start the trial
   // the same way the app does; tests about the paywall call the API directly.

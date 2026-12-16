@@ -1,16 +1,17 @@
 // MCP server (docs/spec/MVP.md §4.4): stateless Streamable HTTP, one server
-// instance per request, authenticated by a per-AI token.
+// instance per request, authenticated as one AI connection: an OAuth access token
+// (oauth.ts), a `wp_` token in `Authorization: Bearer`, or the deprecated
+// `/mcp/<token>` URL (index.ts).
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { jsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/types.js';
-import { authenticateAiToken } from './auth.js';
 import { applyToolEdit, previewToolEdit, type SwapPreview, type ToolName } from './apply.js';
 import * as db from './db.js';
 import { resolveEntitlement, type Entitlement } from './entitlements.js';
 import { GalpinGuardrails } from './guardrails.js';
-import { HttpError, bearerToken } from './http.js';
+import { HttpError } from './http.js';
 import { limitMcpIp, limitMcpToken } from './ratelimit.js';
 import type { AiTokenContext, Env } from './models.js';
 import {
@@ -49,9 +50,12 @@ const noJsonSchemaValidator: jsonSchemaValidator = {
 const ok = (value: unknown): CallToolResult => ({ content: [{ type: 'text', text: JSON.stringify(value) }] });
 const fail = (message: string): CallToolResult => ({ isError: true, content: [{ type: 'text', text: message }] });
 
-export async function handleMcp(request: Request, env: Env, pathToken: string | null): Promise<Response> {
+/** Resolves the caller to an AI connection, or throws an HttpError (401/403). */
+export type McpAuthenticator = (db: D1Database) => Promise<AiTokenContext>;
+
+export async function handleMcp(request: Request, env: Env, authenticate: McpAuthenticator): Promise<Response> {
   await limitMcpIp(request, env);
-  const auth = await authenticateAiToken(pathToken ?? bearerToken(request), env.DB);
+  const auth = await authenticate(env.DB);
   await limitMcpToken(auth.tokenId, env);
   if (request.method !== 'POST') {
     throw new HttpError(405, 'This MCP server is stateless: send JSON-RPC messages with POST', {}, { Allow: 'POST' });

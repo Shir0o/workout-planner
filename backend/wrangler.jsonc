@@ -14,8 +14,20 @@
       "migrations_dir": "d1/migrations"
     }
   ],
+  // OAuth clients, grants and tokens for MCP sign-in (src/oauth.ts). The owner
+  // creates the namespace (`npx wrangler kv namespace create OAUTH_KV`) and puts
+  // its id here; until then deploys fail rather than run without OAuth storage.
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "REPLACE_WITH_OAUTH_KV_NAMESPACE_ID"
+    }
+  ],
   "vars": {
-    "ANDROID_PACKAGE_NAME": "com.shir0o.forma"
+    "ANDROID_PACKAGE_NAME": "com.shir0o.forma",
+    // Deprecated /mcp/<token> URLs (docs/spec/MVP.md D1). Set to "false" once
+    // existing connections have moved to OAuth; those URLs then return 410.
+    "MCP_LEGACY_TOKEN_URLS": "true"
   },
   // Rate limits (Workers rate-limit binding; period must be 10 or 60 seconds,
   // and 60 is what src/ratelimit.ts reports in Retry-After). Tune `limit` here.

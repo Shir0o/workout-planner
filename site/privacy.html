@@ -530,7 +530,7 @@
       <h1 class="display">Privacy policy</h1>
       <p class="lede">Forma is built to keep your training on your phone. This page explains the one case where data leaves the device: when you choose to connect an AI, and what you can do about it.</p>
       <div class="meta-row">
-        <span class="pill">Last updated: 2026-10-24</span>
+        <span class="pill">Last updated: 2026-12-16</span>
         <span class="pill">Applies to the Forma app and site</span>
       </div>
     </div>
@@ -627,6 +627,10 @@
               <td>Client name, read or write scope, creation and last-used time, and a hash of the token.</td>
             </tr>
             <tr>
+              <td>AI sign-in records (OAuth)</td>
+              <td>When an AI app signs in instead of using a token URL: the name and callback address the AI app registered, which AI connection it is linked to, its scopes, and hashes of its access and refresh tokens.</td>
+            </tr>
+            <tr>
               <td>Entitlement dates</td>
               <td>Trial start and end, Pro end date, and whether the entitlement came from a store purchase.</td>
             </tr>
@@ -641,6 +645,7 @@
           </tbody>
         </table>
         <p>When you create an AI connection, the app shows the MCP URL and token once. The Worker keeps only a hash of that token. You can give each AI client its own token and choose read or write scope. You can revoke one client or all clients in Settings, and revoked tokens are rejected on the next request.</p>
+        <p>AI apps that support sign-in (OAuth) connect with the server address alone. When the AI app asks, you paste the connection URL from the app into the Forma sign-in page, which links that AI app to the connection. The URL is sent only to the Worker, not to the AI app. Revoking the connection in Settings also ends the AI app's sign-in.</p>
         <div class="callout">
           <p class="mono">Your AI is a separate service</p>
           <p>When your AI reads or writes through MCP, the request goes from your AI client to the Worker. The company that runs your AI client may keep the content of that request under its own privacy policy. Forma does not control that copy and cannot delete it for you.</p>
@@ -682,14 +687,14 @@
           <li><strong>Keep my data on this phone.</strong> The server account, server rows, and AI connections are deleted. Your plans and logs stay on the device, and you can keep training offline.</li>
           <li><strong>Erase everything.</strong> The server account and rows are deleted, and all local app data is wiped. The app returns to a fresh state.</li>
         </ul>
-        <p>Server deletion removes the user row and every row that references it, including plans, sessions, plan changes, tokens, entitlements, held edits, and recovery codes. The device secret stops working.</p>
+        <p>Server deletion removes the user row and every row that references it, including plans, sessions, plan changes, tokens, entitlements, held edits, and recovery codes, and it removes the AI sign-in records linked to the account. The device secret stops working.</p>
         <p>If you delete the account while offline, the app queues the request and sends it the next time it can reach the Worker. Until that request succeeds, the server copy remains. The app keeps only the secret needed to finish the queued delete.</p>
         <p>To remove an AI's access without deleting your account, revoke that AI in Settings. To remove the local copy without touching the server, use the erase option only after you have decided you no longer need the account.</p>
       </section>
 
       <section id="security" aria-labelledby="security-title">
         <h2 id="security-title"><span class="num">09</span>Security</h2>
-        <p>Production traffic between the app and the Worker uses HTTPS. Device secrets, AI tokens, and recovery codes are stored as SHA-256 hashes on the server. AI tokens can be scoped and revoked. The app keeps the device secret in the platform secure store.</p>
+        <p>Production traffic between the app and the Worker uses HTTPS. Device secrets, AI tokens, recovery codes, and AI sign-in tokens are stored as hashes on the server. AI tokens can be scoped and revoked. The app keeps the device secret in the platform secure store.</p>
         <p>No system is perfectly secure. Use a device passcode, keep your AI tokens private, and revoke any token you think has been exposed. If you find a security problem, contact <a href="mailto:support@YOUR_DOMAIN">support@YOUR_DOMAIN</a>.</p>
       </section>
 
@@ -726,7 +731,7 @@
 
 <footer class="site-footer">
   <div class="wrap footer-row">
-    <p class="footer-note">&copy; 2026 Forma. Last updated 2026-10-24.</p>
+    <p class="footer-note">&copy; 2026 Forma. Last updated 2026-12-16.</p>
     <div class="footer-links">
       <a href="index.html">Home</a>
       <a href="terms.html">Terms of use</a>

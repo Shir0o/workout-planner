@@ -1,6 +1,6 @@
 # MVP Spec: remove mocks, ship a working v1
 
-Last updated: 2026-10-21. Companion to `ARCHIVE.md` (product decisions) and ADRs 0004/0005 (architecture).
+Last updated: 2026-12-16 (D1: OAuth, #33). Companion to `ARCHIVE.md` (product decisions) and ADRs 0004/0005 (architecture).
 **Status (2026-10-21):** Phases 0–3 implemented; deploy pending #40.
 
 This file is the contract the implementation phases build against. If code and this file disagree, fix one of them in the same PR.
@@ -15,7 +15,7 @@ Nothing a user sees may come from `SeedData` except the suggested Galpin plan of
 
 | # | Decision | MVP choice | Later (GitHub issue) |
 |---|---|---|---|
-| D1 | AI connector auth | Secret token in the URL path: `https://<host>/mcp/<token>`. `Authorization: Bearer <token>` on `/mcp` is also accepted. | OAuth 2.1 + dynamic client registration (#33) |
+| D1 | AI connector auth | **Now (#33):** OAuth 2.1 on `https://<host>/mcp` (discovery, dynamic client registration, S256 PKCE); the consent page links the AI app to an existing connection (§4.4.1). `Authorization: Bearer <token>` on `/mcp` is still accepted. **Deprecated:** the token in the URL path, `https://<host>/mcp/<token>`, works while `MCP_LEGACY_TOKEN_URLS` is on (default). | Real sign-in on the consent page instead of pasting the connection URL (#34); app shows the connector URL and drops token URLs, then the flag goes off |
 | D2 | Account | Anonymous device account, created the first time the user taps Connect AI. No email, no sign-in providers. | Apple / Google / passkey / magic link, multi-device restore (#34) |
 | D3 | Sync conflicts | Server is the source of truth for the plan. Whole-plan document with an integer `version`. Stale push → 409 + server copy; app replaces its local plan and re-applies nothing (last server write wins). | Field-level merge (#42) |
 | D4 | New plan from AI | `create_plan` replaces the active plan immediately, with Undo. | Card + "start after current block" (turn 9k) (#38) |
@@ -63,16 +63,35 @@ The Worker stores the Flutter `Plan.toJson()` shape (see `lib/domain/models/mode
 | `GET /v1/changes?sinceVersion=N` | → `{version, plan, changes: PlanChange[]}` — changes with `source:'ai'` and `version > N` (N defaults to 0), oldest first, at most the latest 50. Each change: `{id, source, clientName, summary, rationale, before, after, version, createdAt, undoneAt}`; `before`/`after` are plan objects, `before` is `null` only when the change created the user's first plan |
 | `POST /v1/changes/:id/undo` | → `200 {version, plan}` (writes `before_json` as a new version, sets `undone_at`, records the undo as an `'app'` change); `409 {error, plan, version}` if a later version exists (so a second undo is also 409); `400` if `before` is `null`; `404` for unknown ids |
 | `GET /v1/tokens` | → `[{id, clientName, scopes, createdAt, lastUsedAt, revoked}]` |
-| `POST /v1/tokens` | `{clientName, scopes:['read']\|['read','write']}` → `201 {id, token, mcpUrl}` (token shown once) |
+| `POST /v1/tokens` | `{clientName, scopes:['read']\|['read','write']}` → `201 {id, token, mcpUrl, connectorUrl}` (token shown once). `connectorUrl` is `<origin>/mcp` (no secret). `mcpUrl` is `<origin>/mcp/<token>` while `MCP_LEGACY_TOKEN_URLS` is on, else equal to `connectorUrl` |
 | `PATCH /v1/tokens/:id` | `{scopes}` → `200` with the updated token (same shape as the list items); `403` if revoked |
-| `DELETE /v1/tokens/:id` · `DELETE /v1/tokens` | revoke one / all → `204` |
-| `DELETE /v1/account` | deletes the user and all rows → `204` |
+| `DELETE /v1/tokens/:id` · `DELETE /v1/tokens` | revoke one / all → `204`; also removes the OAuth grants linked to them |
+| `DELETE /v1/account` | deletes the user and all rows, and the user's OAuth grants → `204` |
 
 Errors: `{error: string}` with 400 (validation), 401 (missing/bad auth), 403 (revoked / scope), 404, 405, 409, 413 (body > 256 KB), 500. Plan/session arrays and strings are bounded (≤14 workouts, ≤30 exercises per workout, ≤20 sets per exercise, ≤300 completed sets per session, names ≤200 chars, free text ≤2000); only the newest 50 `plan_changes` per user are kept, so undoing a pruned change is 404. A device secret is not accepted on `/mcp` and an AI token is not accepted on `/v1` (both 401).
 
-### 4.4 MCP (`/mcp/:token` and `/mcp` + Bearer)
+### 4.4 MCP (`/mcp` with OAuth or Bearer; deprecated `/mcp/:token`)
 
-Stateless **Streamable HTTP** transport (upgrade `@modelcontextprotocol/sdk`; use its web-standard transport, one server instance per request, no in-memory session map). Remove the SSE endpoints and the `/u/:userId/*` routes. JSON responses only: `POST` carries JSON-RPC, `GET`/`DELETE` return 405. Unknown token → 401, revoked → 403.
+Stateless **Streamable HTTP** transport (upgrade `@modelcontextprotocol/sdk`; use its web-standard transport, one server instance per request, no in-memory session map). Remove the SSE endpoints and the `/u/:userId/*` routes. JSON responses only: `POST` carries JSON-RPC, `GET`/`DELETE` return 405.
+
+Every caller resolves to one AI connection (an `api_tokens` row), whose name and scopes the tools use:
+- **OAuth access token** on `/mcp` (§4.4.1). Missing, unknown or expired → 401 with `WWW-Authenticate: Bearer … resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp"`; connection revoked or deleted → 401 `invalid_token`.
+- **`Authorization: Bearer wp_…`** on `/mcp`. Unknown token → 401, revoked → 403.
+- **Deprecated `/mcp/wp_…`** (secret in the path, so in request logs and history). Works while `MCP_LEGACY_TOKEN_URLS` is on (default; `false`/`0`/`off` turns it off). Each use logs a deprecation notice naming the connection id, never the token. Off → 410 with the connector URL, without reading the token.
+
+#### 4.4.1 OAuth 2.1 (`@cloudflare/workers-oauth-provider`, KV binding `OAUTH_KV`)
+
+| Path | Purpose |
+|---|---|
+| `GET /.well-known/oauth-protected-resource/mcp` | RFC 9728: resource `<origin>/mcp`, authorization server `<origin>` |
+| `GET /.well-known/oauth-authorization-server` | RFC 8414 metadata; scopes `read`, `write`; PKCE `S256` only |
+| `POST /oauth/register` | RFC 7591 dynamic client registration (clients expire after 90 days unused) |
+| `GET/POST /oauth/authorize` | Consent page (ours, `src/authorize.ts`) |
+| `POST /oauth/token` | Code exchange (PKCE verified), refresh (rotating), RFC 7009 revocation |
+
+Consent and account linking: the account is anonymous (D2), so there is no web sign-in yet (#34). The page shows the client name (marked unverified for registered clients), the redirect host (with a warning for localhost) and the access asked for, and asks for the **connection URL** from Connect AI (the `mcpUrl` above, or its bare `wp_` token) in a password field. It is posted to the same origin, never put in a URL, and checked against its SHA-256 like any MCP call; device secrets are refused. Allow links the grant to that connection by id; the grant never holds the secret. Wrong, unknown or revoked connections re-show the page with an error and no redirect. Deny redirects with `access_denied`. A request without S256 PKCE is redirected with `invalid_request` (every client, public or confidential). The page cannot be framed (CSP `frame-ancestors 'none'`, `X-Frame-Options: DENY`), is `no-store`, runs no script, and its form needs the single-use handle plus its `__Host-` cookie; cross-site posts get 403.
+
+Scopes: a grant gets what the client asked for (`write` implies `read`), or both when it asked for none. On each request the effective scopes are the token's scopes ∩ the connection's current scopes, so the per-AI Write toggle and Revoke in the app apply at once. Token refresh is refused (`invalid_grant`, grant revoked) once the connection is revoked or deleted. Access tokens last 1 hour; a grant expires after 30 days without a refresh.
 
 Read tools (scope `read`):
 - `get_plan {}` → `{version, plan}`
@@ -88,7 +107,7 @@ Write tools (scope `write`; each bumps `version`, writes a `plan_changes` row wi
 Unknown ids → tool result with `isError:true` and a message listing valid ids. A user with no plan gets a clear error from edit tools ("open the app once to sync your plan, or call create_plan"). Write tools stay listed for read-only tokens and return an `isError` result telling the user to grant write access in the app. Weights use the unit already in the plan (kg if none). `create_plan` sets `currentWeek: 1` and stores the rationale as `whyFullBody`.
 
 ### 4.5 Ops
-`wrangler.jsonc` keeps placeholder ids (owner provisions; #40). Add `npm run typecheck`, tests (vitest + `@cloudflare/vitest-plugin`, the renamed successor of the deprecated `@cloudflare/vitest-pool-workers`, against local D1) covering auth, every `/v1` route, every MCP tool, scope enforcement and 409 paths. Add a `backend` job to `.github/workflows/ci.yml` (install, typecheck, test).
+`wrangler.jsonc` keeps placeholder ids (owner provisions; #40), including the `OAUTH_KV` namespace for OAuth (§4.4.1) and the `MCP_LEGACY_TOKEN_URLS` var. Add `npm run typecheck`, tests (vitest + `@cloudflare/vitest-plugin`, the renamed successor of the deprecated `@cloudflare/vitest-pool-workers`, against local D1) covering auth, every `/v1` route, every MCP tool, scope enforcement and 409 paths. Add a `backend` job to `.github/workflows/ci.yml` (install, typecheck, test).
 
 ## 5. Phase 2 — Flutter ↔ backend
 
@@ -101,12 +120,12 @@ Unknown ids → tool result with `isError:true` and a message listing valid ids.
 7. Tests use a fake `ApiClient`; no real network in `flutter test`.
 
 ## 6. Phase 3 — Integration tests & cleanup
-- Worker: end-to-end test: register → push plan → MCP `tools/call update_exercise` via `/mcp/:token` → `GET /v1/changes` shows it → undo restores.
+- Worker: end-to-end test: register → push plan → MCP `tools/call update_exercise` via `/mcp/:token` → `GET /v1/changes` shows it → undo restores. OAuth: the SDK client runs discovery → registration → PKCE authorize (consent page) → token → `tools/list` (`backend/test/oauth.test.ts`).
 - Flutter: sync service tests (409, outbox retry, mid-workout hold, undo).
 - Playwright e2e still green against the web build with no backend configured.
 - Update `README.md` (how to run the Worker locally and point the app at it) and `ARCHIVE.md` §10.
 
 ## 7. Definition of done (MVP)
-With the Worker running (local `wrangler dev` or deployed) and the app built with `API_BASE_URL`: onboard → Connect AI → paste URL into Claude → "lower my squat to 4×3" → the change appears in the app with Undo → log a workout → Claude's `get_history` sees it → Calendar/Progress show it → delete account works.
+With the Worker running (local `wrangler dev` or deployed) and the app built with `API_BASE_URL`: onboard → Connect AI → paste URL into Claude (or add `<host>/mcp` and paste the URL on the sign-in page, §4.4.1) → "lower my squat to 4×3" → the change appears in the app with Undo → log a workout → Claude's `get_history` sees it → Calendar/Progress show it → delete account works.
 
 Run it locally: see [README, "Run against a local backend"](../../README.md#run-against-a-local-backend).
