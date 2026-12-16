@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.2](https://github.com/Shir0o/workout-planner/compare/v1.3.1...v1.3.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **privacy:** allow local erase, fix offline delete copy and font disclosure (closes [#89](https://github.com/Shir0o/workout-planner/issues/89)) ([#90](https://github.com/Shir0o/workout-planner/issues/90)) ([c8b2af8](https://github.com/Shir0o/workout-planner/commit/c8b2af86752d9bb3ca0613bb54b891a384105860))
+
 ## [1.3.1](https://github.com/Shir0o/workout-planner/compare/v1.3.0...v1.3.1) (2026-12-16)
 
 
