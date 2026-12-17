@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/Shir0o/workout-planner/compare/v1.5.0...v1.6.0) (2026-12-17)
+
+
+### Features
+
+* **backend:** OAuth 2.1 with PKCE for the MCP connector ([#88](https://github.com/Shir0o/workout-planner/issues/88)) ([c24434e](https://github.com/Shir0o/workout-planner/commit/c24434e837946baff55519a01538eaac478fdb9f))
+
 ## [1.5.0](https://github.com/Shir0o/workout-planner/compare/v1.4.0...v1.5.0) (2026-12-17)
 
 
