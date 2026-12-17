@@ -9,7 +9,7 @@ import 'package:workout_planner/ui/views/workout_editor_view.dart';
 
 Future<LocalStorageService> _storage() async {
   SharedPreferences.setMockInitialValues({});
-  return LocalStorageService.init();
+  return LocalStorageService(await SharedPreferences.getInstance());
 }
 
 void _usePhoneWindow(WidgetTester tester) {

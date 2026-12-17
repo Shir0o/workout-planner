@@ -62,6 +62,8 @@ abstract class SyncDelegate {
   Future<bool> recoverAccount(String code);
 
   /// Deletes the server account (queued when offline) and forgets the
-  /// device credentials. Never throws.
-  Future<void> deleteAccount();
+  /// device credentials. Returns true when the server delete completed now
+  /// (or there was nothing to delete), false when it is queued for later.
+  /// Never throws.
+  Future<bool> deleteAccount();
 }

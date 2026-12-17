@@ -821,11 +821,15 @@ class PastSession {
 
   /// Derives calendar / day-log entries from real session logs, oldest first.
   /// A PR badge marks an exercise whose best e1RM (sets of <=5 reps) beats
-  /// everything logged earlier for the same exercise name.
-  static List<PastSession> fromLogs(List<WorkoutSessionLog> logs) {
+  /// everything logged earlier for the same exercise name. A date-range query
+  /// passes the best before the range in [priorBestByName].
+  static List<PastSession> fromLogs(
+    List<WorkoutSessionLog> logs, {
+    Map<String, double> priorBestByName = const {},
+  }) {
     final sorted = List<WorkoutSessionLog>.from(logs)
       ..sort((a, b) => a.startTime.compareTo(b.startTime));
-    final bestByName = <String, double>{};
+    final bestByName = <String, double>{...priorBestByName};
     final sessions = <PastSession>[];
     String two(int n) => n.toString().padLeft(2, '0');
     String clock(DateTime t) => '${two(t.hour)}:${two(t.minute)}';

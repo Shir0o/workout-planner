@@ -62,7 +62,7 @@ Guiding principles
 
 **Settings contains:** Connect AI (MCP) · Progress (weekly sets per muscle, upper/lower balance, deload countdown, e1RM list) · Calendar (tap a past day → that day's log) · Units · Privacy
 
-**Privacy:** revoke AI access anytime · per-AI read/write scopes · full data export · delete account + data. Turn 12 decisions: export built on-device (works offline, no account needed), JSON default; delete = choose keep data on phone (default) or erase everything; hold 3 s to confirm; server erased now, backups within 30 days; offline delete is queued; no account → only Export shows.
+**Privacy:** revoke AI access anytime · per-AI read/write scopes · full data export · delete account + data. Turn 12 decisions: export built on-device (works offline, no account needed), JSON default; delete = choose keep data on phone (default) or erase everything; hold 3 s to confirm; server erased when online, backups within 30 days; offline delete is queued and the confirmation/success copy says so; no account → Export and Erase local data show (local erase added for privacy compliance #89).
 
 **MCP tools exposed:** read plan & history (incl. logged sets, so the AI can adjust future plans) · create/edit workouts · swap exercises · adjust load/progression · read recovery · export. Supported clients: Claude, Gemini, ChatGPT, any MCP client. Sources reach the AI by pasting a link in chat, plus an in-app Share-to-AI button. New or changed plans just appear in the app + push notification.
 
@@ -145,6 +145,8 @@ Weekly sets: chest 7 · back 9 · shoulders 4 · quads 10 · hams/glutes 10 · r
 Plan to remove mocks and ship a working v1 lives in `MVP.md`. Owner approved: AI connects via a secret token in the MCP URL (OAuth later) · anonymous device account on Connect AI (sign-in providers later) · server holds the plan with a version number, stale app pushes take the server copy · a new AI plan replaces the active one with Undo (after-current-block card later) · local storage stays shared_preferences JSON (SQLite later). Coach, paywall, push notifications, Live Activity and share extension are hidden behind a flag; each deferred item has a GitHub issue labelled `post-mvp`.
 
 **D1 update (2026-12-16, #33):** AI apps now connect with OAuth 2.1 to `https://<host>/mcp` (discovery, dynamic client registration, PKCE). The account is still anonymous, so the consent page links the AI app to an existing connection: the user pastes the connection URL from Connect AI there (POST body, never a URL). Token URLs keep working as MCP endpoints behind `MCP_LEGACY_TOKEN_URLS` until the app shows the new flow; the app is given the token URL either way, to paste on the consent page. Details in `MVP.md` D1 and §4.4.
+
+**Update (2026-12-17):** local storage moved to SQLite (#39 / #92); the old `shared_preferences` copy is removed after the verified import (#95).
 
 ## 10. Next steps (updated 2026-10-21)
 **2026-10-21:** the MVP build (mocks removed, Worker backend, sync, Connect AI) is done per `MVP.md`. Remaining work is issues #33–#43 (label `post-mvp`), most urgently #40 (provision Cloudflare + deploy the Worker, then set the `API_BASE_URL` repo variable for releases).

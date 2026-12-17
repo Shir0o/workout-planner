@@ -60,7 +60,7 @@ class RecordingSync implements SyncDelegate {
   @override
   Future<bool> recoverAccount(String code) async => false;
   @override
-  Future<void> deleteAccount() async {}
+  Future<bool> deleteAccount() async => true;
 }
 
 WorkoutSessionLog logAt(
@@ -275,7 +275,7 @@ void main() {
     expect(vm.otherPlans.map((p) => p.id), contains(previous));
   });
 
-  test('two sessions on one day are both reachable', () {
+  test('two sessions on one day are both reachable', () async {
     final day = DateTime(2026, 10, 20, 18);
     final vm = WorkoutViewModel();
     vm.setStateForTest(
@@ -285,7 +285,10 @@ void main() {
       ],
     );
 
-    expect(vm.sessionsForDate(day).map((s) => s.id), ['morning', 'evening']);
+    expect((await vm.sessionsForDate(day)).map((s) => s.id), [
+      'morning',
+      'evening',
+    ]);
     vm.selectCalendarDate(day);
     expect(vm.selectedDaySessions, hasLength(2));
   });

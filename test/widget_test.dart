@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:workout_planner/data/services/local_storage_service.dart';
+
+import 'support/sqlite_test_storage.dart';
+
 import 'package:workout_planner/domain/data/seed_data.dart';
 import 'package:workout_planner/domain/models/models.dart';
+import 'package:workout_planner/ui/theme/app_theme.dart';
 import 'package:workout_planner/ui/view_models/workout_view_model.dart';
 import 'package:workout_planner/ui/views/add_exercise_bottom_sheet.dart';
 import 'package:workout_planner/ui/views/calendar_view.dart';
@@ -149,7 +152,7 @@ void main() {
 
     test('Selects the workout after the most recently logged one', () async {
       SharedPreferences.setMockInitialValues({});
-      final storage = await LocalStorageService.init();
+      final storage = await openSqliteTestStorage();
       await storage.saveWorkoutSessionLog(_todayLog()); // Workout A
       final vm = WorkoutViewModel(storageService: storage);
       expect(vm.selectedWorkout?.key, 'B');
@@ -170,16 +173,16 @@ void main() {
     ];
     for (final clock in historyClocks) {
       test('History reads real logs: hint, weekly sets, e1RM, past sessions '
-          '($clock)', () {
+          '($clock)', () async {
         final vm = WorkoutViewModel(now: () => clock);
         vm.setStateForTest(sessionLogs: [_todayLog(clock)]);
-        expect(vm.lastSessionHint('Back squat'), 'last: 100×4');
-        expect(vm.lastSessionHint('Bench press'), isNull);
+        expect(await vm.lastSessionHint('Back squat'), 'last: 100×4');
+        expect(await vm.lastSessionHint('Bench press'), isNull);
         expect(vm.weeklySetsByMuscle[MuscleGroup.quads], 2);
         final e1rm = vm.e1rmEntries.single;
         expect(e1rm.exerciseName, 'Back squat');
         expect(e1rm.e1rmKg, closeTo(113.33, 0.01));
-        expect(vm.pastSessions.single.totalSets, 2);
+        expect((await vm.loadPastSessions()).single.totalSets, 2);
         expect(vm.selectedDaySession?.id, 'log-today');
         vm.dispose();
       });
@@ -615,12 +618,42 @@ void main() {
       },
     );
 
+    testWidgets('CalendarView: today highlight follows the injected clock', (
+      tester,
+    ) async {
+      final fixedNow = DateTime(2026, 6, 17, 12, 0);
+      final viewModel = WorkoutViewModel(now: () => fixedNow);
+      // Select yesterday so today renders in its unselected highlight state.
+      viewModel.selectCalendarDate(DateTime(2026, 6, 16));
+
+      await tester.pumpWidget(
+        MaterialApp(home: CalendarView(viewModel: viewModel)),
+      );
+      await tester.pumpAndSettle();
+
+      Border? borderOf(int day) {
+        final container = tester.widget<Container>(
+          find.descendant(
+            of: find.byKey(Key('calendar-day-$day')),
+            matching: find.byType(Container),
+          ),
+        );
+        final decoration = container.decoration as BoxDecoration?;
+        return decoration?.border as Border?;
+      }
+
+      expect(borderOf(17)?.top.color, AppColors.textMuted);
+      expect(borderOf(18), isNull);
+
+      viewModel.dispose();
+    });
+
     testWidgets('DayLogView: displays workout log details and edits set', (
       tester,
     ) async {
       final viewModel = WorkoutViewModel();
       viewModel.setStateForTest(sessionLogs: [_todayLog()]);
-      final session = viewModel.pastSessions.firstWhere(
+      final session = (await viewModel.loadPastSessions()).firstWhere(
         (s) => s.id == 'log-today',
       );
 
@@ -668,7 +701,7 @@ void main() {
       final viewModel = WorkoutViewModel();
       viewModel.setWeightUnit(WeightUnit.lb);
       viewModel.setStateForTest(sessionLogs: [_todayLog()]);
-      final session = viewModel.pastSessions.firstWhere(
+      final session = (await viewModel.loadPastSessions()).firstWhere(
         (s) => s.id == 'log-today',
       );
 
@@ -710,7 +743,7 @@ void main() {
     ) async {
       final viewModel = WorkoutViewModel();
       viewModel.setStateForTest(sessionLogs: [_todayLog()]);
-      final session = viewModel.pastSessions.first;
+      final session = (await viewModel.loadPastSessions()).first;
       var deleted = false;
 
       await tester.pumpWidget(

@@ -23,13 +23,21 @@ class DeleteAccountView extends StatefulWidget {
 }
 
 class _DeleteAccountViewState extends State<DeleteAccountView> {
-  // Option 0: Keep my data on this phone (default, safer)
-  // Option 1: Erase everything
-  int _selectedOption = 0;
+  // Keep my data on this phone (default, safer) vs. erase everything.
+  late bool _eraseEverything;
+
+  @override
+  void initState() {
+    super.initState();
+    // With no account there is no server copy to keep separate, so the only
+    // meaningful choice is erasing the local data.
+    _eraseEverything = !widget.viewModel.hasAccount;
+  }
 
   @override
   Widget build(BuildContext context) {
     final viewModel = widget.viewModel;
+    final hasAccount = viewModel.hasAccount;
     final planCount =
         (viewModel.currentPlan != null ? 1 : 0) + viewModel.otherPlans.length;
     final sessionCount = viewModel.sessionLogs.length;
@@ -69,7 +77,7 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
 
                       // Title
                       Text(
-                        'DELETE ACCOUNT',
+                        hasAccount ? 'DELETE ACCOUNT' : 'ERASE DATA',
                         style: AppTypography.display(
                           fontSize: 48,
                           height: 0.95,
@@ -79,7 +87,9 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
 
                       // Subtitle
                       Text(
-                        'Always erased: your sign-in, the server copy, and both AI connections.',
+                        hasAccount
+                            ? 'Always erased: your sign-in, the server copy, and both AI connections.'
+                            : 'Erases your plans, logs, and settings on this phone. The app starts fresh.',
                         style: AppTypography.mono(
                           fontSize: 12.5,
                           color: AppColors.textMuted,
@@ -88,84 +98,87 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
                       ),
                       const SizedBox(height: 20),
 
-                      // Choice Option 1: Keep my data on this phone (Default)
-                      InkWell(
-                        key: const Key('delete-choice-keep-data'),
-                        onTap: () => setState(() => _selectedOption = 0),
-                        borderRadius: BorderRadius.circular(16),
-                        child: Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface1,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: _selectedOption == 0
-                                  ? AppColors.textPrimary
-                                  : AppColors.borderMedium,
-                              width: _selectedOption == 0 ? 2 : 1,
+                      if (hasAccount) ...[
+                        // Choice Option 1: Keep my data on this phone (Default)
+                        InkWell(
+                          key: const Key('delete-choice-keep-data'),
+                          onTap: () => setState(() => _eraseEverything = false),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface1,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: !_eraseEverything
+                                    ? AppColors.textPrimary
+                                    : AppColors.borderMedium,
+                                width: !_eraseEverything ? 2 : 1,
+                              ),
                             ),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 22,
-                                height: 22,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: _selectedOption == 0
-                                        ? AppColors.textPrimary
-                                        : AppColors.textSubtle,
-                                    width: 2,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 22,
+                                  height: 22,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: !_eraseEverything
+                                          ? AppColors.textPrimary
+                                          : AppColors.textSubtle,
+                                      width: 2,
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: !_eraseEverything
+                                      ? Container(
+                                          width: 10,
+                                          height: 10,
+                                          decoration: const BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                        )
+                                      : null,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Keep my data on this phone',
+                                        style: AppTypography.body(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Plans and logs stay. Keep training offline, like before you connected an AI.',
+                                        style: AppTypography.mono(
+                                          fontSize: 12,
+                                          color: AppColors.textMuted,
+                                          height: 1.45,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                alignment: Alignment.center,
-                                child: _selectedOption == 0
-                                    ? Container(
-                                        width: 10,
-                                        height: 10,
-                                        decoration: const BoxDecoration(
-                                          shape: BoxShape.circle,
-                                          color: AppColors.textPrimary,
-                                        ),
-                                      )
-                                    : null,
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Keep my data on this phone',
-                                      style: AppTypography.body(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Plans and logs stay. Keep training offline, like before you connected an AI.',
-                                      style: AppTypography.mono(
-                                        fontSize: 12,
-                                        color: AppColors.textMuted,
-                                        height: 1.45,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
+                        const SizedBox(height: 12),
+                      ],
 
                       // Choice Option 2: Erase everything
                       InkWell(
                         key: const Key('delete-choice-erase-all'),
-                        onTap: () => setState(() => _selectedOption = 1),
+                        onTap: () => setState(() => _eraseEverything = true),
                         borderRadius: BorderRadius.circular(16),
                         child: Container(
                           padding: const EdgeInsets.all(16),
@@ -173,10 +186,10 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
                             color: AppColors.surface1,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: _selectedOption == 1
+                              color: _eraseEverything
                                   ? AppColors.textPrimary
                                   : AppColors.borderMedium,
-                              width: _selectedOption == 1 ? 2 : 1,
+                              width: _eraseEverything ? 2 : 1,
                             ),
                           ),
                           child: Row(
@@ -188,14 +201,14 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: _selectedOption == 1
+                                    color: _eraseEverything
                                         ? AppColors.textPrimary
                                         : AppColors.textSubtle,
                                     width: 2,
                                   ),
                                 ),
                                 alignment: Alignment.center,
-                                child: _selectedOption == 1
+                                child: _eraseEverything
                                     ? Container(
                                         width: 10,
                                         height: 10,
@@ -220,7 +233,9 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      'Also wipes this phone: $planCount plans, $sessionCount sessions, PRs. The app starts fresh.',
+                                      hasAccount
+                                          ? 'Also wipes this phone: $planCount plans, $sessionCount sessions, PRs. The app starts fresh.'
+                                          : 'Wipes this phone: $planCount plans, $sessionCount sessions, PRs. The app starts fresh.',
                                       style: AppTypography.mono(
                                         fontSize: 12,
                                         color: AppColors.textMuted,
@@ -310,7 +325,7 @@ class _DeleteAccountViewState extends State<DeleteAccountView> {
                             MaterialPageRoute(
                               builder: (context) => HoldToConfirmDeleteView(
                                 viewModel: viewModel,
-                                eraseEverything: _selectedOption == 1,
+                                eraseEverything: _eraseEverything,
                               ),
                             ),
                           );

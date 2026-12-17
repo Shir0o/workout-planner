@@ -40,9 +40,6 @@ class SettingsView extends StatelessWidget {
             businessFeatures &&
             viewModel.subscriptionTier == SubscriptionTier.free;
         final now = DateTime.now();
-        final sessionsThisMonth = viewModel.pastSessions
-            .where((s) => s.date.year == now.year && s.date.month == now.month)
-            .length;
 
         return Scaffold(
           backgroundColor: AppColors.background,
@@ -190,17 +187,23 @@ class SettingsView extends StatelessWidget {
                         },
                       ),
                       const SizedBox(height: 8),
-                      _buildNavTile(
-                        title: 'Calendar',
-                        subtitle: '$sessionsThisMonth sessions this month',
-                        subtitleColor: AppColors.textMuted,
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) =>
-                                  CalendarView(viewModel: viewModel),
-                            ),
+                      FutureBuilder<int>(
+                        future: viewModel.sessionCountForMonth(now),
+                        builder: (context, snapshot) {
+                          return _buildNavTile(
+                            title: 'Calendar',
+                            subtitle:
+                                '${snapshot.data ?? 0} sessions this month',
+                            subtitleColor: AppColors.textMuted,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      CalendarView(viewModel: viewModel),
+                                ),
+                              );
+                            },
                           );
                         },
                       ),

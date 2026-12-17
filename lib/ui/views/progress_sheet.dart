@@ -24,6 +24,32 @@ class ProgressSheet extends StatefulWidget {
 class _ProgressSheetState extends State<ProgressSheet> {
   ProgressType _selectedType = ProgressType.weight;
   int _selectedPercent = 4; // default +4%
+  DateTime? _lastLoggedAt;
+  bool _allRepsHit = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
+  @override
+  void didUpdateWidget(covariant ProgressSheet oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.exercise.id != widget.exercise.id) _loadHistory();
+  }
+
+  Future<void> _loadHistory() async {
+    final last = await widget.viewModel.lastLoggedAtForExercise(
+      widget.exercise,
+    );
+    final hit = await widget.viewModel.allRepsHitLastTime(widget.exercise);
+    if (!mounted) return;
+    setState(() {
+      _lastLoggedAt = last;
+      _allRepsHit = hit;
+    });
+  }
 
   double get _baseWeight {
     if (widget.exercise.sets.isNotEmpty) {
@@ -57,11 +83,8 @@ class _ProgressSheetState extends State<ProgressSheet> {
   int get _baseSets =>
       widget.exercise.sets.isEmpty ? 1 : widget.exercise.sets.length;
 
-  /// True when every logged set for this lift reached its rep target.
-  bool get _allRepsHit => widget.viewModel.allRepsHitLastTime(widget.exercise);
-
   String get _headerLabel {
-    final last = widget.viewModel.lastLoggedAtFor(widget.exercise.name);
+    final last = _lastLoggedAt;
     if (last == null) return 'NO HISTORY YET · START LIGHT';
     final days = DateTime.now().difference(last).inDays;
     if (days < 7) return 'LAST LOGGED THIS WEEK';

@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/sqlite_test_storage.dart';
+
 import 'package:workout_planner/data/services/local_storage_service.dart';
 import 'package:workout_planner/domain/models/models.dart';
 import 'package:workout_planner/ui/view_models/workout_view_model.dart';
@@ -12,7 +15,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    storage = await LocalStorageService.init();
+    storage = await openSqliteTestStorage();
     vm = WorkoutViewModel(storageService: storage);
     vm.setWeightUnit(WeightUnit.lb);
   });
@@ -44,10 +47,10 @@ void main() {
     );
   }
 
-  test('last-session hint converts a stored kg weight once', () {
+  test('last-session hint converts a stored kg weight once', () async {
     vm.setStateForTest(sessionLogs: [lbLog()]);
 
-    expect(vm.lastSessionHint('Back squat'), 'last: 220.5×4');
+    expect(await vm.lastSessionHint('Back squat'), 'last: 220.5×4');
   });
 
   test('e1RM uses the stored kg weight even when the old unit says lb', () {

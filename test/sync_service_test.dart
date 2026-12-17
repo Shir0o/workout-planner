@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/sqlite_test_storage.dart';
+
 import 'package:workout_planner/data/services/api_client.dart';
 import 'package:workout_planner/data/services/local_storage_service.dart';
 import 'package:workout_planner/data/services/secret_store.dart';
@@ -83,7 +86,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
-    storage = await LocalStorageService.init();
+    storage = await openSqliteTestStorage();
     worker = FakeWorker();
     secrets = _FlakySecretStore();
     vm = WorkoutViewModel(storageService: storage);
@@ -599,6 +602,7 @@ void main() {
       expect(storage.getPlanVersion(), 0);
       expect(storage.getOutbox(), isEmpty);
       expect(secrets.values, isEmpty);
+      expect(vm.serverDeleteQueued, isFalse);
     });
 
     test('offline: queued and sent on the next sync', () async {
@@ -610,6 +614,7 @@ void main() {
       await vm.deleteRemoteAccountOnly();
 
       expect(vm.hasAccount, isFalse);
+      expect(vm.serverDeleteQueued, isTrue);
       expect(sync.isRegistered, isFalse);
       expect(await secrets.read(SyncService.deviceSecretKey), isNull);
       expect(await secrets.read(SyncService.pendingDeleteSecretKey), oldSecret);

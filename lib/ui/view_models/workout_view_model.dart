@@ -58,6 +58,21 @@ class WorkoutViewModel extends ChangeNotifier {
   late DateTime _calendarMonth;
   DateTime? _selectedCalendarDate;
 
+  // History read through the indexed storage queries. The view model keeps
+  // these caches so views stay synchronous; on SQLite the queries return the
+  // rows without scanning the full in-memory session list.
+  List<PastSession> _calendarMonthSessions = const [];
+  List<PastSession> _selectedDaySessions = const [];
+  String _calendarHistoryKey = '';
+  Map<MuscleGroup, int> _weeklySetsByMuscle = {
+    for (final m in MuscleGroup.values) m: 0,
+  };
+  List<E1rmEntry> _e1rmEntries = const [];
+  int _historyRevision = 0;
+  bool _disposed = false;
+  Future<void>? _calendarLoad;
+  Future<void>? _progressLoad;
+
   // Active workout session state
   bool _isWorkoutActive = false;
   DateTime? _workoutStartTime;
@@ -110,6 +125,7 @@ class WorkoutViewModel extends ChangeNotifier {
   // Account & Remote Access (Turn 12)
   bool _hasAccount = false;
   String _userEmail = '';
+  bool _serverDeleteQueued = false;
 
   // Turn 11: Notification Preferences
   NotificationPreferences _notificationPreferences =
@@ -121,6 +137,19 @@ class WorkoutViewModel extends ChangeNotifier {
   bool _showEarlyRestTip = false;
   String? _earlyRestTipMessage;
 
+  StreamSubscription<Object>? _storageErrors;
+
+  /// A storage write failed and storage reloaded what is on disk: show the
+  /// history that was actually kept, and say so.
+  void _onStorageWriteFailed() {
+    final svc = storageService;
+    if (svc == null) return;
+    _sessionLogs = svc.getWorkoutSessionLogs();
+    _refreshProgressFlags();
+    _refreshHistoryViews();
+    showMessage("Couldn't save your last change");
+  }
+
   WorkoutViewModel({
     this.storageService,
     this.remoteUndo,
@@ -128,8 +157,15 @@ class WorkoutViewModel extends ChangeNotifier {
     this.billing,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now {
-    if (storageService != null) {
+    final svc = storageService;
+    if (svc != null) {
       _loadFromStorage();
+      _storageErrors = svc.writeErrors.listen((_) => _onStorageWriteFailed());
+      if (svc.restoredFromLegacyCopy) {
+        _pendingMessage =
+            'Saved data was missing, so an older copy on this device was '
+            'restored';
+      }
     } else {
       _loadSeedPlan();
     }
@@ -137,6 +173,7 @@ class WorkoutViewModel extends ChangeNotifier {
     _calendarMonth = DateTime(today.year, today.month, 1);
     _selectedCalendarDate = DateTime(today.year, today.month, today.day);
     if (!hasActiveSession) _selectedWorkoutIndex = _nextWorkoutIndex();
+    _refreshHistoryViews();
   }
 
   /// Index of the workout after the most recently logged one, else 0.
@@ -165,6 +202,7 @@ class WorkoutViewModel extends ChangeNotifier {
     List<CoachClient>? coachClients,
     HeldAiEdit? heldAiEdit,
     SubscriptionInfo? subscriptionInfo,
+    bool? serverDeleteQueued,
   }) {
     _connectedAis = connectedAis ?? _connectedAis;
     _hasAccount = hasAccount ?? _hasAccount;
@@ -176,11 +214,14 @@ class WorkoutViewModel extends ChangeNotifier {
     _coachClients = coachClients ?? _coachClients;
     _heldAiEdit = heldAiEdit ?? _heldAiEdit;
     _subscriptionInfo = subscriptionInfo ?? _subscriptionInfo;
+    _serverDeleteQueued = serverDeleteQueued ?? _serverDeleteQueued;
+    if (sessionLogs != null) _refreshHistoryViewsFromMemory();
     notifyListeners();
   }
 
   bool get isOnboardingComplete => _isOnboardingComplete;
   bool get hasAccount => _hasAccount;
+  bool get serverDeleteQueued => _serverDeleteQueued;
   String get userEmail => _userEmail;
   bool get hasActiveSubscription => _subscriptionInfo.tier.hasProAccess;
   SubscriptionInfo get subscriptionInfo => _subscriptionInfo;
@@ -244,9 +285,12 @@ class WorkoutViewModel extends ChangeNotifier {
   String get mcpTokenMasked => _mcpTokenMasked;
 
   /// Calendar / day-log view of [sessionLogs], oldest first.
-  List<PastSession> get pastSessions => PastSession.fromLogs(_sessionLogs);
+  List<PastSession> get calendarMonthSessions => _calendarMonthSessions;
   DateTime get calendarMonth => _calendarMonth;
   DateTime? get selectedCalendarDate => _selectedCalendarDate;
+
+  /// Today's date from the injected clock, for date-dependent views.
+  DateTime get today => _now();
   bool get isWorkoutActive => _isWorkoutActive;
   bool get hasActiveSession => _activeSession != null;
 
@@ -756,6 +800,7 @@ class WorkoutViewModel extends ChangeNotifier {
   Future<void> reloadFromStorage() async {
     if (storageService != null) {
       _loadFromStorage();
+      _refreshHistoryViews();
     }
   }
 
@@ -864,15 +909,12 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   /// Last time this lift was logged, if ever.
-  DateTime? lastLoggedAtFor(String exerciseName) {
+  Future<DateTime?> lastLoggedAtForExercise(Exercise exercise) async {
+    final sets = await _setsForExercise(exercise);
     DateTime? latest;
-    final needle = exerciseName.trim().toLowerCase();
-    for (final log in _sessionLogs) {
-      for (final set in log.completedSets) {
-        if (set.exerciseName.trim().toLowerCase() != needle) continue;
-        if (latest == null || set.completedAt.isAfter(latest)) {
-          latest = set.completedAt;
-        }
+    for (final set in sets) {
+      if (latest == null || set.completedAt.isAfter(latest)) {
+        latest = set.completedAt;
       }
     }
     return latest;
@@ -880,23 +922,14 @@ class WorkoutViewModel extends ChangeNotifier {
 
   /// Did every set for this lift in the most recent session reach its planned
   /// rep target? Older sessions do not count.
-  bool allRepsHitLastTime(Exercise exercise) {
-    final needle = exercise.name.trim().toLowerCase();
+  Future<bool> allRepsHitLastTime(Exercise exercise) async {
     final target = exercise.sets.isEmpty ? 0 : exercise.sets.first.targetReps;
     if (target <= 0) return false;
-    WorkoutSessionLog? latest;
-    for (final log in _sessionLogs) {
-      if (!log.completedSets.any(
-        (s) => s.exerciseName.trim().toLowerCase() == needle,
-      )) {
-        continue;
-      }
-      if (latest == null || log.endTime.isAfter(latest.endTime)) latest = log;
-    }
-    if (latest == null) return false;
-    return latest.completedSets
-        .where((s) => s.exerciseName.trim().toLowerCase() == needle)
-        .every((s) => s.reps >= target);
+    final sets = await _setsForExercise(exercise);
+    if (sets.isEmpty) return false;
+    final latestAt = sets.last.completedAt;
+    final latest = sets.where((s) => s.completedAt == latestAt);
+    return latest.every((s) => s.reps >= target);
   }
 
   void cycleProgressionReminder() {
@@ -954,6 +987,7 @@ class WorkoutViewModel extends ChangeNotifier {
         connection.ai,
       ];
       await storageService?.setConnectedAis(_connectedAis);
+      _serverDeleteQueued = false;
     } finally {
       if (delegate.isRegistered && !_hasAccount) {
         _hasAccount = true;
@@ -1055,12 +1089,20 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// True when the server delete completed now or there was no delegate;
+  /// false when the backend queued it for the next connection.
+  Future<bool> _deleteRemoteAccount() async {
+    final delegate = syncDelegate;
+    return delegate == null ? true : delegate.deleteAccount();
+  }
+
   /// Turn 12c option 1 (default): "Keep data on phone"
   /// Erases remote account, server records, and unlinks MCP tokens/connected AIs,
   /// but keeps all local offline history, plans, and preferences intact.
   /// Offline, the server delete is queued (§5.6).
   Future<void> deleteRemoteAccountOnly() async {
-    await syncDelegate?.deleteAccount();
+    final completed = await _deleteRemoteAccount();
+    _serverDeleteQueued = !completed;
     await accountRemoved();
   }
 
@@ -1069,7 +1111,8 @@ class WorkoutViewModel extends ChangeNotifier {
   Future<void> wipeAllData() async {
     await storageService?.wipeData();
     // After the wipe, so a delete queued while offline is kept.
-    await syncDelegate?.deleteAccount();
+    final completed = await _deleteRemoteAccount();
+    _serverDeleteQueued = !completed;
     _connectedAis = [];
     _hasAccount = false;
     _userEmail = '';
@@ -1114,6 +1157,7 @@ class WorkoutViewModel extends ChangeNotifier {
     _heldServerPlan = null;
     _editedWhileHolding = false;
     _touchedByChange.clear();
+    _refreshHistoryViews();
     notifyListeners();
   }
 
@@ -1338,6 +1382,7 @@ class WorkoutViewModel extends ChangeNotifier {
   /// Called by the sync layer after a recovery code attached this device.
   Future<void> accountRestored() async {
     _hasAccount = true;
+    _serverDeleteQueued = false;
     await storageService?.setHasAccount(true);
     notifyListeners();
   }
@@ -1483,45 +1528,41 @@ class WorkoutViewModel extends ChangeNotifier {
   // Calendar methods
   void selectCalendarDate(DateTime date) {
     _selectedCalendarDate = date;
+    _syncCalendarHistory();
     notifyListeners();
   }
 
   void previousCalendarMonth() {
     _calendarMonth = DateTime(_calendarMonth.year, _calendarMonth.month - 1, 1);
+    _syncCalendarHistory();
     notifyListeners();
   }
 
   void nextCalendarMonth() {
     _calendarMonth = DateTime(_calendarMonth.year, _calendarMonth.month + 1, 1);
+    _syncCalendarHistory();
     notifyListeners();
   }
 
+  /// A session logged on [date], for the calendar grid cell.
   PastSession? getSessionForDate(DateTime date) {
-    final sessions = sessionsForDate(date);
-    return sessions.isEmpty ? null : sessions.last;
+    PastSession? match;
+    for (final session in _calendarMonthSessions) {
+      if (session.date.year == date.year &&
+          session.date.month == date.month &&
+          session.date.day == date.day) {
+        match = session;
+      }
+    }
+    return match;
   }
 
-  /// Every session logged on [date], oldest first. Two-a-days are real.
-  List<PastSession> sessionsForDate(DateTime date) {
-    return pastSessions
-        .where(
-          (s) =>
-              s.date.year == date.year &&
-              s.date.month == date.month &&
-              s.date.day == date.day,
-        )
-        .toList();
-  }
+  /// Every session logged on the selected date, oldest first. Two-a-days are
+  /// real.
+  List<PastSession> get selectedDaySessions => _selectedDaySessions;
 
-  PastSession? get selectedDaySession {
-    if (_selectedCalendarDate == null) return null;
-    return getSessionForDate(_selectedCalendarDate!);
-  }
-
-  List<PastSession> get selectedDaySessions {
-    final date = _selectedCalendarDate;
-    return date == null ? const [] : sessionsForDate(date);
-  }
+  PastSession? get selectedDaySession =>
+      _selectedDaySessions.isEmpty ? null : _selectedDaySessions.last;
 
   /// Persists an edited past day back into its [WorkoutSessionLog].
   void updatePastSession(PastSession updatedSession) {
@@ -1531,6 +1572,7 @@ class WorkoutViewModel extends ChangeNotifier {
     _sessionLogs = List.from(_sessionLogs)..[index] = updatedLog;
     storageService?.updateWorkoutSessionLog(updatedLog);
     syncDelegate?.sessionSaved(updatedLog);
+    _refreshHistoryViews();
     notifyListeners();
   }
 
@@ -1543,6 +1585,7 @@ class WorkoutViewModel extends ChangeNotifier {
     storageService?.deleteWorkoutSessionLog(sessionId);
     storageService?.addSessionTombstone(sessionId);
     syncDelegate?.sessionDeleted(sessionId);
+    _refreshHistoryViews();
     notifyListeners();
   }
 
@@ -1568,6 +1611,7 @@ class WorkoutViewModel extends ChangeNotifier {
       ..sort((a, b) => a.endTime.compareTo(b.endTime));
     storageService?.setWorkoutSessionLogs(_sessionLogs);
     _refreshProgressFlags();
+    _refreshHistoryViews();
     notifyListeners();
   }
 
@@ -1616,6 +1660,7 @@ class WorkoutViewModel extends ChangeNotifier {
     }
     _refreshPlanMeta();
     _refreshProgressFlags();
+    _refreshHistoryViews();
     for (final log in logs) {
       if (!previousIds.contains(log.id)) syncDelegate?.sessionSaved(log);
     }
@@ -1895,6 +1940,13 @@ class WorkoutViewModel extends ChangeNotifier {
     return true;
   }
 
+  /// Runs [body] so the storage writes it issues commit together.
+  void _atomically(void Function() body) {
+    final svc = storageService;
+    if (svc == null) return body();
+    svc.atomically(body);
+  }
+
   void _clearActiveSession() {
     _activeSession = null;
     _workoutStartTime = null;
@@ -1905,59 +1957,64 @@ class WorkoutViewModel extends ChangeNotifier {
   void finishWorkout() {
     _endSession();
 
-    // Persist workout session log only when at least one set was completed.
+    // The log, its sync upload and the end of the active session commit
+    // together, so a kill cannot leave a saved log with a session that
+    // restores and gets logged twice.
     final workout = selectedWorkout;
-    final completedSets = workout?.completedSets ?? 0;
-    if (workout != null && _workoutStartTime != null && completedSets > 0) {
-      final endTime = _now();
-      final duration = sessionDurationSeconds;
-      final completedSetLogs = <CompletedSetLog>[];
-      double totalVolume = 0.0;
+    _atomically(() {
+      // Persist workout session log only when at least one set was completed.
+      final completedSets = workout?.completedSets ?? 0;
+      if (workout != null && _workoutStartTime != null && completedSets > 0) {
+        final endTime = _now();
+        final duration = sessionDurationSeconds;
+        final completedSetLogs = <CompletedSetLog>[];
+        double totalVolume = 0.0;
 
-      for (final ex in workout.exercises) {
-        for (final s in ex.sets) {
-          if (s.isCompleted) {
-            final weight = s.loggedWeight;
-            final reps = s.loggedReps;
-            // Stored weights are kg even when the set carries a display unit.
-            final weightKg = weight;
-            totalVolume += weightKg * reps;
+        for (final ex in workout.exercises) {
+          for (final s in ex.sets) {
+            if (s.isCompleted) {
+              final weight = s.loggedWeight;
+              final reps = s.loggedReps;
+              // Stored weights are kg even when the set carries a display unit.
+              final weightKg = weight;
+              totalVolume += weightKg * reps;
 
-            completedSetLogs.add(
-              CompletedSetLog(
-                setId: s.id,
-                exerciseId: ex.id,
-                exerciseName: ex.name,
-                setNumber: s.setNumber,
-                weight: weight,
-                reps: reps,
-                unit: WeightUnit.kg,
-                completedAt: endTime,
-              ),
-            );
+              completedSetLogs.add(
+                CompletedSetLog(
+                  setId: s.id,
+                  exerciseId: ex.id,
+                  exerciseName: ex.name,
+                  setNumber: s.setNumber,
+                  weight: weight,
+                  reps: reps,
+                  unit: WeightUnit.kg,
+                  completedAt: endTime,
+                ),
+              );
+            }
           }
         }
+
+        final sessionLog = WorkoutSessionLog(
+          id: 'session-${_workoutStartTime!.millisecondsSinceEpoch}',
+          workoutKey: workout.key,
+          workoutTitle: workout.title,
+          startTime: _workoutStartTime!,
+          endTime: endTime,
+          durationSeconds: duration,
+          totalVolumeKg: totalVolume,
+          totalSets: completedSetLogs.length,
+          completedSets: completedSetLogs,
+        );
+
+        _sessionLogs.add(sessionLog);
+        storageService?.saveWorkoutSessionLog(sessionLog);
+        syncDelegate?.sessionSaved(sessionLog);
+      } else if (workout != null && completedSets == 0) {
+        _pendingMessage = 'No sets logged';
       }
-
-      final sessionLog = WorkoutSessionLog(
-        id: 'session-${_workoutStartTime!.millisecondsSinceEpoch}',
-        workoutKey: workout.key,
-        workoutTitle: workout.title,
-        startTime: _workoutStartTime!,
-        endTime: endTime,
-        durationSeconds: duration,
-        totalVolumeKg: totalVolume,
-        totalSets: completedSetLogs.length,
-        completedSets: completedSetLogs,
-      );
-
-      _sessionLogs.add(sessionLog);
-      storageService?.saveWorkoutSessionLog(sessionLog);
-      syncDelegate?.sessionSaved(sessionLog);
-    } else if (workout != null && completedSets == 0) {
-      _pendingMessage = 'No sets logged';
-    }
-    _clearActiveSession();
+      _clearActiveSession();
+    });
 
     _applyHeldPlan();
     // The log has the sets; the plan goes back to its template.
@@ -1968,6 +2025,7 @@ class WorkoutViewModel extends ChangeNotifier {
     _focusExerciseIndex = 0;
     _focusSetIndex = 0;
     _refreshProgressFlags();
+    _refreshHistoryViews();
     notifyListeners();
   }
 
@@ -2642,36 +2700,337 @@ class WorkoutViewModel extends ChangeNotifier {
   }
 
   // ==========================================
-  // History derived from real session logs
+  // History derived from the storage queries
   // ==========================================
 
-  /// "last: 80×6" for the top set of the latest logged session that included
-  /// [exerciseName] (weight in the preferred unit), or null if never logged.
-  String? lastSessionHint(String exerciseName) {
-    WorkoutSessionLog? latest;
-    for (final log in _sessionLogs) {
-      if (!log.completedSets.any((s) => s.exerciseName == exerciseName)) {
-        continue;
-      }
-      if (latest == null || log.endTime.isAfter(latest.endTime)) latest = log;
+  /// Marks derived history caches dirty and reloads them. With storage the
+  /// reads go through [LocalStorageService.getWorkoutSessionLogsBetween] and
+  /// [LocalStorageService.getCompletedSetsForExercise]; without it they fall
+  /// back to [_sessionLogs].
+  void _refreshHistoryViews() {
+    _historyRevision++;
+    _calendarHistoryKey = '';
+    _syncCalendarHistory();
+    _refreshProgressHistory();
+  }
+
+  /// Test hook only: [setStateForTest] can inject logs that are not in storage.
+  void _refreshHistoryViewsFromMemory() {
+    _historyRevision++;
+    _calendarHistoryKey = '';
+    _syncCalendarHistoryFromMemory();
+    _weeklySetsByMuscle = _countWeeklySets(
+      _sessionLogs,
+      _now().subtract(const Duration(days: 7)),
+    );
+    _e1rmEntries = _computeE1rmEntries(_sessionLogs);
+  }
+
+  void _syncCalendarHistoryFromMemory() {
+    final month = _calendarMonth;
+    final date = _selectedCalendarDate;
+    _calendarMonthSessions = _pastSessionsBetweenSync(
+      DateTime(month.year, month.month, 1),
+      DateTime(month.year, month.month + 1, 1),
+    );
+    if (date == null) {
+      _selectedDaySessions = const [];
+    } else {
+      final day = DateTime(date.year, date.month, date.day);
+      _selectedDaySessions = _pastSessionsBetweenSync(
+        day,
+        day.add(const Duration(days: 1)),
+      );
     }
-    if (latest == null) return null;
-    final sets = latest.completedSets
-        .where((s) => s.exerciseName == exerciseName)
+    _calendarHistoryKey = _calendarHistoryId(month, date);
+  }
+
+  String _calendarHistoryId(DateTime month, DateTime? date) =>
+      '$_historyRevision|${month.year}-${month.month}|'
+      '${date?.toIso8601String()}';
+
+  void _syncCalendarHistory() {
+    final month = _calendarMonth;
+    final date = _selectedCalendarDate;
+    final key = _calendarHistoryId(month, date);
+    if (key == _calendarHistoryKey) return;
+    _calendarHistoryKey = key;
+    if (storageService == null) {
+      _syncCalendarHistoryFromMemory();
+      return;
+    }
+    _calendarMonthSessions = const [];
+    _selectedDaySessions = const [];
+    _calendarLoad = _loadCalendarHistory(key, month, date);
+  }
+
+  Future<void> _loadCalendarHistory(
+    String key,
+    DateTime month,
+    DateTime? date,
+  ) async {
+    try {
+      final monthSessions = await pastSessionsForMonth(month);
+      final daySessions = date == null
+          ? const <PastSession>[]
+          : await sessionsForDate(date);
+      if (_disposed || _calendarHistoryKey != key) return;
+      _calendarMonthSessions = monthSessions;
+      _selectedDaySessions = daySessions;
+      notifyListeners();
+    } catch (_) {
+      // A background refresh may lose its store during teardown; allow a
+      // later notification to try again if the view is still alive.
+      if (!_disposed && _calendarHistoryKey == key) _calendarHistoryKey = '';
+    }
+  }
+
+  Future<List<WorkoutSessionLog>> _historyBetween(
+    DateTime from,
+    DateTime to,
+  ) async {
+    final svc = storageService;
+    if (svc != null) return svc.getWorkoutSessionLogsBetween(from, to);
+    return _sessionLogs
+        .where((l) => !l.startTime.isBefore(from) && l.startTime.isBefore(to))
+        .toList()
+      ..sort((a, b) => a.startTime.compareTo(b.startTime));
+  }
+
+  /// Every completed set of one exercise, oldest first. [exerciseId] normally
+  /// comes from an [Exercise] in the current plan.
+  Future<List<CompletedSetLog>> completedSetsForExercise(
+    String exerciseId,
+  ) async {
+    final svc = storageService;
+    if (svc != null) return svc.getCompletedSetsForExercise(exerciseId);
+    return [
+      for (final log in _sessionLogs)
+        ...log.completedSets.where((s) => s.exerciseId == exerciseId),
+    ]..sort((a, b) => a.completedAt.compareTo(b.completedAt));
+  }
+
+  /// Sets for [exercise] by id, keeping only the movement with its current
+  /// name (a swapped exercise keeps its id in the plan). If that id has no
+  /// sets for this name, fall back to matching the name in history so an
+  /// exercise re-added under a new id still finds its old logs.
+  Future<List<CompletedSetLog>> _setsForExercise(Exercise exercise) async {
+    final needle = exercise.name.trim().toLowerCase();
+    final byId = await completedSetsForExercise(exercise.id);
+    final sameName = byId
+        .where((s) => s.exerciseName.trim().toLowerCase() == needle)
         .toList();
-    sets.sort((a, b) => b.weight.compareTo(a.weight));
-    final top = sets.first;
+    if (sameName.isNotEmpty) return sameName;
+    return [
+      for (final log in _sessionLogs)
+        ...log.completedSets.where(
+          (s) => s.exerciseName.trim().toLowerCase() == needle,
+        ),
+    ]..sort((a, b) => a.completedAt.compareTo(b.completedAt));
+  }
+
+  /// Best e1RM per exercise name from sets logged before [from], limited to
+  /// the exercise ids that appear in [rangeLogs] (for PR badges in a range).
+  Future<Map<String, double>> _priorBestBefore(
+    DateTime from,
+    Iterable<WorkoutSessionLog> rangeLogs,
+  ) async {
+    final ids = {
+      for (final log in rangeLogs)
+        for (final set in log.completedSets) set.exerciseId,
+    };
+    if (ids.isEmpty) return const {};
+    final best = <String, double>{};
+    for (final id in ids) {
+      for (final set in await completedSetsForExercise(id)) {
+        _recordPriorBest(best, from, set);
+      }
+    }
+    return best;
+  }
+
+  Map<String, double> _priorBestBeforeSync(
+    DateTime from,
+    Iterable<WorkoutSessionLog> rangeLogs,
+  ) {
+    final ids = {
+      for (final log in rangeLogs)
+        for (final set in log.completedSets) set.exerciseId,
+    };
+    final best = <String, double>{};
+    if (ids.isEmpty) return best;
+    for (final log in _sessionLogs) {
+      for (final set in log.completedSets) {
+        if (!ids.contains(set.exerciseId)) continue;
+        _recordPriorBest(best, from, set);
+      }
+    }
+    return best;
+  }
+
+  void _recordPriorBest(
+    Map<String, double> best,
+    DateTime from,
+    CompletedSetLog set,
+  ) {
+    if (!set.completedAt.isBefore(from) || set.reps > 5) return;
+    final e1rm = DomainCalculations.calculateE1RM(
+      weight: set.weight,
+      reps: set.reps,
+    );
+    if (e1rm > (best[set.exerciseName] ?? 0)) {
+      best[set.exerciseName] = e1rm;
+    }
+  }
+
+  List<PastSession> _pastSessionsBetweenSync(DateTime from, DateTime to) {
+    final logs =
+        _sessionLogs
+            .where(
+              (l) => !l.startTime.isBefore(from) && l.startTime.isBefore(to),
+            )
+            .toList()
+          ..sort((a, b) => a.startTime.compareTo(b.startTime));
+    return PastSession.fromLogs(
+      logs,
+      priorBestByName: _priorBestBeforeSync(from, logs),
+    );
+  }
+
+  /// Sessions in [from, to), oldest first, with PR badges compared against
+  /// history before [from].
+  Future<List<PastSession>> pastSessionsBetween(
+    DateTime from,
+    DateTime to,
+  ) async {
+    final logs = await _historyBetween(from, to);
+    final prior = await _priorBestBefore(from, logs);
+    return PastSession.fromLogs(logs, priorBestByName: prior);
+  }
+
+  Future<List<PastSession>> pastSessionsForMonth(DateTime month) {
+    return pastSessionsBetween(
+      DateTime(month.year, month.month, 1),
+      DateTime(month.year, month.month + 1, 1),
+    );
+  }
+
+  /// Every session logged on [date], oldest first. Two-a-days are real.
+  Future<List<PastSession>> sessionsForDate(DateTime date) {
+    final day = DateTime(date.year, date.month, date.day);
+    return pastSessionsBetween(day, day.add(const Duration(days: 1)));
+  }
+
+  /// All past sessions, oldest first.
+  Future<List<PastSession>> loadPastSessions() async {
+    final logs = await _historyBetween(DateTime(2000), DateTime(3000));
+    return PastSession.fromLogs(logs);
+  }
+
+  /// Number of sessions logged in [month], for the settings summary.
+  Future<int> sessionCountForMonth(DateTime month) async {
+    final logs = await _historyBetween(
+      DateTime(month.year, month.month, 1),
+      DateTime(month.year, month.month + 1, 1),
+    );
+    return logs.length;
+  }
+
+  /// "last: 80×6" for the top set of the latest logged session that included
+  /// [exercise], formatted for its stored sets.
+  Future<String?> lastSessionHintFor(Exercise exercise) async {
+    final sets = await _setsForExercise(exercise);
+    return _formatSessionHint(sets);
+  }
+
+  /// "last: 80×6" for the top set of the latest logged session that included
+  /// [exerciseName], or null if never logged.
+  Future<String?> lastSessionHint(String exerciseName) async {
+    final needle = exerciseName.trim().toLowerCase();
+    final plan = _currentPlan;
+    if (plan != null) {
+      for (final workout in plan.workouts) {
+        for (final exercise in workout.exercises) {
+          if (exercise.name.trim().toLowerCase() == needle) {
+            final sets = await _setsForExercise(exercise);
+            if (sets.isNotEmpty) return _formatSessionHint(sets);
+          }
+        }
+      }
+    }
+    // Historical sets logged under a name no longer in the current plan.
+    final sets = [
+      for (final log in _sessionLogs)
+        ...log.completedSets.where(
+          (s) => s.exerciseName.trim().toLowerCase() == needle,
+        ),
+    ]..sort((a, b) => a.completedAt.compareTo(b.completedAt));
+    return _formatSessionHint(sets);
+  }
+
+  String? _formatSessionHint(List<CompletedSetLog> sets) {
+    if (sets.isEmpty) return null;
+    final latestAt = sets.last.completedAt;
+    final latest = sets.where((s) => s.completedAt == latestAt).toList()
+      ..sort((a, b) => b.weight.compareTo(a.weight));
+    if (latest.isEmpty) return null;
+    final top = latest.first;
     final kg = top.weight;
     final w = _preferredUnit == WeightUnit.kg ? kg : WeightUnit.kg.toLb(kg);
     final weightStr = w % 1 == 0 ? w.toInt().toString() : w.toStringAsFixed(1);
     return 'last: $weightStr×${top.reps}';
   }
 
-  /// Working sets per muscle group over the last 7 days.
-  Map<MuscleGroup, int> get weeklySetsByMuscle {
-    final cutoff = _now().subtract(const Duration(days: 7));
+  void _refreshProgressHistory() {
+    final revision = _historyRevision;
+    final svc = storageService;
+    if (svc == null) {
+      final cutoff = _now().subtract(const Duration(days: 7));
+      _weeklySetsByMuscle = _countWeeklySets(_sessionLogs, cutoff);
+      _e1rmEntries = _computeE1rmEntries(_sessionLogs);
+      return;
+    }
+    _progressLoad = _loadProgressHistory(revision);
+  }
+
+  /// Waits for the current background history refresh, for tests that read
+  /// the synchronous caches right after construction.
+  @visibleForTesting
+  Future<void> waitForHistory() async {
+    await _calendarLoad;
+    await _progressLoad;
+  }
+
+  Future<void> _loadProgressHistory(int revision) async {
+    final svc = storageService;
+    if (svc == null) return;
+    try {
+      final cutoff = _now().subtract(const Duration(days: 7));
+      // Starting one day earlier catches a session that started before the
+      // cutoff and ended after it (the old endTime filter counted it).
+      final weekLogs = await svc.getWorkoutSessionLogsBetween(
+        cutoff.subtract(const Duration(days: 1)),
+        DateTime(3000),
+      );
+      final allLogs = await svc.getWorkoutSessionLogsBetween(
+        DateTime(2000),
+        DateTime(3000),
+      );
+      if (_disposed || revision != _historyRevision) return;
+      _weeklySetsByMuscle = _countWeeklySets(weekLogs, cutoff);
+      _e1rmEntries = _computeE1rmEntries(allLogs);
+      notifyListeners();
+    } catch (_) {
+      // A background refresh may lose its store during teardown.
+    }
+  }
+
+  Map<MuscleGroup, int> _countWeeklySets(
+    Iterable<WorkoutSessionLog> logs,
+    DateTime cutoff,
+  ) {
     final counts = {for (final m in MuscleGroup.values) m: 0};
-    for (final log in _sessionLogs) {
+    for (final log in logs) {
       if (log.endTime.isBefore(cutoff)) continue;
       for (final s in log.completedSets) {
         final group = DomainCalculations.muscleGroupFor(s.exerciseName);
@@ -2681,14 +3040,12 @@ class WorkoutViewModel extends ChangeNotifier {
     return counts;
   }
 
-  /// Best e1RM per exercise from sets of <=5 reps, highest first. The delta
-  /// compares the latest session with the best of all sessions before it.
-  List<E1rmEntry> get e1rmEntries {
-    final logs = List<WorkoutSessionLog>.from(_sessionLogs)
+  List<E1rmEntry> _computeE1rmEntries(List<WorkoutSessionLog> logs) {
+    final sorted = List<WorkoutSessionLog>.from(logs)
       ..sort((a, b) => a.startTime.compareTo(b.startTime));
     final best = <String, double>{};
     final previousBest = <String, double>{};
-    for (final log in logs) {
+    for (final log in sorted) {
       final sessionBest = <String, double>{};
       for (final s in log.completedSets) {
         if (s.reps > 5) continue;
@@ -2719,6 +3076,13 @@ class WorkoutViewModel extends ChangeNotifier {
     entries.sort((a, b) => b.e1rmKg.compareTo(a.e1rmKg));
     return entries;
   }
+
+  /// Working sets per muscle group over the last 7 days.
+  Map<MuscleGroup, int> get weeklySetsByMuscle => _weeklySetsByMuscle;
+
+  /// Best e1RM per exercise from sets of <=5 reps, highest first. The delta
+  /// compares the latest session with the best of all sessions before it.
+  List<E1rmEntry> get e1rmEntries => _e1rmEntries;
 
   /// 1-based training week: weeks since the first logged session, else 1.
   int get currentTrainingWeek => currentPlanWeek;
@@ -2763,6 +3127,8 @@ class WorkoutViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    _storageErrors?.cancel();
     _sessionTimer?.cancel();
     _restTimer?.cancel();
     super.dispose();

@@ -19,7 +19,7 @@ Nothing a user sees may come from `SeedData` except the suggested Galpin plan of
 | D2 | Account | Anonymous device account, created the first time the user taps Connect AI. No email, no sign-in providers. | Apple / Google / passkey / magic link, multi-device restore (#34) |
 | D3 | Sync conflicts | Server is the source of truth for the plan. Whole-plan document with an integer `version`. Stale push → 409 + server copy; app replaces its local plan and re-applies nothing (last server write wins). | Field-level merge (#42) |
 | D4 | New plan from AI | `create_plan` replaces the active plan immediately, with Undo. | Card + "start after current block" (turn 9k) (#38) |
-| D5 | Local storage | Keep `shared_preferences` JSON (deviation from ADR 0004, fine at personal scale). | SQLite (#39) |
+| D5 | Local storage | SQLite (`sqflite`) on Android/iOS for session history, plans, the active session, plan changes and the sync outbox, copied once from `shared_preferences` and the old copy removed after the verified import. Small settings stay in `shared_preferences`; web keeps `shared_preferences`. | Legacy copy dropped one release after #39 |
 
 Out of MVP (hidden, not deleted, each tracked by an issue): coach (turn 8, #36), paywall / subscriptions / trial / held AI edit (turn 7, #37), push notifications and Live Activity (turn 11, #35), share extension (9j, #43). Also deferred: Cloudflare provisioning + deploy (#40, needs the owner's account), rate limiting (#41).
 

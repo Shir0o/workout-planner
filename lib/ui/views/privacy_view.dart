@@ -302,26 +302,21 @@ class PrivacyView extends StatelessWidget {
                           onTap: () {
                             ExportDataSheet.show(context, viewModel: viewModel);
                           },
-                          borderRadius: BorderRadius.vertical(
-                            top: const Radius.circular(16),
-                            bottom: hasAccount
-                                ? Radius.zero
-                                : const Radius.circular(16),
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(16),
                           ),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 16,
                               vertical: 14,
                             ),
-                            decoration: BoxDecoration(
-                              border: hasAccount
-                                  ? const Border(
-                                      bottom: BorderSide(
-                                        color: AppColors.borderLight,
-                                        width: 1,
-                                      ),
-                                    )
-                                  : null,
+                            decoration: const BoxDecoration(
+                              border: Border(
+                                bottom: BorderSide(
+                                  color: AppColors.borderLight,
+                                  width: 1,
+                                ),
+                              ),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -400,6 +395,65 @@ class PrivacyView extends StatelessWidget {
                                         viewModel.userEmail.isNotEmpty
                                             ? 'signed in as ${viewModel.userEmail}'
                                             : 'anonymous device account',
+                                        style: AppTypography.mono(
+                                          fontSize: 11.5,
+                                          color: AppColors.textMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Text(
+                                    '›',
+                                    style: AppTypography.mono(
+                                      fontSize: 16,
+                                      color: AppColors.textSubtle,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+
+                        // Erase local data (shown only when no account connected)
+                        if (!hasAccount)
+                          InkWell(
+                            key: const Key('privacy-erase-local-data-btn'),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      DeleteAccountView(viewModel: viewModel),
+                                ),
+                              );
+                            },
+                            borderRadius: const BorderRadius.vertical(
+                              bottom: Radius.circular(16),
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 14,
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Erase local data',
+                                        style: AppTypography.body(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.dangerRed,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        'plans, logs, and settings on this phone',
                                         style: AppTypography.mono(
                                           fontSize: 11.5,
                                           color: AppColors.textMuted,

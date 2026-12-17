@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.5.0](https://github.com/Shir0o/workout-planner/compare/v1.4.0...v1.5.0) (2026-12-17)
+
+
+### Features
+
+* **storage:** use indexed history queries and drop legacy prefs copy (closes [#95](https://github.com/Shir0o/workout-planner/issues/95)) ([#101](https://github.com/Shir0o/workout-planner/issues/101)) ([00dbcfb](https://github.com/Shir0o/workout-planner/commit/00dbcfb740294548f092f5e35179339c30c884c7))
+
+## [1.4.0](https://github.com/Shir0o/workout-planner/compare/v1.3.3...v1.4.0) (2026-12-17)
+
+
+### Features
+
+* **storage:** move local data to SQLite with a safe migration ([#92](https://github.com/Shir0o/workout-planner/issues/92)) ([9fc3017](https://github.com/Shir0o/workout-planner/commit/9fc30178b0a6c6539509b32ace784202bb379c53))
+
+## [1.3.3](https://github.com/Shir0o/workout-planner/compare/v1.3.2...v1.3.3) (2026-12-16)
+
+
+### Bug Fixes
+
+* **calendar:** use the injected clock for the today highlight (closes [#94](https://github.com/Shir0o/workout-planner/issues/94)) ([#96](https://github.com/Shir0o/workout-planner/issues/96)) ([a031055](https://github.com/Shir0o/workout-planner/commit/a031055f6d72fa3b17b6d53372691bdf46404fe9))
+
+## [1.3.2](https://github.com/Shir0o/workout-planner/compare/v1.3.1...v1.3.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **privacy:** allow local erase, fix offline delete copy and font disclosure (closes [#89](https://github.com/Shir0o/workout-planner/issues/89)) ([#90](https://github.com/Shir0o/workout-planner/issues/90)) ([c8b2af8](https://github.com/Shir0o/workout-planner/commit/c8b2af86752d9bb3ca0613bb54b891a384105860))
+
 ## [1.3.1](https://github.com/Shir0o/workout-planner/compare/v1.3.0...v1.3.1) (2026-12-16)
 
 
