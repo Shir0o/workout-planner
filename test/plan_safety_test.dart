@@ -12,7 +12,7 @@ const String _seedPlanId = 'galpin-full-body-3x';
 
 Future<LocalStorageService> _storage() async {
   SharedPreferences.setMockInitialValues({});
-  return LocalStorageService.init();
+  return LocalStorageService(await SharedPreferences.getInstance());
 }
 
 void main() {

@@ -173,6 +173,8 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
     unawaited(_enqueuePutPlan().then((_) => _scheduleSync()));
   }
 
+  /// Issues the outbox write synchronously (before any await), so it joins
+  /// the transaction `WorkoutViewModel.finishWorkout` commits the log in.
   @override
   void sessionSaved(WorkoutSessionLog log) {
     if (!isRegistered) return;

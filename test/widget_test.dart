@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:workout_planner/data/services/local_storage_service.dart';
+
+import 'support/sqlite_test_storage.dart';
+
 import 'package:workout_planner/domain/data/seed_data.dart';
 import 'package:workout_planner/domain/models/models.dart';
 import 'package:workout_planner/ui/theme/app_theme.dart';
@@ -150,7 +152,7 @@ void main() {
 
     test('Selects the workout after the most recently logged one', () async {
       SharedPreferences.setMockInitialValues({});
-      final storage = await LocalStorageService.init();
+      final storage = await openSqliteTestStorage();
       await storage.saveWorkoutSessionLog(_todayLog()); // Workout A
       final vm = WorkoutViewModel(storageService: storage);
       expect(vm.selectedWorkout?.key, 'B');

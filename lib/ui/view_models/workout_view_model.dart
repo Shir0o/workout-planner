@@ -122,6 +122,18 @@ class WorkoutViewModel extends ChangeNotifier {
   bool _showEarlyRestTip = false;
   String? _earlyRestTipMessage;
 
+  StreamSubscription<Object>? _storageErrors;
+
+  /// A storage write failed and storage reloaded what is on disk: show the
+  /// history that was actually kept, and say so.
+  void _onStorageWriteFailed() {
+    final svc = storageService;
+    if (svc == null) return;
+    _sessionLogs = svc.getWorkoutSessionLogs();
+    _refreshProgressFlags();
+    showMessage("Couldn't save your last change");
+  }
+
   WorkoutViewModel({
     this.storageService,
     this.remoteUndo,
@@ -129,8 +141,15 @@ class WorkoutViewModel extends ChangeNotifier {
     this.billing,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now {
-    if (storageService != null) {
+    final svc = storageService;
+    if (svc != null) {
       _loadFromStorage();
+      _storageErrors = svc.writeErrors.listen((_) => _onStorageWriteFailed());
+      if (svc.restoredFromLegacyCopy) {
+        _pendingMessage =
+            'Saved data was missing, so an older copy on this device was '
+            'restored';
+      }
     } else {
       _loadSeedPlan();
     }
@@ -1913,6 +1932,13 @@ class WorkoutViewModel extends ChangeNotifier {
     return true;
   }
 
+  /// Runs [body] so the storage writes it issues commit together.
+  void _atomically(void Function() body) {
+    final svc = storageService;
+    if (svc == null) return body();
+    svc.atomically(body);
+  }
+
   void _clearActiveSession() {
     _activeSession = null;
     _workoutStartTime = null;
@@ -1923,59 +1949,64 @@ class WorkoutViewModel extends ChangeNotifier {
   void finishWorkout() {
     _endSession();
 
-    // Persist workout session log only when at least one set was completed.
+    // The log, its sync upload and the end of the active session commit
+    // together, so a kill cannot leave a saved log with a session that
+    // restores and gets logged twice.
     final workout = selectedWorkout;
-    final completedSets = workout?.completedSets ?? 0;
-    if (workout != null && _workoutStartTime != null && completedSets > 0) {
-      final endTime = _now();
-      final duration = sessionDurationSeconds;
-      final completedSetLogs = <CompletedSetLog>[];
-      double totalVolume = 0.0;
+    _atomically(() {
+      // Persist workout session log only when at least one set was completed.
+      final completedSets = workout?.completedSets ?? 0;
+      if (workout != null && _workoutStartTime != null && completedSets > 0) {
+        final endTime = _now();
+        final duration = sessionDurationSeconds;
+        final completedSetLogs = <CompletedSetLog>[];
+        double totalVolume = 0.0;
 
-      for (final ex in workout.exercises) {
-        for (final s in ex.sets) {
-          if (s.isCompleted) {
-            final weight = s.loggedWeight;
-            final reps = s.loggedReps;
-            // Stored weights are kg even when the set carries a display unit.
-            final weightKg = weight;
-            totalVolume += weightKg * reps;
+        for (final ex in workout.exercises) {
+          for (final s in ex.sets) {
+            if (s.isCompleted) {
+              final weight = s.loggedWeight;
+              final reps = s.loggedReps;
+              // Stored weights are kg even when the set carries a display unit.
+              final weightKg = weight;
+              totalVolume += weightKg * reps;
 
-            completedSetLogs.add(
-              CompletedSetLog(
-                setId: s.id,
-                exerciseId: ex.id,
-                exerciseName: ex.name,
-                setNumber: s.setNumber,
-                weight: weight,
-                reps: reps,
-                unit: WeightUnit.kg,
-                completedAt: endTime,
-              ),
-            );
+              completedSetLogs.add(
+                CompletedSetLog(
+                  setId: s.id,
+                  exerciseId: ex.id,
+                  exerciseName: ex.name,
+                  setNumber: s.setNumber,
+                  weight: weight,
+                  reps: reps,
+                  unit: WeightUnit.kg,
+                  completedAt: endTime,
+                ),
+              );
+            }
           }
         }
+
+        final sessionLog = WorkoutSessionLog(
+          id: 'session-${_workoutStartTime!.millisecondsSinceEpoch}',
+          workoutKey: workout.key,
+          workoutTitle: workout.title,
+          startTime: _workoutStartTime!,
+          endTime: endTime,
+          durationSeconds: duration,
+          totalVolumeKg: totalVolume,
+          totalSets: completedSetLogs.length,
+          completedSets: completedSetLogs,
+        );
+
+        _sessionLogs.add(sessionLog);
+        storageService?.saveWorkoutSessionLog(sessionLog);
+        syncDelegate?.sessionSaved(sessionLog);
+      } else if (workout != null && completedSets == 0) {
+        _pendingMessage = 'No sets logged';
       }
-
-      final sessionLog = WorkoutSessionLog(
-        id: 'session-${_workoutStartTime!.millisecondsSinceEpoch}',
-        workoutKey: workout.key,
-        workoutTitle: workout.title,
-        startTime: _workoutStartTime!,
-        endTime: endTime,
-        durationSeconds: duration,
-        totalVolumeKg: totalVolume,
-        totalSets: completedSetLogs.length,
-        completedSets: completedSetLogs,
-      );
-
-      _sessionLogs.add(sessionLog);
-      storageService?.saveWorkoutSessionLog(sessionLog);
-      syncDelegate?.sessionSaved(sessionLog);
-    } else if (workout != null && completedSets == 0) {
-      _pendingMessage = 'No sets logged';
-    }
-    _clearActiveSession();
+      _clearActiveSession();
+    });
 
     _applyHeldPlan();
     // The log has the sets; the plan goes back to its template.
@@ -2781,6 +2812,7 @@ class WorkoutViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _storageErrors?.cancel();
     _sessionTimer?.cancel();
     _restTimer?.cancel();
     super.dispose();

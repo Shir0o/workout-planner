@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/sqlite_test_storage.dart';
+
 import 'package:workout_planner/data/services/local_storage_service.dart';
 import 'package:workout_planner/domain/data/seed_data.dart';
 import 'package:workout_planner/domain/models/models.dart';
@@ -249,7 +252,7 @@ void main() {
 
     test('storage keeps the most recent changes, oldest dropped', () async {
       SharedPreferences.setMockInitialValues({});
-      final storage = await LocalStorageService.init();
+      final storage = await openSqliteTestStorage();
       final changes = List.generate(
         LocalStorageService.maxPlanChanges + 5,
         (i) => _aiChange(basePlan, id: 'chg-$i', version: i),
@@ -266,7 +269,7 @@ void main() {
 
     test('view model reloads changes, undo state and plan', () async {
       SharedPreferences.setMockInitialValues({});
-      final storage = await LocalStorageService.init();
+      final storage = await openSqliteTestStorage();
       final vm = WorkoutViewModel(storageService: storage);
       vm.completeOnboarding(chosenPlan: basePlan);
       vm.applyRemoteChange(_aiChange(basePlan, id: 'chg-a'));
@@ -289,7 +292,7 @@ void main() {
 
     test('a change held when the app closed applies on next launch', () async {
       SharedPreferences.setMockInitialValues({});
-      final storage = await LocalStorageService.init();
+      final storage = await openSqliteTestStorage();
       final vm = WorkoutViewModel(storageService: storage);
       vm.completeOnboarding(chosenPlan: basePlan);
       vm.startWorkout();

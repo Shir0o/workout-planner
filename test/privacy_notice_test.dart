@@ -16,7 +16,9 @@ void main() {
     'Onboarding shows Notice at Collection and opens privacy policy',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
-      final storage = await LocalStorageService.init();
+      final storage = LocalStorageService(
+        await SharedPreferences.getInstance(),
+      );
       final vm = WorkoutViewModel(storageService: storage);
       addTearDown(vm.dispose);
 
@@ -45,7 +47,9 @@ void main() {
     'Connect AI shows Notice at Collection before connect and inside connector sheet',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
-      final storage = await LocalStorageService.init();
+      final storage = LocalStorageService(
+        await SharedPreferences.getInstance(),
+      );
       final worker = FakeWorker();
       final vm = WorkoutViewModel(storageService: storage);
       final sync = SyncService(
