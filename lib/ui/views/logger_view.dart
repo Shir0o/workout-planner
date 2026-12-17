@@ -514,17 +514,11 @@ class LoggerView extends StatelessWidget {
                   ),
                 ],
               ),
-              if (viewModel.lastSessionHint(ex.name) != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  viewModel.lastSessionHint(ex.name)!,
-                  key: Key('logger-last-hint-$exIndex'),
-                  style: AppTypography.mono(
-                    fontSize: 11,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
+              _LastSessionHint(
+                viewModel: viewModel,
+                exercise: ex,
+                index: exIndex,
+              ),
               if (aiChange != null && changedIds.contains(ex.id)) ...[
                 const SizedBox(height: 6),
                 Row(
@@ -1152,6 +1146,67 @@ class _LeaveWorkoutDialog extends StatelessWidget {
         action('Discard', _LeaveChoice.discard, AppColors.dangerRed),
         action('Finish workout', _LeaveChoice.finish, AppColors.primaryLime),
       ],
+    );
+  }
+}
+
+/// The previous-session hint for one exercise, loaded from the indexed
+/// per-exercise history query.
+class _LastSessionHint extends StatefulWidget {
+  final WorkoutViewModel viewModel;
+  final Exercise exercise;
+  final int index;
+
+  const _LastSessionHint({
+    required this.viewModel,
+    required this.exercise,
+    required this.index,
+  });
+
+  @override
+  State<_LastSessionHint> createState() => _LastSessionHintState();
+}
+
+class _LastSessionHintState extends State<_LastSessionHint> {
+  late Future<String?> _hint;
+
+  @override
+  void initState() {
+    super.initState();
+    _hint = widget.viewModel.lastSessionHintFor(widget.exercise);
+  }
+
+  @override
+  void didUpdateWidget(covariant _LastSessionHint oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.exercise.id != widget.exercise.id ||
+        oldWidget.viewModel != widget.viewModel) {
+      _hint = widget.viewModel.lastSessionHintFor(widget.exercise);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String?>(
+      future: _hint,
+      builder: (context, snapshot) {
+        final hint = snapshot.data;
+        if (hint == null) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 4),
+            Text(
+              hint,
+              key: Key('logger-last-hint-${widget.index}'),
+              style: AppTypography.mono(
+                fontSize: 11,
+                color: AppColors.textMuted,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -254,6 +254,7 @@ void main() {
       expect(_ids(storage), ['log-0', 'log-1', 'log-2', 'log-7']);
       expect(storage.getActivePlan()!.name, 'Fallback edit');
       expect(prefs.getBool(LocalStorageService.keySqliteMigrated), isTrue);
+      expect(prefs.getStringList(LocalStorageService.keySessionLogs), isNull);
     });
 
     test('if it cannot be written, the launch stays on prefs', () async {
@@ -270,8 +271,42 @@ void main() {
       expect(prefs.getBool(LocalStorageService.keySqliteMigrated), isNull);
     });
 
+    test('set but the database is gone: reported, older copy restored then removed', () async {
+      SharedPreferences.setMockInitialValues(_legacyPrefs(2));
+      final prefs = await SharedPreferences.getInstance();
+      final path = tempDatabasePath();
+      // An install migrated on the previous release: marker and flag are
+      // set, and the older prefs copy is still present.
+      final store = await SqliteStore.open(
+        factory: testDatabaseFactory(),
+        path: path,
+      );
+      await store.importLegacy(
+        values: LocalStorageService.legacyDocuments(prefs),
+        sessionLogs: prefs.getStringList(LocalStorageService.keySessionLogs)!,
+      );
+      await store.close();
+      await prefs.setBool(LocalStorageService.keySqliteMigrated, true);
+      File(path).deleteSync();
+
+      final errors = _captureErrors();
+      final storage = await openSqliteTestStorage(path: path);
+      expect(storage.restoredFromLegacyCopy, isTrue);
+      expect(
+        errors.map((e) => e.exception.toString()).join(),
+        contains('missing'),
+      );
+      expect(_ids(storage), ['log-0', 'log-1']);
+      expect(prefs.getStringList(LocalStorageService.keySessionLogs), isNull);
+
+      final vm = WorkoutViewModel(storageService: storage);
+      addTearDown(vm.dispose);
+      expect(vm.takeMessage(), contains('older copy'));
+      expect(prefs.getBool(LocalStorageService.keySqliteMigrated), isTrue);
+    });
+
     test(
-      'set but the database is gone: reported, older copy restored',
+      'set but the database is gone and no old copy: reported, opens empty',
       () async {
         SharedPreferences.setMockInitialValues(_legacyPrefs(2));
         final prefs = await SharedPreferences.getInstance();
@@ -283,17 +318,12 @@ void main() {
 
         final errors = _captureErrors();
         storage = await openSqliteTestStorage(path: path);
-        expect(storage.restoredFromLegacyCopy, isTrue);
+        expect(storage.restoredFromLegacyCopy, isFalse);
         expect(
           errors.map((e) => e.exception.toString()).join(),
           contains('missing'),
         );
-        // The older copy is what is left; log-5 only ever lived in SQLite.
-        expect(_ids(storage), ['log-0', 'log-1']);
-
-        final vm = WorkoutViewModel(storageService: storage);
-        addTearDown(vm.dispose);
-        expect(vm.takeMessage(), contains('older copy'));
+        expect(_ids(storage), isEmpty);
         expect(prefs.getBool(LocalStorageService.keySqliteMigrated), isTrue);
       },
     );

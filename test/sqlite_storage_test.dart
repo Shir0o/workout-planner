@@ -113,31 +113,60 @@ void main() {
       expect(prefs.getBool(LocalStorageService.keySqliteMigrated), isTrue);
     });
 
-    test('copies every document and session, and keeps the old copy', () async {
-      SharedPreferences.setMockInitialValues(_legacyPrefs());
+    test(
+      'copies every document and session, then removes the old copy',
+      () async {
+        SharedPreferences.setMockInitialValues(_legacyPrefs());
+        final prefs = await SharedPreferences.getInstance();
+        final expected = _snapshot(LocalStorageService(prefs));
+
+        final storage = await openSqliteTestStorage();
+
+        expect(storage.usesSqlite, isTrue);
+        expect(_snapshot(storage), expected);
+        expect(storage.getWorkoutSessionLogs(), hasLength(3));
+        expect(storage.getActiveSession(), isNotNull);
+        // The migrated documents and logs are gone from shared_preferences;
+        // small settings and the migration flag stay.
+        for (final key in [
+          LocalStorageService.keySessionLogs,
+          ...LocalStorageService.sqliteKeys,
+        ]) {
+          expect(prefs.getKeys(), isNot(contains(key)), reason: key);
+        }
+        expect(prefs.getString(LocalStorageService.keyUnit), 'lb');
+        expect(
+          prefs.getBool(LocalStorageService.keyOnboardingComplete),
+          isTrue,
+        );
+        expect(prefs.getString(LocalStorageService.keyUserId), 'user-1');
+        expect(prefs.getBool(LocalStorageService.keySqliteMigrated), isTrue);
+
+        final rows = await storage.sqlite!.database.query('meta');
+        final marker = jsonDecode(rows.single['value'] as String) as Map;
+        expect(marker['sessions'], 3);
+        expect(marker['skippedSessions'], 0);
+      },
+    );
+
+    test('an already migrated install removes leftover legacy keys', () async {
+      SharedPreferences.setMockInitialValues({});
+      final path = tempDatabasePath();
+      final first = await openSqliteTestStorage(path: path);
+      await first.saveWorkoutSessionLog(_log(0));
+      await first.sqlite!.close();
+
       final prefs = await SharedPreferences.getInstance();
-      final expected = _snapshot(LocalStorageService(prefs));
-      final legacyLogs = prefs.getStringList(
-        LocalStorageService.keySessionLogs,
-      );
+      await prefs.setString(LocalStorageService.keyActivePlan, 'old-plan');
+      await prefs.setStringList(LocalStorageService.keySessionLogs, [
+        _encode(_log(1).toJson()),
+      ]);
 
-      final storage = await openSqliteTestStorage();
-
-      expect(storage.usesSqlite, isTrue);
-      expect(_snapshot(storage), expected);
-      expect(storage.getWorkoutSessionLogs(), hasLength(3));
-      expect(storage.getActiveSession(), isNotNull);
-      // The old data stays put for one more release.
-      expect(
-        prefs.getStringList(LocalStorageService.keySessionLogs),
-        legacyLogs,
-      );
-      expect(prefs.getString(LocalStorageService.keyActivePlan), isNotNull);
-
-      final rows = await storage.sqlite!.database.query('meta');
-      final marker = jsonDecode(rows.single['value'] as String) as Map;
-      expect(marker['sessions'], 3);
-      expect(marker['skippedSessions'], 0);
+      final again = await openSqliteTestStorage(path: path);
+      expect(prefs.getString(LocalStorageService.keyActivePlan), isNull);
+      expect(prefs.getStringList(LocalStorageService.keySessionLogs), isNull);
+      // The leftover copy was not imported.
+      expect(again.getWorkoutSessionLogs().map((l) => l.id), ['log-0']);
     });
 
     test('reopening does not import again', () async {
@@ -235,7 +264,7 @@ void main() {
     );
 
     test(
-      'malformed old entries are skipped, counted and left in place',
+      'malformed old entries are skipped, counted and kept in legacy_skipped',
       () async {
         final legacy = _legacyPrefs();
         legacy[LocalStorageService.keySessionLogs] = [
@@ -257,11 +286,10 @@ void main() {
               as Map)['skippedSessions'],
           2,
         );
+        final skipped = await storage.sqlite!.database.query('legacy_skipped');
+        expect(skipped.map((r) => r['raw']), contains('{not json'));
         final prefs = await SharedPreferences.getInstance();
-        expect(
-          prefs.getStringList(LocalStorageService.keySessionLogs),
-          hasLength(4),
-        );
+        expect(prefs.getStringList(LocalStorageService.keySessionLogs), isNull);
       },
     );
 
@@ -288,6 +316,11 @@ void main() {
         expect(storage.getWorkoutSessionLogs(), hasLength(3));
         expect(errors, isNotEmpty);
         expect(prefs.getBool(LocalStorageService.keySqliteMigrated), isNull);
+        // Still the source of truth: the fallback launch keeps its data.
+        expect(
+          prefs.getStringList(LocalStorageService.keySessionLogs),
+          hasLength(3),
+        );
       },
     );
 

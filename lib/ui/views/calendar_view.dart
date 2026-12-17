@@ -32,14 +32,7 @@ class CalendarView extends StatelessWidget {
         final monthTitle = DateFormat('MMMM').format(monthDate);
 
         // Calculate sessions in this month
-        final sessionsInMonth = viewModel.pastSessions
-            .where(
-              (s) =>
-                  s.date.year == monthDate.year &&
-                  s.date.month == monthDate.month,
-            )
-            .toList();
-        final sessionCount = sessionsInMonth.length;
+        final sessionCount = viewModel.calendarMonthSessions.length;
         // Approximate 4.3 weeks per month or 4 weeks
         final ratePerWk = (sessionCount / 4.0).toStringAsFixed(1);
 
