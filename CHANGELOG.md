@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/Shir0o/workout-planner/compare/v1.3.3...v1.4.0) (2026-12-17)
+
+
+### Features
+
+* **storage:** move local data to SQLite with a safe migration ([#92](https://github.com/Shir0o/workout-planner/issues/92)) ([9fc3017](https://github.com/Shir0o/workout-planner/commit/9fc30178b0a6c6539509b32ace784202bb379c53))
+
 ## [1.3.3](https://github.com/Shir0o/workout-planner/compare/v1.3.2...v1.3.3) (2026-12-16)
 
 
