@@ -48,3 +48,29 @@ export function limitMcpIp(request: Request, env: Env): Promise<void> {
 export function limitMcpToken(tokenId: string, env: Env): Promise<void> {
   return enforce(env.MCP_TOKEN_LIMITER, `mcp-token:${tokenId}`, 'rate limit exceeded for this token');
 }
+
+// OAuth endpoints (issue #33). Each runs before the OAuth library touches KV, and
+// before the consent page looks anything up in D1. They reuse the bindings above
+// under their own key prefixes, so OAuth traffic never eats into the MCP or
+// device-registration budgets of the same IP.
+
+/** Dynamic client registration: each one stores a client record for 90 days, and an AI app registers once. */
+export function limitOAuthRegister(request: Request, env: Env): Promise<void> {
+  const ip = clientIp(request);
+  return enforce(env.REGISTER_LIMITER, ip && `oauth-register:${ip}`, 'too many app registrations from this IP address');
+}
+
+/** Opening the consent page and the token endpoint (code exchange, refresh, revocation). */
+export function limitOAuthIp(request: Request, env: Env): Promise<void> {
+  const ip = clientIp(request);
+  return enforce(env.MCP_IP_LIMITER, ip && `oauth-ip:${ip}`, 'rate limit exceeded for this IP address');
+}
+
+/**
+ * Consent form posts, the only OAuth request that checks a pasted connection secret
+ * against D1: held to the tight registration budget, which a person never reaches.
+ */
+export function limitConsentPost(request: Request, env: Env): Promise<void> {
+  const ip = clientIp(request);
+  return enforce(env.REGISTER_LIMITER, ip && `oauth-consent:${ip}`, 'too many sign-in attempts from this IP address');
+}

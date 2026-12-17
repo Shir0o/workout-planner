@@ -371,10 +371,11 @@ describe('/v1/tokens', () => {
     await startTrial(deviceSecret);
     const res = await api('/v1/tokens', deviceSecret, 'POST', { clientName: 'Claude', scopes: ['read', 'write'] });
     expect(res.status).toBe(201);
-    const body = (await res.json()) as { id: string; token: string; mcpUrl: string };
-    expect(Object.keys(body).sort()).toEqual(['id', 'mcpUrl', 'token']);
+    const body = (await res.json()) as { id: string; token: string; mcpUrl: string; connectorUrl: string };
+    expect(Object.keys(body).sort()).toEqual(['connectorUrl', 'id', 'mcpUrl', 'token']);
     expect(body.token).toMatch(/^wp_[A-Za-z0-9_-]{43}$/);
     expect(body.mcpUrl).toBe(`${BASE}/mcp/${body.token}`);
+    expect(body.connectorUrl).toBe(`${BASE}/mcp`);
     const row = await env.DB.prepare('SELECT token_hash FROM api_tokens WHERE user_id = ?')
       .bind(userId)
       .first<{ token_hash: string }>();

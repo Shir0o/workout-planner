@@ -14,8 +14,20 @@
       "migrations_dir": "d1/migrations"
     }
   ],
+  // OAuth clients, grants and tokens for MCP sign-in (src/oauth.ts). The owner
+  // creates the namespace (`npx wrangler kv namespace create OAUTH_KV`) and puts
+  // its id here; until then deploys fail rather than run without OAuth storage.
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "342cf1b68a25463793e0234ed04846ac"
+    }
+  ],
   "vars": {
-    "ANDROID_PACKAGE_NAME": "com.shir0o.forma"
+    "ANDROID_PACKAGE_NAME": "com.shir0o.forma",
+    // Deprecated /mcp/<token> URLs (docs/spec/MVP.md D1). Set to "false" once
+    // existing connections have moved to OAuth; those URLs then return 410.
+    "MCP_LEGACY_TOKEN_URLS": "true"
   },
   // Rate limits (Workers rate-limit binding; period must be 10 or 60 seconds,
   // and 60 is what src/ratelimit.ts reports in Retry-After). Tune `limit` here.
@@ -24,7 +36,15 @@
     { "name": "MCP_IP_LIMITER", "namespace_id": "41002", "simple": { "limit": 300, "period": 60 } },
     { "name": "MCP_TOKEN_LIMITER", "namespace_id": "41003", "simple": { "limit": 120, "period": 60 } }
   ],
+  // Workers Logs keeps console output and errors. Invocation logs are off: each one
+  // records the request method and full URL, which for the deprecated /mcp/<token>
+  // URLs would store the connection secret (issue #33). The Worker's own log lines
+  // name connections by id, never by token. Live tails (`wrangler tail`, the
+  // dashboard's Live view) still show URLs while someone watches; they are not kept.
   "observability": {
-    "enabled": true
+    "enabled": true,
+    "logs": {
+      "invocation_logs": false
+    }
   }
 }

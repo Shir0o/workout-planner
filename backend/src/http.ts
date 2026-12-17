@@ -72,7 +72,7 @@ export const MAX_BODY_BYTES = 256 * 1024;
 const tooLarge = () => new HttpError(413, `Request body too large (max ${MAX_BODY_BYTES / 1024} KB)`);
 
 /** Reads the body as text, rejecting with 413 past MAX_BODY_BYTES (declared or actual). */
-async function readBodyText(request: Request): Promise<string> {
+export async function readBodyText(request: Request): Promise<string> {
   const declared = request.headers.get('Content-Length');
   if (declared !== null && /^\d+$/.test(declared) && Number(declared) > MAX_BODY_BYTES) throw tooLarge();
   if (!request.body) return '';

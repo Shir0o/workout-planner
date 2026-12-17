@@ -1,21 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Limiter } from '../src/ratelimit';
-import { call, createToken, pushPlan, register, VIAS } from './helpers';
-
-/** Fake binding: allows `allowed` calls per key, then denies. Records keys seen. */
-function fakeLimiter(allowed: number): Limiter & { keys: string[] } {
-  const counts = new Map<string, number>();
-  const keys: string[] = [];
-  return {
-    keys,
-    async limit({ key }) {
-      keys.push(key);
-      const n = (counts.get(key) ?? 0) + 1;
-      counts.set(key, n);
-      return { success: n <= allowed };
-    },
-  };
-}
+import { call, createToken, fakeLimiter, pushPlan, register, VIAS } from './helpers';
 
 const ipHeader = (ip: string) => ({ 'CF-Connecting-IP': ip });
 const registerCall = (ip: string | null, env: Record<string, unknown>) =>

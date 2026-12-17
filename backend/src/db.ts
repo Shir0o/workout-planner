@@ -251,12 +251,15 @@ function toSummary(row: TokenRow): TokenSummary {
   };
 }
 
-export async function findAiToken(
-  db: D1Database,
-  tokenHash: string,
-): Promise<{ id: string; userId: string; clientName: string; scopes: Scope[]; revokedAt: string | null } | null> {
-  const row = await db.prepare('SELECT * FROM api_tokens WHERE token_hash = ?').bind(tokenHash).first<TokenRow>();
-  if (!row) return null;
+export interface AiTokenRecord {
+  id: string;
+  userId: string;
+  clientName: string;
+  scopes: Scope[];
+  revokedAt: string | null;
+}
+
+function toRecord(row: TokenRow): AiTokenRecord {
   return {
     id: row.id,
     userId: row.user_id,
@@ -264,6 +267,17 @@ export async function findAiToken(
     scopes: parseScopes(row.scopes),
     revokedAt: row.revoked_at,
   };
+}
+
+export async function findAiToken(db: D1Database, tokenHash: string): Promise<AiTokenRecord | null> {
+  const row = await db.prepare('SELECT * FROM api_tokens WHERE token_hash = ?').bind(tokenHash).first<TokenRow>();
+  return row ? toRecord(row) : null;
+}
+
+/** The connection an OAuth grant is linked to (by id; the grant never holds the token secret). */
+export async function findAiTokenById(db: D1Database, tokenId: string): Promise<AiTokenRecord | null> {
+  const row = await db.prepare('SELECT * FROM api_tokens WHERE id = ?').bind(tokenId).first<TokenRow>();
+  return row ? toRecord(row) : null;
 }
 
 export async function touchAiToken(db: D1Database, tokenId: string): Promise<void> {

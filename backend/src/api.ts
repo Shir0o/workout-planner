@@ -16,6 +16,7 @@ import * as db from './db.js';
 import { resolveEntitlement, trialAvailable, trialEndsAt } from './entitlements.js';
 import { HttpError, decodePathSegment, json, noContent, readJson } from './http.js';
 import type { Env } from './models.js';
+import { MCP_PATH, revokeOAuthGrants } from './oauth.js';
 import { toTemplate } from './plan.js';
 import {
   CreateTokenBodySchema,
@@ -84,6 +85,7 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
         if (method === 'POST') return createToken(request, env, userId);
         if (method === 'DELETE') {
           await db.revokeTokens(env.DB, userId);
+          await revokeOAuthGrants(request, env, userId);
           return noContent();
         }
         throw methodNotAllowed('GET, POST, DELETE');
@@ -91,7 +93,7 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
       if (segments.length === 2) {
         const tokenId = decodePathSegment(segments[1]);
         if (method === 'PATCH') return patchToken(request, env, userId, tokenId);
-        if (method === 'DELETE') return deleteToken(env, userId, tokenId);
+        if (method === 'DELETE') return deleteToken(request, env, userId, tokenId);
         throw methodNotAllowed('PATCH, DELETE');
       }
       break;
@@ -130,6 +132,7 @@ export async function handleApi(request: Request, env: Env, path: string): Promi
       if (segments.length === 1) {
         if (method !== 'DELETE') throw methodNotAllowed('DELETE');
         await db.deleteUser(env.DB, userId);
+        await revokeOAuthGrants(request, env, userId);
         return noContent();
       }
       if (segments.length === 2 && segments[1] === 'recovery') {
@@ -205,8 +208,13 @@ async function createToken(request: Request, env: Env, userId: string): Promise<
   const id = crypto.randomUUID();
   const token = generateSecret(AI_TOKEN_PREFIX);
   await db.insertToken(env.DB, { id, tokenHash: await sha256Hex(token), userId, clientName, scopes });
-  const mcpUrl = `${new URL(request.url).origin}/mcp/${token}`;
-  return json({ id, token, mcpUrl }, 201);
+  // connectorUrl carries no secret: AI apps add it and sign in with OAuth. mcpUrl is
+  // the connection URL the user pastes on that sign-in page, so it always carries the
+  // token. MCP_LEGACY_TOKEN_URLS only decides whether /mcp/<token> is also accepted as
+  // an MCP endpoint, never what is handed out here.
+  const connectorUrl = `${new URL(request.url).origin}${MCP_PATH}`;
+  const mcpUrl = `${connectorUrl}/${token}`;
+  return json({ id, token, mcpUrl, connectorUrl }, 201);
 }
 
 async function patchToken(request: Request, env: Env, userId: string, tokenId: string): Promise<Response> {
@@ -218,9 +226,10 @@ async function patchToken(request: Request, env: Env, userId: string, tokenId: s
   return json({ ...existing, scopes });
 }
 
-async function deleteToken(env: Env, userId: string, tokenId: string): Promise<Response> {
+async function deleteToken(request: Request, env: Env, userId: string, tokenId: string): Promise<Response> {
   if (!(await db.getToken(env.DB, userId, tokenId))) throw new HttpError(404, 'Token not found');
   await db.revokeTokens(env.DB, userId, tokenId);
+  await revokeOAuthGrants(request, env, userId, tokenId);
   return noContent();
 }
 

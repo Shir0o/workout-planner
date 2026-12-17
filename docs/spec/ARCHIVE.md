@@ -144,6 +144,8 @@ Weekly sets: chest 7 · back 9 · shoulders 4 · quads 10 · hams/glutes 10 · r
 ## 9b. MVP build decisions (2026-10-21)
 Plan to remove mocks and ship a working v1 lives in `MVP.md`. Owner approved: AI connects via a secret token in the MCP URL (OAuth later) · anonymous device account on Connect AI (sign-in providers later) · server holds the plan with a version number, stale app pushes take the server copy · a new AI plan replaces the active one with Undo (after-current-block card later) · local storage stays shared_preferences JSON (SQLite later). Coach, paywall, push notifications, Live Activity and share extension are hidden behind a flag; each deferred item has a GitHub issue labelled `post-mvp`.
 
+**D1 update (2026-12-16, #33):** AI apps now connect with OAuth 2.1 to `https://<host>/mcp` (discovery, dynamic client registration, PKCE). The account is still anonymous, so the consent page links the AI app to an existing connection: the user pastes the connection URL from Connect AI there (POST body, never a URL). Token URLs keep working as MCP endpoints behind `MCP_LEGACY_TOKEN_URLS` until the app shows the new flow; the app is given the token URL either way, to paste on the consent page. Details in `MVP.md` D1 and §4.4.
+
 **Update (2026-12-17):** local storage moved to SQLite (#39 / #92); the old `shared_preferences` copy is removed after the verified import (#95).
 
 ## 10. Next steps (updated 2026-10-21)

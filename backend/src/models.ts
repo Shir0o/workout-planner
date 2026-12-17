@@ -11,6 +11,16 @@ export interface Env {
   REGISTER_LIMITER?: Limiter;
   MCP_IP_LIMITER?: Limiter;
   MCP_TOKEN_LIMITER?: Limiter;
+  /**
+   * KV namespace for OAuth clients, grants and tokens (`@cloudflare/workers-oauth-provider`).
+   * Unset disables OAuth sign-in (fail closed); legacy token URLs keep working.
+   */
+  OAUTH_KV?: KVNamespace;
+  /**
+   * Transition flag for the deprecated `/mcp/<token>` URLs (docs/spec/MVP.md D1).
+   * On unless set to "false", "0" or "off".
+   */
+  MCP_LEGACY_TOKEN_URLS?: string;
 }
 
 export type Scope = 'read' | 'write';
