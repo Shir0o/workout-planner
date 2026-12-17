@@ -47,6 +47,18 @@ class DeleteSuccessView extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (viewModel.serverDeleteQueued) ...[
+                    Text(
+                      'You were offline. The server copy is queued for deletion and will be removed the next time this device connects.',
+                      key: const Key('delete-success-queued-note'),
+                      style: AppTypography.mono(
+                        fontSize: 12,
+                        color: AppColors.coachingAmber,
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   Text(
                     'Want an AI again? Connect AI makes a new account.',
                     style: AppTypography.mono(

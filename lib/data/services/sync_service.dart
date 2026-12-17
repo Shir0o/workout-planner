@@ -595,21 +595,22 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
   // ---- account deletion ----
 
   @override
-  Future<void> deleteAccount() async {
+  Future<bool> deleteAccount() async {
     try {
       await _load();
       final secret = _secret;
       if (api == null || secret == null) {
         await _clearCredentials();
-        return;
+        return true;
       }
       try {
         await api!.deleteAccount(secret);
         await _clearCredentials();
+        return true;
       } on ApiException catch (e) {
         if (e.isUnauthorized || e.statusCode == 404) {
           await _clearCredentials();
-          return;
+          return true;
         }
         // Offline: keep only the secret the queued delete needs (saved
         // before the device secret goes, so a crash cannot lose both).
@@ -619,9 +620,11 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
         await storage.setOutbox([
           {'type': opDeleteAccount, 'seq': _nextSeq()},
         ]);
+        return false;
       }
     } catch (e) {
       debugPrint('sync: deleteAccount failed: $e');
+      return false;
     }
   }
 

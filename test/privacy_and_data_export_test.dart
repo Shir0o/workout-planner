@@ -12,8 +12,20 @@ import 'package:workout_planner/ui/view_models/workout_view_model.dart';
 import 'package:workout_planner/ui/views/delete_account_view.dart';
 import 'package:workout_planner/ui/views/delete_success_view.dart';
 import 'package:workout_planner/ui/views/export_data_sheet.dart';
+import 'package:workout_planner/ui/views/hold_to_confirm_delete_view.dart';
 import 'package:workout_planner/ui/views/privacy_view.dart';
 import 'package:workout_planner/ui/widgets/hold_to_delete_button.dart';
+
+Future<void> _confirmHold(WidgetTester tester) async {
+  final gesture = await tester.startGesture(
+    tester.getCenter(find.byKey(const Key('hold-to-delete-gesture'))),
+  );
+  for (int i = 0; i < 35; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  await gesture.up();
+  await tester.pumpAndSettle();
+}
 
 WorkoutSessionLog _sampleLog() {
   final start = DateTime(2026, 9, 3, 7, 12);
@@ -183,11 +195,88 @@ void main() {
 
         // Notice should be present
         expect(find.textContaining('Offline-only mode'), findsOneWidget);
-        // Delete account should NOT be visible
+        // Delete account should NOT be visible, but local erase is
         expect(find.text('Delete account'), findsNothing);
+        expect(find.text('Erase local data'), findsOneWidget);
         // Export all data remains visible
         expect(find.text('Export all data'), findsOneWidget);
 
+        viewModel.dispose();
+      },
+    );
+
+    testWidgets('local-only erase flow wipes local data without an account', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final storage = LocalStorageService(prefs);
+      final viewModel = WorkoutViewModel(storageService: storage);
+      viewModel.setStateForTest(sessionLogs: [_sampleLog()], hasAccount: false);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: PrivacyView(viewModel: viewModel),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final eraseRow = find.byKey(const Key('privacy-erase-local-data-btn'));
+      await tester.ensureVisible(eraseRow);
+      await tester.tap(eraseRow);
+      await tester.pumpAndSettle();
+
+      expect(find.text('ERASE DATA'), findsOneWidget);
+      expect(find.text('Keep my data on this phone'), findsNothing);
+
+      await tester.tap(find.byKey(const Key('delete-continue-btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.text("THIS CAN'T BE UNDONE"), findsOneWidget);
+      expect(find.textContaining('Server copy'), findsNothing);
+      expect(find.textContaining('Sign-in'), findsNothing);
+      expect(
+        find.textContaining('Erased from this phone right away.'),
+        findsOneWidget,
+      );
+
+      await _confirmHold(tester);
+
+      expect(viewModel.sessionLogs, isEmpty);
+      expect(viewModel.hasAccount, isFalse);
+      expect(find.text('ERASE DATA'), findsNothing);
+      viewModel.dispose();
+    });
+
+    testWidgets(
+      'HoldToConfirmDeleteView notes offline delete is queued when account connected',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final storage = LocalStorageService(prefs);
+        final viewModel = WorkoutViewModel(storageService: storage);
+        viewModel.setStateForTest(
+          hasAccount: true,
+          connectedAis: SeedData.createSeedConnectedAis(),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: HoldToConfirmDeleteView(
+              viewModel: viewModel,
+              eraseEverything: false,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.textContaining('queued'), findsOneWidget);
+        expect(
+          find.textContaining('Erased from our server right away.'),
+          findsNothing,
+        );
         viewModel.dispose();
       },
     );
@@ -265,6 +354,7 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         final storage = LocalStorageService(prefs);
         final viewModel = WorkoutViewModel(storageService: storage);
+        viewModel.setStateForTest(hasAccount: true);
         viewModel.startFreeTrial();
 
         await tester.pumpWidget(
@@ -385,8 +475,36 @@ void main() {
       expect(find.text('ACCOUNT DELETED'), findsOneWidget);
       expect(find.textContaining('still on this phone'), findsOneWidget);
       expect(find.text('BACK TO TODAY'), findsOneWidget);
+      expect(find.byKey(const Key('delete-success-queued-note')), findsNothing);
 
       viewModel.dispose();
     });
+
+    testWidgets(
+      'DeleteSuccessView notes when server delete is queued offline',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final storage = LocalStorageService(prefs);
+        final viewModel = WorkoutViewModel(storageService: storage);
+        viewModel.setStateForTest(serverDeleteQueued: true);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: DeleteSuccessView(viewModel: viewModel),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('delete-success-queued-note')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('queued'), findsOneWidget);
+
+        viewModel.dispose();
+      },
+    );
   });
 }

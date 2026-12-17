@@ -110,6 +110,7 @@ class WorkoutViewModel extends ChangeNotifier {
   // Account & Remote Access (Turn 12)
   bool _hasAccount = false;
   String _userEmail = '';
+  bool _serverDeleteQueued = false;
 
   // Turn 11: Notification Preferences
   NotificationPreferences _notificationPreferences =
@@ -184,6 +185,7 @@ class WorkoutViewModel extends ChangeNotifier {
     List<CoachClient>? coachClients,
     HeldAiEdit? heldAiEdit,
     SubscriptionInfo? subscriptionInfo,
+    bool? serverDeleteQueued,
   }) {
     _connectedAis = connectedAis ?? _connectedAis;
     _hasAccount = hasAccount ?? _hasAccount;
@@ -195,11 +197,13 @@ class WorkoutViewModel extends ChangeNotifier {
     _coachClients = coachClients ?? _coachClients;
     _heldAiEdit = heldAiEdit ?? _heldAiEdit;
     _subscriptionInfo = subscriptionInfo ?? _subscriptionInfo;
+    _serverDeleteQueued = serverDeleteQueued ?? _serverDeleteQueued;
     notifyListeners();
   }
 
   bool get isOnboardingComplete => _isOnboardingComplete;
   bool get hasAccount => _hasAccount;
+  bool get serverDeleteQueued => _serverDeleteQueued;
   String get userEmail => _userEmail;
   bool get hasActiveSubscription => _subscriptionInfo.tier.hasProAccess;
   SubscriptionInfo get subscriptionInfo => _subscriptionInfo;
@@ -266,6 +270,9 @@ class WorkoutViewModel extends ChangeNotifier {
   List<PastSession> get pastSessions => PastSession.fromLogs(_sessionLogs);
   DateTime get calendarMonth => _calendarMonth;
   DateTime? get selectedCalendarDate => _selectedCalendarDate;
+
+  /// Today's date from the injected clock, for date-dependent views.
+  DateTime get today => _now();
   bool get isWorkoutActive => _isWorkoutActive;
   bool get hasActiveSession => _activeSession != null;
 
@@ -973,6 +980,7 @@ class WorkoutViewModel extends ChangeNotifier {
         connection.ai,
       ];
       await storageService?.setConnectedAis(_connectedAis);
+      _serverDeleteQueued = false;
     } finally {
       if (delegate.isRegistered && !_hasAccount) {
         _hasAccount = true;
@@ -1074,12 +1082,20 @@ class WorkoutViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// True when the server delete completed now or there was no delegate;
+  /// false when the backend queued it for the next connection.
+  Future<bool> _deleteRemoteAccount() async {
+    final delegate = syncDelegate;
+    return delegate == null ? true : delegate.deleteAccount();
+  }
+
   /// Turn 12c option 1 (default): "Keep data on phone"
   /// Erases remote account, server records, and unlinks MCP tokens/connected AIs,
   /// but keeps all local offline history, plans, and preferences intact.
   /// Offline, the server delete is queued (§5.6).
   Future<void> deleteRemoteAccountOnly() async {
-    await syncDelegate?.deleteAccount();
+    final completed = await _deleteRemoteAccount();
+    _serverDeleteQueued = !completed;
     await accountRemoved();
   }
 
@@ -1088,7 +1104,8 @@ class WorkoutViewModel extends ChangeNotifier {
   Future<void> wipeAllData() async {
     await storageService?.wipeData();
     // After the wipe, so a delete queued while offline is kept.
-    await syncDelegate?.deleteAccount();
+    final completed = await _deleteRemoteAccount();
+    _serverDeleteQueued = !completed;
     _connectedAis = [];
     _hasAccount = false;
     _userEmail = '';
@@ -1357,6 +1374,7 @@ class WorkoutViewModel extends ChangeNotifier {
   /// Called by the sync layer after a recovery code attached this device.
   Future<void> accountRestored() async {
     _hasAccount = true;
+    _serverDeleteQueued = false;
     await storageService?.setHasAccount(true);
     notifyListeners();
   }

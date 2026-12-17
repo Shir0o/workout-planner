@@ -587,7 +587,7 @@
           <li>Dismissed coaching tips and the last known plan start date.</li>
           <li>Connected AI names and scopes, account flags, local subscription state, and a sync queue for changes made while offline.</li>
         </ul>
-        <p>Most of this is stored as JSON in the app's local preferences storage. The device secret used for the optional server account is kept in the platform secure store, which is the iOS Keychain or Android Keystore backed storage. You can export a copy of your data from Settings, and you can erase local data from the delete screen.</p>
+        <p>Most of this is stored as JSON in the app's local preferences storage. The device secret used for the optional server account is kept in the platform secure store, which is the iOS Keychain or Android Keystore backed storage. You can export a copy of your data from Settings, and you can erase local data from Settings, Privacy at any time, whether or not an account is connected.</p>
       </section>
 
       <section id="connect" aria-labelledby="connect-title">
@@ -657,7 +657,7 @@
       <section id="not-collected" aria-labelledby="not-collected-title">
         <h2 id="not-collected-title"><span class="num">05</span>What we do not collect</h2>
         <p>In the current build, Forma does not include third-party analytics, crash reporting, advertising SDKs, or cross-app tracking. We do not collect your location, contacts, photos, microphone, camera, or health platform data. We do not ask for an email address or a real name.</p>
-        <p>The app loads its typefaces through the Google Fonts package. On first use, font files may be requested from Google's font servers. That request includes standard network information such as your IP address. Forma does not use it for analytics.</p>
+        <p>The app bundles its typefaces (Archivo and JetBrains Mono) on the device and disables runtime font fetching. It does not request font files from Google's font servers or any other server, and does not use fonts for analytics.</p>
         <p>This website is static. It does not set cookies, run analytics, or load third-party scripts.</p>
         <p>If this changes in a future build, this policy and the store privacy disclosures will be updated before the change ships.</p>
       </section>
@@ -677,11 +677,12 @@
 
       <section id="delete" aria-labelledby="delete-title">
         <h2 id="delete-title"><span class="num">08</span>Deleting your data</h2>
-        <p>You can delete your account from Settings, Privacy, Delete account. The delete screen offers two choices:</p>
+        <p>You can delete your account from Settings, Privacy, Delete account. With an account connected, the delete screen offers two choices:</p>
         <ul>
           <li><strong>Keep my data on this phone.</strong> The server account, server rows, and AI connections are deleted. Your plans and logs stay on the device, and you can keep training offline.</li>
           <li><strong>Erase everything.</strong> The server account and rows are deleted, and all local app data is wiped. The app returns to a fresh state.</li>
         </ul>
+        <p>If no account is connected, Settings, Privacy offers Erase local data, which wipes all plans, logs, and settings on the device. No server copy exists in that case.</p>
         <p>Server deletion removes the user row and every row that references it, including plans, sessions, plan changes, tokens, entitlements, held edits, and recovery codes. The device secret stops working.</p>
         <p>If you delete the account while offline, the app queues the request and sends it the next time it can reach the Worker. Until that request succeeds, the server copy remains. The app keeps only the secret needed to finish the queued delete.</p>
         <p>To remove an AI's access without deleting your account, revoke that AI in Settings. To remove the local copy without touching the server, use the erase option only after you have decided you no longer need the account.</p>

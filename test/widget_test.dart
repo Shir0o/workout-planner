@@ -7,6 +7,7 @@ import 'support/sqlite_test_storage.dart';
 
 import 'package:workout_planner/domain/data/seed_data.dart';
 import 'package:workout_planner/domain/models/models.dart';
+import 'package:workout_planner/ui/theme/app_theme.dart';
 import 'package:workout_planner/ui/view_models/workout_view_model.dart';
 import 'package:workout_planner/ui/views/add_exercise_bottom_sheet.dart';
 import 'package:workout_planner/ui/views/calendar_view.dart';
@@ -616,6 +617,36 @@ void main() {
         viewModel.dispose();
       },
     );
+
+    testWidgets('CalendarView: today highlight follows the injected clock', (
+      tester,
+    ) async {
+      final fixedNow = DateTime(2026, 6, 17, 12, 0);
+      final viewModel = WorkoutViewModel(now: () => fixedNow);
+      // Select yesterday so today renders in its unselected highlight state.
+      viewModel.selectCalendarDate(DateTime(2026, 6, 16));
+
+      await tester.pumpWidget(
+        MaterialApp(home: CalendarView(viewModel: viewModel)),
+      );
+      await tester.pumpAndSettle();
+
+      Border? borderOf(int day) {
+        final container = tester.widget<Container>(
+          find.descendant(
+            of: find.byKey(Key('calendar-day-$day')),
+            matching: find.byType(Container),
+          ),
+        );
+        final decoration = container.decoration as BoxDecoration?;
+        return decoration?.border as Border?;
+      }
+
+      expect(borderOf(17)?.top.color, AppColors.textMuted);
+      expect(borderOf(18), isNull);
+
+      viewModel.dispose();
+    });
 
     testWidgets('DayLogView: displays workout log details and edits set', (
       tester,

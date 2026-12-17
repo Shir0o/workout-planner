@@ -602,6 +602,7 @@ void main() {
       expect(storage.getPlanVersion(), 0);
       expect(storage.getOutbox(), isEmpty);
       expect(secrets.values, isEmpty);
+      expect(vm.serverDeleteQueued, isFalse);
     });
 
     test('offline: queued and sent on the next sync', () async {
@@ -613,6 +614,7 @@ void main() {
       await vm.deleteRemoteAccountOnly();
 
       expect(vm.hasAccount, isFalse);
+      expect(vm.serverDeleteQueued, isTrue);
       expect(sync.isRegistered, isFalse);
       expect(await secrets.read(SyncService.deviceSecretKey), isNull);
       expect(await secrets.read(SyncService.pendingDeleteSecretKey), oldSecret);
