@@ -31,8 +31,11 @@ enum LegacyImportStep {
 
 /// SQLite storage for session history and the larger JSON documents (plans,
 /// active session, sync outbox). Reads are served from an in-memory copy
-/// loaded at open, so callers keep synchronous getters; every write is a
-/// single statement or transaction, applied in call order.
+/// loaded at open, so callers keep synchronous getters. Every write updates
+/// that copy at once and queues one transaction; transactions run in call
+/// order. If one fails, the copy is reloaded from disk (and the writes still
+/// queued are applied to it again), so memory never drifts from disk, and the
+/// failure is sent to [writeErrors].
 ///
 /// Schema (version [schemaVersion]):
 /// - `session_logs`: one row per finished session, in list order
@@ -40,6 +43,8 @@ enum LegacyImportStep {
 /// - `session_sets`: one row per completed set, for per-exercise history.
 /// - `kv`: JSON documents by key (same keys as the old shared_preferences).
 /// - `meta`: store bookkeeping, e.g. when the legacy import finished.
+/// - `legacy_skipped`: old session entries that could not be parsed, kept
+///   verbatim.
 class SqliteStore {
   static const String fileName = 'workout_planner.db';
   static const int schemaVersion = 1;
@@ -78,6 +83,7 @@ class SqliteStore {
           'ON session_sets (exercise_id, completed_at)',
       'CREATE TABLE kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
       'CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+      'CREATE TABLE legacy_skipped (key TEXT NOT NULL, raw TEXT NOT NULL)',
     ],
   };
 
@@ -86,9 +92,17 @@ class SqliteStore {
 
   final Map<String, String> _kv = {};
   final List<_LogRow> _logs = [];
-  int _nextPosition = 0;
   bool _legacyImported = false;
+
+  /// Writes applied to memory whose transaction has not finished, in order.
+  final List<_Op> _pending = [];
   Future<void> _tail = Future.value();
+
+  /// Set while [atomically] collects writes into one transaction.
+  List<_Op>? _batch;
+
+  final StreamController<Object> _writeErrors =
+      StreamController<Object>.broadcast();
 
   SqliteStore._(this._db, this._now);
 
@@ -123,31 +137,29 @@ class SqliteStore {
   }
 
   Future<void> _load() async {
-    _kv.clear();
-    _logs.clear();
-    for (final row in await _db.query('kv')) {
-      _kv[row['key'] as String] = row['value'] as String;
-    }
+    final kv = <String, String>{
+      for (final row in await _db.query('kv'))
+        row['key'] as String: row['value'] as String,
+    };
     final rows = await _db.query(
       'session_logs',
-      columns: ['position', 'id', 'json'],
+      columns: ['id', 'json'],
       orderBy: 'position',
     );
-    for (final row in rows) {
-      _logs.add(
-        _LogRow(
-          row['position'] as int,
-          row['id'] as String,
-          row['json'] as String,
-        ),
-      );
-    }
-    _nextPosition = _logs.isEmpty ? 0 : _logs.last.position + 1;
     final marker = await _db.query(
       'meta',
       where: 'key = ?',
       whereArgs: [metaLegacyImport],
     );
+    _kv
+      ..clear()
+      ..addAll(kv);
+    _logs
+      ..clear()
+      ..addAll([
+        for (final row in rows)
+          _LogRow(row['id'] as String, row['json'] as String),
+      ]);
     _legacyImported = marker.isNotEmpty;
   }
 
@@ -156,34 +168,99 @@ class SqliteStore {
 
   Future<void> close() async {
     await _tail;
+    await _writeErrors.close();
     await _db.close();
   }
 
-  /// Runs [op] after every earlier write. Returns false (and reports the
-  /// error) if it fails, like shared_preferences does.
-  Future<bool> _write(Future<void> Function() op) {
-    final result = _tail
-        .then((_) => op())
-        .then(
-          (_) => true,
-          onError: (Object error, StackTrace stack) {
-            FlutterError.reportError(
-              FlutterErrorDetails(
-                exception: error,
-                stack: stack,
-                library: 'workout_planner storage',
-                context: ErrorDescription('while writing to SQLite'),
-              ),
-            );
-            return false;
-          },
-        );
-    _tail = result;
-    return result;
-  }
+  /// Failed writes (after memory was reloaded from disk).
+  Stream<Object> get writeErrors => _writeErrors.stream;
 
   /// Completes once every write issued so far has finished.
   Future<void> flush() => _tail;
+
+  /// Runs [body] and commits every write it issues as one transaction: all
+  /// of them reach disk or none do. [body] must issue its writes
+  /// synchronously.
+  void atomically(void Function() body) {
+    if (_batch != null) return body();
+    final ops = _batch = <_Op>[];
+    try {
+      body();
+    } finally {
+      _batch = null;
+      if (ops.isNotEmpty) _enqueue(ops);
+    }
+  }
+
+  /// Applies [memory] now and queues [disk]. Returns false (and reports the
+  /// error) if the transaction fails, like shared_preferences does.
+  Future<bool> _write(
+    void Function() memory,
+    Future<void> Function(Transaction txn) disk,
+  ) {
+    memory();
+    final op = _Op(memory, disk);
+    final batch = _batch;
+    if (batch != null) {
+      batch.add(op);
+    } else {
+      _enqueue([op]);
+    }
+    return op.done.future;
+  }
+
+  void _enqueue(List<_Op> ops) {
+    _pending.addAll(ops);
+    _tail = _tail.then((_) => _run(ops));
+  }
+
+  Future<void> _run(List<_Op> ops) async {
+    Object? error;
+    StackTrace? stack;
+    try {
+      await _db.transaction((txn) async {
+        for (final op in ops) {
+          await op.disk(txn);
+        }
+      });
+    } catch (e, s) {
+      error = e;
+      stack = s;
+    }
+    _pending.removeRange(0, ops.length);
+    if (error == null) {
+      for (final op in ops) {
+        op.done.complete(true);
+      }
+      return;
+    }
+    // Disk kept its old state: make memory match it, then re-apply the
+    // writes still queued behind this one.
+    try {
+      await _load();
+      for (final op in _pending) {
+        op.memory();
+      }
+    } catch (reloadError, reloadStack) {
+      _report(reloadError, reloadStack, 'while reloading after a failed write');
+    }
+    _report(error, stack!, 'while writing to SQLite');
+    if (!_writeErrors.isClosed) _writeErrors.add(error);
+    for (final op in ops) {
+      op.done.complete(false);
+    }
+  }
+
+  static void _report(Object error, StackTrace stack, String context) {
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'workout_planner storage',
+        context: ErrorDescription(context),
+      ),
+    );
+  }
 
   // ---------------------------------------------------------------------------
   // Key/value documents
@@ -193,12 +270,14 @@ class SqliteStore {
   /// Stores [value] under [key]; null removes the key.
   Future<bool> setValue(String key, String? value) {
     if (value == null) {
-      _kv.remove(key);
-      return _write(() => _db.delete('kv', where: 'key = ?', whereArgs: [key]));
+      return _write(
+        () => _kv.remove(key),
+        (txn) => txn.delete('kv', where: 'key = ?', whereArgs: [key]),
+      );
     }
-    _kv[key] = value;
     return _write(
-      () => _db.insert('kv', {
+      () => _kv[key] = value,
+      (txn) => txn.insert('kv', {
         'key': key,
         'value': value,
       }, conflictAlgorithm: ConflictAlgorithm.replace),
@@ -208,39 +287,46 @@ class SqliteStore {
   // ---------------------------------------------------------------------------
   // Session logs
 
-  /// Each stored log's JSON, oldest list position first.
+  /// Each stored log's JSON, in list order.
   List<String> get sessionLogJson => [for (final row in _logs) row.json];
 
   int get sessionLogCount => _logs.length;
 
   Future<bool> appendSessionLog(WorkoutSessionLog log) {
     final json = jsonEncode(log.toJson());
-    final position = _nextPosition++;
-    _logs.add(_LogRow(position, log.id, json));
-    return _write(
-      () => _db.transaction((txn) async {
-        final batch = txn.batch();
-        _insertLog(batch, position, log, json);
-        await batch.commit(noResult: true);
-      }),
-    );
+    return _write(() => _logs.add(_LogRow(log.id, json)), (txn) async {
+      final next =
+          Sqflite.firstIntValue(
+            await txn.rawQuery(
+              'SELECT COALESCE(MAX(position), -1) + 1 FROM session_logs',
+            ),
+          ) ??
+          0;
+      final batch = txn.batch();
+      _insertLog(batch, next, log, json);
+      await batch.commit(noResult: true);
+    });
   }
 
   /// Replaces every stored log with [log]'s id.
   Future<bool> updateSessionLog(WorkoutSessionLog log) {
     final json = jsonEncode(log.toJson());
-    final positions = <int>[];
-    for (final row in _logs) {
-      if (row.id == log.id) {
-        row.json = json;
-        positions.add(row.position);
-      }
-    }
-    if (positions.isEmpty) return Future.value(true);
     return _write(
-      () => _db.transaction((txn) async {
+      () {
+        for (final row in _logs) {
+          if (row.id == log.id) row.json = json;
+        }
+      },
+      (txn) async {
+        final rows = await txn.query(
+          'session_logs',
+          columns: ['position'],
+          where: 'id = ?',
+          whereArgs: [log.id],
+        );
         final batch = txn.batch();
-        for (final position in positions) {
+        for (final row in rows) {
+          final position = row['position'] as int;
           batch.delete(
             'session_logs',
             where: 'position = ?',
@@ -254,38 +340,33 @@ class SqliteStore {
           _insertLog(batch, position, log, json);
         }
         await batch.commit(noResult: true);
-      }),
+      },
     );
   }
 
   Future<bool> deleteSessionLog(String id) {
-    _logs.removeWhere((row) => row.id == id);
-    return _write(
-      () => _db.transaction((txn) async {
-        await txn.delete(
-          'session_sets',
-          where:
-              'log_position IN (SELECT position FROM session_logs '
-              'WHERE id = ?)',
-          whereArgs: [id],
-        );
-        await txn.delete('session_logs', where: 'id = ?', whereArgs: [id]);
-      }),
-    );
+    return _write(() => _logs.removeWhere((row) => row.id == id), (txn) async {
+      await txn.delete(
+        'session_sets',
+        where:
+            'log_position IN (SELECT position FROM session_logs '
+            'WHERE id = ?)',
+        whereArgs: [id],
+      );
+      await txn.delete('session_logs', where: 'id = ?', whereArgs: [id]);
+    });
   }
 
   /// Replaces the whole history (imports and server merges).
   Future<bool> replaceSessionLogs(List<WorkoutSessionLog> logs) {
-    final rows = <_LogRow>[];
-    for (var i = 0; i < logs.length; i++) {
-      rows.add(_LogRow(i, logs[i].id, jsonEncode(logs[i].toJson())));
-    }
-    _logs
-      ..clear()
-      ..addAll(rows);
-    _nextPosition = rows.length;
+    final rows = [
+      for (final log in logs) _LogRow(log.id, jsonEncode(log.toJson())),
+    ];
     return _write(
-      () => _db.transaction((txn) async {
+      () => _logs
+        ..clear()
+        ..addAll([for (final row in rows) _LogRow(row.id, row.json)]),
+      (txn) async {
         await txn.delete('session_sets');
         await txn.delete('session_logs');
         final batch = txn.batch();
@@ -293,7 +374,7 @@ class SqliteStore {
           _insertLog(batch, i, logs[i], rows[i].json);
         }
         await batch.commit(noResult: true);
-      }),
+      },
     );
   }
 
@@ -379,18 +460,21 @@ class SqliteStore {
   // ---------------------------------------------------------------------------
   // Wipe
 
-  /// Deletes all app data. The import marker stays, so data the old store may
-  /// still hold is never imported again.
+  /// Deletes all app data, including old entries kept from the import. The
+  /// import marker stays, so data the old store may still hold is never
+  /// imported again.
   Future<bool> clearData() {
-    _kv.clear();
-    _logs.clear();
-    _nextPosition = 0;
     return _write(
-      () => _db.transaction((txn) async {
+      () {
+        _kv.clear();
+        _logs.clear();
+      },
+      (txn) async {
         await txn.delete('session_sets');
         await txn.delete('session_logs');
         await txn.delete('kv');
-      }),
+        await txn.delete('legacy_skipped');
+      },
     );
   }
 
@@ -402,22 +486,23 @@ class SqliteStore {
 
   /// Copies the old store's data in one transaction, reads it back to check
   /// counts and content, then marks the import done. Safe to call again after
-  /// a failure or a kill at any point: until the marker is written, the old
-  /// store stays the source of truth and the next call starts over.
+  /// a failure or a kill at any point: it always starts over, replacing what
+  /// an earlier attempt wrote. Call it only while the old store is the source
+  /// of truth (the caller decides; see `LocalStorageService.open`).
   ///
   /// [values] are the documents for `kv` (null = absent). [sessionLogs] are
   /// the old raw JSON strings; entries that do not parse are skipped (the old
-  /// store never showed them either) and counted in the marker.
+  /// store never showed them either), counted in the marker and kept verbatim
+  /// in `legacy_skipped`.
   Future<void> importLegacy({
     required Map<String, String?> values,
     required List<String> sessionLogs,
     @visibleForTesting void Function(LegacyImportStep step)? onStep,
   }) async {
-    if (_legacyImported) return;
     await _tail;
 
     final logs = <(String, WorkoutSessionLog)>[];
-    var skipped = 0;
+    final skipped = <String>[];
     for (final raw in sessionLogs) {
       try {
         final log = WorkoutSessionLog.fromJson(
@@ -425,7 +510,7 @@ class SqliteStore {
         );
         logs.add((raw, log));
       } catch (_) {
-        skipped++;
+        skipped.add(raw);
       }
     }
     final present = <String, String>{
@@ -442,9 +527,17 @@ class SqliteStore {
       await txn.delete('session_sets');
       await txn.delete('session_logs');
       await txn.delete('kv');
+      await txn.delete('legacy_skipped');
+      await txn.delete('meta', where: 'key = ?', whereArgs: [metaLegacyImport]);
       final batch = txn.batch();
       for (var i = 0; i < logs.length; i++) {
         _insertLog(batch, i, logs[i].$2, logs[i].$1);
+      }
+      for (final raw in skipped) {
+        batch.insert('legacy_skipped', {
+          'key': 'workout_session_logs',
+          'raw': raw,
+        });
       }
       present.forEach((key, value) {
         batch.insert('kv', {'key': key, 'value': value});
@@ -462,7 +555,7 @@ class SqliteStore {
       'value': jsonEncode({
         'at': _now().toIso8601String(),
         'sessions': logs.length,
-        'skippedSessions': skipped,
+        'skippedSessions': skipped.length,
         'keys': present.keys.toList()..sort(),
       }),
     }, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -512,9 +605,18 @@ class SqliteStore {
 }
 
 class _LogRow {
-  final int position;
   final String id;
   String json;
 
-  _LogRow(this.position, this.id, this.json);
+  _LogRow(this.id, this.json);
+}
+
+/// One queued write: its effect on the in-memory copy and its transaction
+/// step.
+class _Op {
+  final void Function() memory;
+  final Future<void> Function(Transaction txn) disk;
+  final Completer<bool> done = Completer<bool>();
+
+  _Op(this.memory, this.disk);
 }

@@ -50,13 +50,36 @@ class LocalStorageService {
   final SharedPreferences _prefs;
   final SqliteStore? _sql;
 
-  LocalStorageService(this._prefs, {SqliteStore? sqlite}) : _sql = sqlite;
+  /// True when SQLite's database was missing after the migration and the
+  /// older shared_preferences copy was imported instead.
+  final bool restoredFromLegacyCopy;
+
+  LocalStorageService(
+    this._prefs, {
+    SqliteStore? sqlite,
+    this.restoredFromLegacyCopy = false,
+  }) : _sql = sqlite;
 
   /// SQLite store behind this service, if any.
   SqliteStore? get sqlite => _sql;
 
   /// True when history and plans are stored in SQLite.
   bool get usesSqlite => _sql != null;
+
+  /// Writes that failed. Memory is already back in line with disk; the app
+  /// should tell the user the change was not saved.
+  Stream<Object> get writeErrors => _sql?.writeErrors ?? const Stream.empty();
+
+  /// Completes once every queued write has reached the database.
+  Future<void> flush() async => _sql?.flush();
+
+  /// Runs [body], committing the SQLite writes it issues (synchronously) as
+  /// one transaction. On shared_preferences it just runs [body].
+  void atomically(void Function() body) {
+    final sql = _sql;
+    if (sql == null) return body();
+    sql.atomically(body);
+  }
 
   /// Opens storage for the app: SQLite where available (migrating the old
   /// shared_preferences data once), shared_preferences only on web.
@@ -66,51 +89,98 @@ class LocalStorageService {
     return open(prefs);
   }
 
-  /// Opens the SQLite store and imports the old data on first run.
+  /// Opens the SQLite store and imports the old data when it is still the
+  /// source of truth.
   ///
-  /// If SQLite cannot be opened or the import does not verify before the
-  /// migration ever finished, the app keeps running on shared_preferences
-  /// (still the source of truth) and the import is retried next launch. Once
-  /// the migration finished, a failure is rethrown rather than showing the
-  /// older copy.
+  /// [keySqliteMigrated] in shared_preferences records which store is the
+  /// source of truth. It is set only after the import is verified and marked
+  /// in SQLite, and the app writes to SQLite only while it is set. So:
+  /// - flag unset: shared_preferences holds the newest data (a first launch,
+  ///   a kill before the flag was written, or launches that fell back to
+  ///   shared_preferences). Import it again, replacing SQLite's copy.
+  /// - flag set and SQLite marked: SQLite holds the newest data.
+  /// - flag set but SQLite unmarked: the database was lost. This is reported,
+  ///   then the old shared_preferences copy is imported as the best data
+  ///   left ([restoredFromLegacyCopy]).
+  ///
+  /// If SQLite cannot be opened or the import does not verify while the
+  /// flag is unset, the app keeps running on shared_preferences and retries
+  /// next launch. With the flag set, the error is rethrown rather than showing
+  /// the older copy.
   static Future<LocalStorageService> open(
     SharedPreferences prefs, {
     DatabaseFactory? databaseFactory,
     String path = SqliteStore.fileName,
     DateTime Function()? now,
+    @visibleForTesting
+    Future<bool> Function(SharedPreferences prefs)? writeMigratedFlag,
   }) async {
+    final migrated = prefs.getBool(keySqliteMigrated) ?? false;
     SqliteStore? store;
+    var restored = false;
     try {
       store = await SqliteStore.open(
         factory: databaseFactory,
         path: path,
         now: now,
       );
-      if (!store.legacyImported) {
+      if (migrated && !store.legacyImported) {
+        restored = true;
+        _report(
+          StateError('SQLite database missing after migration'),
+          StackTrace.current,
+          'restoring from the older shared_preferences copy',
+        );
+      }
+      if (!migrated || !store.legacyImported) {
         await store.importLegacy(
           values: legacyDocuments(prefs),
           sessionLogs: prefs.getStringList(keySessionLogs) ?? const [],
         );
       }
     } catch (error, stack) {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'workout_planner storage',
-          context: ErrorDescription('while opening SQLite storage'),
-        ),
-      );
-      if (prefs.getBool(keySqliteMigrated) ?? false) rethrow;
-      try {
-        await store?.close();
-      } catch (_) {}
+      _report(error, stack, 'while opening SQLite storage');
+      if (migrated) rethrow;
+      await _closeQuietly(store);
       return LocalStorageService(prefs);
     }
-    if (!(prefs.getBool(keySqliteMigrated) ?? false)) {
-      await prefs.setBool(keySqliteMigrated, true);
+    if (!migrated) {
+      var flagged = false;
+      try {
+        flagged = await (writeMigratedFlag != null
+            ? writeMigratedFlag(prefs)
+            : prefs.setBool(keySqliteMigrated, true));
+      } catch (error, stack) {
+        _report(error, stack, 'while marking the SQLite migration');
+      }
+      if (!flagged) {
+        // SQLite must not take writes the next launch would not trust.
+        await _closeQuietly(store);
+        return LocalStorageService(prefs);
+      }
     }
-    return LocalStorageService(prefs, sqlite: store);
+    return LocalStorageService(
+      prefs,
+      sqlite: store,
+      restoredFromLegacyCopy: restored,
+    );
+  }
+
+  static Future<void> _closeQuietly(SqliteStore? store) async {
+    try {
+      await store?.close();
+    } catch (_) {}
+  }
+
+  static void _report(Object error, StackTrace stack, String context) {
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stack,
+        library: 'workout_planner storage',
+        context: ErrorDescription(context),
+      ),
+    );
   }
 
   /// The old store's documents for [sqliteKeys], as SQLite stores them.
@@ -629,11 +699,17 @@ class LocalStorageService {
   }
 
   /// Removes all local data, in SQLite and shared_preferences (including the
-  /// old pre-SQLite copy).
+  /// old pre-SQLite copy). On SQLite, [keySqliteMigrated] is kept: SQLite
+  /// stays the source of truth, so the old copy is never imported again.
   Future<bool> clearAll() async {
-    final sqlCleared = await _sql?.clearData() ?? true;
-    final prefsCleared = await _prefs.clear();
-    return sqlCleared && prefsCleared;
+    final sql = _sql;
+    if (sql == null) return _prefs.clear();
+    var ok = await sql.clearData();
+    for (final key in _prefs.getKeys().toList()) {
+      if (key == keySqliteMigrated) continue;
+      ok = await _prefs.remove(key) && ok;
+    }
+    return await _prefs.setBool(keySqliteMigrated, true) && ok;
   }
 
   Future<bool> wipeData() => clearAll();
