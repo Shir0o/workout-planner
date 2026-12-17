@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/Shir0o/workout-planner/compare/v1.4.0...v1.5.0) (2026-12-17)
+
+
+### Features
+
+* **storage:** use indexed history queries and drop legacy prefs copy (closes [#95](https://github.com/Shir0o/workout-planner/issues/95)) ([#101](https://github.com/Shir0o/workout-planner/issues/101)) ([00dbcfb](https://github.com/Shir0o/workout-planner/commit/00dbcfb740294548f092f5e35179339c30c884c7))
+
 ## [1.4.0](https://github.com/Shir0o/workout-planner/compare/v1.3.3...v1.4.0) (2026-12-17)
 
 
