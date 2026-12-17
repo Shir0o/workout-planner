@@ -47,10 +47,10 @@ void main() {
     );
   }
 
-  test('last-session hint converts a stored kg weight once', () {
+  test('last-session hint converts a stored kg weight once', () async {
     vm.setStateForTest(sessionLogs: [lbLog()]);
 
-    expect(vm.lastSessionHint('Back squat'), 'last: 220.5×4');
+    expect(await vm.lastSessionHint('Back squat'), 'last: 220.5×4');
   });
 
   test('e1RM uses the stored kg weight even when the old unit says lb', () {

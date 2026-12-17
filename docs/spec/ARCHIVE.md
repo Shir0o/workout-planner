@@ -144,6 +144,8 @@ Weekly sets: chest 7 · back 9 · shoulders 4 · quads 10 · hams/glutes 10 · r
 ## 9b. MVP build decisions (2026-10-21)
 Plan to remove mocks and ship a working v1 lives in `MVP.md`. Owner approved: AI connects via a secret token in the MCP URL (OAuth later) · anonymous device account on Connect AI (sign-in providers later) · server holds the plan with a version number, stale app pushes take the server copy · a new AI plan replaces the active one with Undo (after-current-block card later) · local storage stays shared_preferences JSON (SQLite later). Coach, paywall, push notifications, Live Activity and share extension are hidden behind a flag; each deferred item has a GitHub issue labelled `post-mvp`.
 
+**Update (2026-12-17):** local storage moved to SQLite (#39 / #92); the old `shared_preferences` copy is removed after the verified import (#95).
+
 ## 10. Next steps (updated 2026-10-21)
 **2026-10-21:** the MVP build (mocks removed, Worker backend, sync, Connect AI) is done per `MVP.md`. Remaining work is issues #33–#43 (label `post-mvp`), most urgently #40 (provision Cloudflare + deploy the Worker, then set the `API_BASE_URL` repo variable for releases).
 

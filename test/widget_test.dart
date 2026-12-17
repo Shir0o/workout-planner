@@ -173,16 +173,16 @@ void main() {
     ];
     for (final clock in historyClocks) {
       test('History reads real logs: hint, weekly sets, e1RM, past sessions '
-          '($clock)', () {
+          '($clock)', () async {
         final vm = WorkoutViewModel(now: () => clock);
         vm.setStateForTest(sessionLogs: [_todayLog(clock)]);
-        expect(vm.lastSessionHint('Back squat'), 'last: 100×4');
-        expect(vm.lastSessionHint('Bench press'), isNull);
+        expect(await vm.lastSessionHint('Back squat'), 'last: 100×4');
+        expect(await vm.lastSessionHint('Bench press'), isNull);
         expect(vm.weeklySetsByMuscle[MuscleGroup.quads], 2);
         final e1rm = vm.e1rmEntries.single;
         expect(e1rm.exerciseName, 'Back squat');
         expect(e1rm.e1rmKg, closeTo(113.33, 0.01));
-        expect(vm.pastSessions.single.totalSets, 2);
+        expect((await vm.loadPastSessions()).single.totalSets, 2);
         expect(vm.selectedDaySession?.id, 'log-today');
         vm.dispose();
       });
@@ -653,7 +653,7 @@ void main() {
     ) async {
       final viewModel = WorkoutViewModel();
       viewModel.setStateForTest(sessionLogs: [_todayLog()]);
-      final session = viewModel.pastSessions.firstWhere(
+      final session = (await viewModel.loadPastSessions()).firstWhere(
         (s) => s.id == 'log-today',
       );
 
@@ -701,7 +701,7 @@ void main() {
       final viewModel = WorkoutViewModel();
       viewModel.setWeightUnit(WeightUnit.lb);
       viewModel.setStateForTest(sessionLogs: [_todayLog()]);
-      final session = viewModel.pastSessions.firstWhere(
+      final session = (await viewModel.loadPastSessions()).firstWhere(
         (s) => s.id == 'log-today',
       );
 
@@ -743,7 +743,7 @@ void main() {
     ) async {
       final viewModel = WorkoutViewModel();
       viewModel.setStateForTest(sessionLogs: [_todayLog()]);
-      final session = viewModel.pastSessions.first;
+      final session = (await viewModel.loadPastSessions()).first;
       var deleted = false;
 
       await tester.pumpWidget(

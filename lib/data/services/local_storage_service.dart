@@ -27,8 +27,9 @@ class LocalStorageService {
   /// must not fall back to the older copy.
   static const String keySqliteMigrated = 'storage_sqlite_migrated_v1';
 
-  /// Keys whose documents move to SQLite. The old values stay in
-  /// shared_preferences, unread, for one more release as a fallback copy.
+  /// Keys whose documents move to SQLite. The old values are copied once for
+  /// pre-SQLite installs, then removed from shared_preferences once SQLite
+  /// holds the data.
   static const List<String> sqliteKeys = [
     keyActivePlan,
     keyOtherPlans,
@@ -97,11 +98,13 @@ class LocalStorageService {
   /// in SQLite, and the app writes to SQLite only while it is set. So:
   /// - flag unset: shared_preferences holds the newest data (a first launch,
   ///   a kill before the flag was written, or launches that fell back to
-  ///   shared_preferences). Import it again, replacing SQLite's copy.
+  ///   shared_preferences). Import it again, replacing SQLite's copy — unless
+  ///   SQLite already holds a verified import and there is no legacy copy left
+  ///   to import, in which case SQLite's data stays and only the flag is set.
   /// - flag set and SQLite marked: SQLite holds the newest data.
   /// - flag set but SQLite unmarked: the database was lost. This is reported,
-  ///   then the old shared_preferences copy is imported as the best data
-  ///   left ([restoredFromLegacyCopy]).
+  ///   then any old shared_preferences copy is imported as the best data left
+  ///   ([restoredFromLegacyCopy]).
   ///
   /// If SQLite cannot be opened or the import does not verify while the
   /// flag is unset, the app keeps running on shared_preferences and retries
@@ -124,19 +127,23 @@ class LocalStorageService {
         path: path,
         now: now,
       );
+      final legacyLogs = prefs.getStringList(keySessionLogs) ?? const [];
+      final legacyValues = legacyDocuments(prefs);
+      final hasLegacyCopy =
+          legacyValues.values.any((value) => value != null) ||
+          legacyLogs.isNotEmpty;
       if (migrated && !store.legacyImported) {
-        restored = true;
+        restored = hasLegacyCopy;
         _report(
           StateError('SQLite database missing after migration'),
           StackTrace.current,
-          'restoring from the older shared_preferences copy',
+          hasLegacyCopy
+              ? 'restoring from the older shared_preferences copy'
+              : 'starting with an empty SQLite database',
         );
       }
-      if (!migrated || !store.legacyImported) {
-        await store.importLegacy(
-          values: legacyDocuments(prefs),
-          sessionLogs: prefs.getStringList(keySessionLogs) ?? const [],
-        );
+      if (!store.legacyImported || (!migrated && hasLegacyCopy)) {
+        await store.importLegacy(values: legacyValues, sessionLogs: legacyLogs);
       }
     } catch (error, stack) {
       _report(error, stack, 'while opening SQLite storage');
@@ -159,11 +166,25 @@ class LocalStorageService {
         return LocalStorageService(prefs);
       }
     }
+    await _removeLegacyCopy(prefs);
     return LocalStorageService(
       prefs,
       sqlite: store,
       restoredFromLegacyCopy: restored,
     );
+  }
+
+  /// Removes the migrated documents and session logs from shared_preferences.
+  /// Small settings and [keySqliteMigrated] stay. Called only after SQLite
+  /// holds the data (or is a validated store from a previous launch).
+  static Future<void> _removeLegacyCopy(SharedPreferences prefs) async {
+    for (final key in [keySessionLogs, ...sqliteKeys]) {
+      try {
+        await prefs.remove(key);
+      } catch (error, stack) {
+        _report(error, stack, 'while removing the legacy $key copy');
+      }
+    }
   }
 
   static Future<void> _closeQuietly(SqliteStore? store) async {

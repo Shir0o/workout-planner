@@ -73,7 +73,7 @@ void main() {
   }
 
   group('set progress per session', () {
-    test('logged sets do not carry into the next session', () {
+    test('logged sets do not carry into the next session', () async {
       vm.startWorkout();
       tickFirstSet();
       final ex = vm.selectedWorkout!.exercises[1];
@@ -90,7 +90,7 @@ void main() {
       expect(_hasProgress(vm.selectedWorkout!), isFalse);
       expect(_hasProgress(storage.getActivePlan()!.workouts.first), isFalse);
       // Hints still come from the session log
-      expect(vm.lastSessionHint('Back squat'), 'last: 100×4');
+      expect(await vm.lastSessionHint('Back squat'), 'last: 100×4');
 
       vm.startWorkout();
       expect(vm.selectedWorkout!.completedSets, 0);
@@ -98,7 +98,7 @@ void main() {
 
       expect(vm.sessionLogs, hasLength(1));
       expect(vm.takeMessage(), 'No sets logged');
-      expect(vm.lastSessionHint('Back squat'), 'last: 100×4');
+      expect(await vm.lastSessionHint('Back squat'), 'last: 100×4');
     });
 
     test('ticking a set after a restart ticks it, not un-ticks it', () {
