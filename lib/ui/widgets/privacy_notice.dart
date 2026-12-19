@@ -1,7 +1,43 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../config/feature_flags.dart';
 import '../theme/app_theme.dart';
+
+typedef PrivacyPolicyLauncher = Future<bool> Function(Uri uri);
+
+Future<bool> _launchExternal(Uri uri) async {
+  try {
+    return await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    return false;
+  }
+}
+
+Uri? _httpsPolicyUri(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return null;
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return null;
+  return uri;
+}
+
+/// Launches the configured privacy policy URL in the browser when it is a
+/// valid HTTPS URL. Otherwise, or if launching fails, shows the policy dialog.
+Future<void> openPrivacyPolicy(
+  BuildContext context, {
+  String? url,
+  PrivacyPolicyLauncher? launcher,
+}) async {
+  final target = (url ?? kPrivacyPolicyUrl).trim();
+  final uri = _httpsPolicyUri(target);
+  if (uri != null) {
+    final opened = await (launcher ?? _launchExternal)(uri);
+    if (opened) return;
+  }
+  if (!context.mounted) return;
+  await showPrivacyPolicyDialog(context, url: target);
+}
 
 const String kNoticeAtCollectionSummary =
     'Forma keeps your plans and workout logs on this device. If you connect '
@@ -27,11 +63,15 @@ Widget _noticeHeader() {
 class NoticeAtCollection extends StatelessWidget {
   final Key linkKey;
   final bool compact;
+  final String? policyUrl;
+  final PrivacyPolicyLauncher? launcher;
 
   const NoticeAtCollection({
     super.key,
     this.linkKey = const Key('notice-privacy-policy-link'),
     this.compact = false,
+    this.policyUrl,
+    this.launcher,
   });
 
   @override
@@ -59,7 +99,8 @@ class NoticeAtCollection extends StatelessWidget {
           const SizedBox(height: 4),
           InkWell(
             key: linkKey,
-            onTap: () => showPrivacyPolicyDialog(context),
+            onTap: () =>
+                openPrivacyPolicy(context, url: policyUrl, launcher: launcher),
             borderRadius: BorderRadius.circular(4),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -80,7 +121,8 @@ class NoticeAtCollection extends StatelessWidget {
 }
 
 /// Shared Privacy Policy / Notice at Collection dialog.
-Future<void> showPrivacyPolicyDialog(BuildContext context) {
+Future<void> showPrivacyPolicyDialog(BuildContext context, {String? url}) {
+  final policyUrl = (url ?? kPrivacyPolicyUrl).trim();
   return showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
@@ -103,9 +145,9 @@ Future<void> showPrivacyPolicyDialog(BuildContext context) {
             ),
             const SizedBox(height: 12),
             SelectableText(
-              kPrivacyPolicyUrl.isEmpty
+              policyUrl.isEmpty
                   ? 'The policy URL is not configured in this build. Set PRIVACY_POLICY_URL when building.'
-                  : kPrivacyPolicyUrl,
+                  : policyUrl,
               key: const Key('privacy-policy-url'),
               style: AppTypography.mono(
                 fontSize: 12,

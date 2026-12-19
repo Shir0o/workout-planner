@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workout_planner/data/services/data_export_service.dart';
@@ -93,6 +94,97 @@ void main() {
       final sessions = decoded['sessionLogs'] as List<dynamic>;
       expect(sessions.length, 1);
       expect(sessions.first['workoutKey'], 'A');
+    });
+
+    test('generateJson includes stored personal and account metadata', () {
+      final plan = SeedData.createGalpinFullBodyPlan();
+      final jsonStr = DataExportService.generateJson(
+        activePlan: plan,
+        otherPlans: const [],
+        sessionLogs: [_sampleLog()],
+        preferredUnit: WeightUnit.kg,
+        loggerView: 'focus',
+        progressionReminderWeeks: 2,
+        coachingTipsEnabled: true,
+        userEmail: 'alex@hey.com',
+        hasAccount: true,
+        userId: 'user-1',
+        connectedAis: const [
+          ConnectedAi(
+            id: 'ai-1',
+            name: 'Claude',
+            lastUsed: '2026-12-18',
+            canRead: true,
+            canWrite: false,
+          ),
+        ],
+        entitlement: Entitlement(
+          tier: SubscriptionTier.pro,
+          periodEndsAt: DateTime.utc(2027, 1, 1),
+          canWrite: true,
+        ),
+        subscriptionInfo: const SubscriptionInfo(
+          tier: SubscriptionTier.pro,
+          billingCycle: BillingCycle.yearly,
+        ),
+        heldAiEdits: [
+          HeldAiEdit(
+            id: 'edit-1',
+            aiName: 'Claude',
+            summary: 'Increase squat load',
+            details: 'Add 2.5 kg',
+            timestamp: DateTime.utc(2026, 12, 18),
+          ),
+        ],
+        planChanges: [
+          PlanChange(
+            id: 'change-1',
+            source: PlanChangeSource.ai,
+            clientName: 'Claude',
+            summary: 'Adjusted week 2',
+            before: plan,
+            after: plan,
+            createdAt: DateTime.utc(2026, 12, 18),
+          ),
+        ],
+        pendingPlanChangeId: 'change-2',
+        activeSession: ActiveSession(
+          workoutId: 'workout-a',
+          startedAt: DateTime.utc(2026, 12, 19, 7),
+        ),
+        notificationPreferences: const NotificationPreferences(
+          newAiPlan: false,
+          quietHoursStartHour: 21,
+        ),
+        dismissedTips: const ['early-rest'],
+        syncOutbox: const [
+          {'op': 'plan_update', 'planVersion': 3},
+        ],
+        sessionTombstones: const ['session-9'],
+        coachClients: const [],
+        clientCoachRelationship: const ClientCoachRelationship(),
+      );
+
+      final decoded = jsonDecode(jsonStr) as Map<String, dynamic>;
+
+      expect(decoded['account']['hasAccount'], isTrue);
+      expect(decoded['account']['userId'], 'user-1');
+      expect(decoded['connectedAis'].single['name'], 'Claude');
+      expect(decoded['connectedAis'].single['canWrite'], isFalse);
+      expect(decoded['entitlement']['tier'], 'pro');
+      expect(decoded['entitlement']['canWrite'], isTrue);
+      expect(decoded['subscription']['billingCycle'], 'yearly');
+      expect(decoded['heldAiEdits'].single['summary'], 'Increase squat load');
+      expect(decoded['planChanges'].single['clientName'], 'Claude');
+      expect(decoded['pendingPlanChangeId'], 'change-2');
+      expect(decoded['activeSession']['workoutId'], 'workout-a');
+      expect(decoded['notificationPreferences']['newAiPlan'], isFalse);
+      expect(decoded['notificationPreferences']['quietHoursStartHour'], 21);
+      expect(decoded['dismissedTips'], ['early-rest']);
+      expect(decoded['syncOutbox'].single['op'], 'plan_update');
+      expect(decoded['sessionTombstones'], ['session-9']);
+      expect(decoded['coachClients'], isEmpty);
+      expect(decoded['clientCoachRelationship']['hasCoach'], isFalse);
     });
 
     test('generateCsv outputs expected headers and rows per set', () {
@@ -315,6 +407,52 @@ void main() {
 
         expect(find.text('COPIED · READY TO SHARE'), findsOneWidget);
 
+        viewModel.dispose();
+      },
+    );
+
+    testWidgets(
+      'ExportDataSheet copies JSON containing connected AI metadata',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final storage = LocalStorageService(prefs);
+        final viewModel = WorkoutViewModel(storageService: storage);
+        viewModel.setStateForTest(
+          hasAccount: true,
+          connectedAis: SeedData.createSeedConnectedAis(),
+        );
+
+        String? clipboard;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              if (call.method == 'Clipboard.setData') {
+                clipboard = (call.arguments as Map)['text'] as String;
+              }
+              return null;
+            });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: Scaffold(body: ExportDataSheet(viewModel: viewModel)),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('export-action-btn')));
+        await tester.pumpAndSettle();
+
+        expect(clipboard, isNotNull);
+        final decoded = jsonDecode(clipboard!) as Map<String, dynamic>;
+        expect(decoded['connectedAis'], isNotEmpty);
+        expect(decoded['connectedAis'][0]['name'], 'Claude');
+        expect(decoded['account']['hasAccount'], isTrue);
+        expect(decoded.containsKey('entitlement'), isTrue);
+        expect(decoded.containsKey('planChanges'), isTrue);
+
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
         viewModel.dispose();
       },
     );

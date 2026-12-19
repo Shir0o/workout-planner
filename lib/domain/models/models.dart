@@ -1221,6 +1221,16 @@ class Entitlement {
 
   bool get hasProAccess => tier.hasProAccess;
 
+  Map<String, dynamic> toJson() {
+    return {
+      'tier': tier.name,
+      'trialEndsAt': trialEndsAt?.toIso8601String(),
+      'periodEndsAt': periodEndsAt?.toIso8601String(),
+      'canWrite': canWrite,
+      'trialAvailable': trialAvailable,
+    };
+  }
+
   factory Entitlement.fromJson(Map<String, dynamic> json) {
     final tier = switch (json['tier']) {
       'pro' => SubscriptionTier.pro,

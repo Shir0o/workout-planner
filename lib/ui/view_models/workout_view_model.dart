@@ -293,6 +293,7 @@ class WorkoutViewModel extends ChangeNotifier {
   DateTime get today => _now();
   bool get isWorkoutActive => _isWorkoutActive;
   bool get hasActiveSession => _activeSession != null;
+  ActiveSession? get activeSession => _activeSession;
 
   /// The workout the saved session belongs to, even if another workout is
   /// selected on Today.

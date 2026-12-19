@@ -8,7 +8,8 @@ import '../../domain/weight.dart';
 class DataExportService {
   DataExportService._();
 
-  /// Generates pretty-printed JSON containing plans, workout logs, PRs/progress, and settings
+  /// Generates pretty-printed JSON containing plans, workout logs, PRs/progress, settings,
+  /// and the stored personal/account metadata the app keeps on the device.
   static String generateJson({
     required Plan? activePlan,
     required List<Plan> otherPlans,
@@ -19,6 +20,21 @@ class DataExportService {
     required bool coachingTipsEnabled,
     String? userEmail,
     DateTime? planStartedAt,
+    bool hasAccount = false,
+    String? userId,
+    List<ConnectedAi> connectedAis = const [],
+    Entitlement? entitlement,
+    SubscriptionInfo? subscriptionInfo,
+    List<HeldAiEdit> heldAiEdits = const [],
+    List<PlanChange> planChanges = const [],
+    String? pendingPlanChangeId,
+    ActiveSession? activeSession,
+    NotificationPreferences? notificationPreferences,
+    List<String> dismissedTips = const [],
+    List<Map<String, dynamic>> syncOutbox = const [],
+    List<String> sessionTombstones = const [],
+    List<CoachClient> coachClients = const [],
+    ClientCoachRelationship? clientCoachRelationship,
   }) {
     final allPlans = <Map<String, dynamic>>[];
     if (activePlan != null) {
@@ -29,19 +45,42 @@ class DataExportService {
     }
 
     final logs = sessionLogs.map((l) => l.toJson()).toList();
+    final entitlementState = entitlement ?? Entitlement.free;
+    final subscription = subscriptionInfo ?? const SubscriptionInfo();
+    final notifications =
+        notificationPreferences ?? const NotificationPreferences();
+    final relationship =
+        clientCoachRelationship ?? const ClientCoachRelationship();
 
     final exportData = {
       'app': 'Workout Planner',
       'version': '1.0.0',
       'exportedAt': DateTime.now().toIso8601String(),
       'planStartedAt': planStartedAt?.toIso8601String(),
-      'account': {'userEmail': userEmail ?? ''},
+      'account': {
+        'userEmail': userEmail ?? '',
+        'hasAccount': hasAccount,
+        'userId': userId,
+      },
       'settings': {
         'preferredUnit': preferredUnit.label,
         'loggerView': loggerView,
         'progressionReminderWeeks': progressionReminderWeeks,
         'coachingTipsEnabled': coachingTipsEnabled,
       },
+      'entitlement': entitlementState.toJson(),
+      'subscription': subscription.toJson(),
+      'connectedAis': [for (final ai in connectedAis) ai.toJson()],
+      'heldAiEdits': [for (final edit in heldAiEdits) edit.toJson()],
+      'planChanges': [for (final change in planChanges) change.toJson()],
+      'pendingPlanChangeId': pendingPlanChangeId,
+      'activeSession': activeSession?.toJson(),
+      'notificationPreferences': notifications.toJson(),
+      'dismissedTips': dismissedTips,
+      'syncOutbox': syncOutbox,
+      'sessionTombstones': sessionTombstones,
+      'coachClients': [for (final client in coachClients) client.toJson()],
+      'clientCoachRelationship': relationship.toJson(),
       'plans': allPlans,
       'sessionLogs': logs,
     };
