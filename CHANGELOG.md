@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.1](https://github.com/Shir0o/workout-planner/compare/v1.6.0...v1.6.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **privacy:** align storage disclosure, policy links, and export (closes [#104](https://github.com/Shir0o/workout-planner/issues/104)) ([#105](https://github.com/Shir0o/workout-planner/issues/105)) ([edb00f5](https://github.com/Shir0o/workout-planner/commit/edb00f55362b6450af8408921335a318d33bc897))
+
 ## [1.6.0](https://github.com/Shir0o/workout-planner/compare/v1.5.0...v1.6.0) (2026-12-17)
 
 
