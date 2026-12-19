@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.2](https://github.com/Shir0o/workout-planner/compare/v1.6.1...v1.6.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **ci:** free disk space before Android release builds ([#107](https://github.com/Shir0o/workout-planner/issues/107)) ([db938be](https://github.com/Shir0o/workout-planner/commit/db938bec53857f2a8307b6ef9f441be9ca488555))
+
 ## [1.6.1](https://github.com/Shir0o/workout-planner/compare/v1.6.0...v1.6.1) (2026-12-19)
 
 
