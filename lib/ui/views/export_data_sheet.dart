@@ -51,6 +51,7 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
 
   String _generateExportContent() {
     if (_selectedFormat == ExportFormat.json) {
+      final storage = widget.viewModel.storageService;
       return DataExportService.generateJson(
         activePlan: widget.viewModel.currentPlan,
         otherPlans: widget.viewModel.otherPlans,
@@ -63,6 +64,21 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
             ? widget.viewModel.userEmail
             : null,
         planStartedAt: widget.viewModel.planStartedAt,
+        hasAccount: widget.viewModel.hasAccount,
+        userId: storage?.getUserId(),
+        connectedAis: widget.viewModel.connectedAis,
+        entitlement: widget.viewModel.entitlement,
+        subscriptionInfo: widget.viewModel.subscriptionInfo,
+        heldAiEdits: widget.viewModel.heldAiEdits,
+        planChanges: widget.viewModel.planChanges,
+        pendingPlanChangeId: storage?.getPendingPlanChangeId(),
+        activeSession: widget.viewModel.activeSession,
+        notificationPreferences: widget.viewModel.notificationPreferences,
+        dismissedTips: widget.viewModel.dismissedTipKeys.toList()..sort(),
+        syncOutbox: storage?.getOutbox() ?? const [],
+        sessionTombstones: storage?.getSessionTombstones() ?? const [],
+        coachClients: widget.viewModel.coachClients,
+        clientCoachRelationship: widget.viewModel.clientCoachRelationship,
       );
     } else {
       return DataExportService.generateCsv(

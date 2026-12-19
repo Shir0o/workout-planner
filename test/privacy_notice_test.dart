@@ -8,6 +8,7 @@ import 'package:workout_planner/data/services/sync_service.dart';
 import 'package:workout_planner/ui/view_models/workout_view_model.dart';
 import 'package:workout_planner/ui/views/connect_ai_view.dart';
 import 'package:workout_planner/ui/views/onboarding_view.dart';
+import 'package:workout_planner/ui/widgets/privacy_notice.dart';
 
 import 'support/fake_worker.dart';
 
@@ -115,4 +116,88 @@ void main() {
       expect(find.byKey(const Key('privacy-policy-url')), findsOneWidget);
     },
   );
+
+  group('openPrivacyPolicy', () {
+    Future<void> pumpButton(
+      WidgetTester tester,
+      Future<void> Function(BuildContext context) onTap,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                key: const Key('open-policy'),
+                onPressed: () => onTap(context),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    testWidgets('launches a configured HTTPS URL externally', (tester) async {
+      Uri? launched;
+      await pumpButton(
+        tester,
+        (context) => openPrivacyPolicy(
+          context,
+          url: 'https://forma.example/privacy',
+          launcher: (uri) async {
+            launched = uri;
+            return true;
+          },
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('open-policy')));
+      await tester.pumpAndSettle();
+
+      expect(launched, Uri.parse('https://forma.example/privacy'));
+      expect(find.byKey(const Key('privacy-policy-url')), findsNothing);
+    });
+
+    testWidgets('rejects non-HTTPS URLs and falls back to the dialog', (
+      tester,
+    ) async {
+      var launchCalls = 0;
+      await pumpButton(
+        tester,
+        (context) => openPrivacyPolicy(
+          context,
+          url: 'http://forma.example/privacy',
+          launcher: (uri) async {
+            launchCalls += 1;
+            return true;
+          },
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('open-policy')));
+      await tester.pumpAndSettle();
+
+      expect(launchCalls, 0);
+      expect(find.byKey(const Key('privacy-policy-url')), findsOneWidget);
+    });
+
+    testWidgets('falls back to the dialog when launching fails', (
+      tester,
+    ) async {
+      await pumpButton(
+        tester,
+        (context) => openPrivacyPolicy(
+          context,
+          url: 'https://forma.example/privacy',
+          launcher: (uri) async => false,
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('open-policy')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('privacy-policy-url')), findsOneWidget);
+      expect(find.text('https://forma.example/privacy'), findsOneWidget);
+    });
+  });
 }

@@ -480,7 +480,7 @@ class PrivacyView extends StatelessWidget {
                   // Privacy policy link
                   InkWell(
                     key: const Key('privacy-policy-link'),
-                    onTap: () => showPrivacyPolicyDialog(context),
+                    onTap: () => openPrivacyPolicy(context),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Text(

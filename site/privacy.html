@@ -530,7 +530,7 @@
       <h1 class="display">Privacy policy</h1>
       <p class="lede">Forma is built to keep your training on your phone. This page explains the one case where data leaves the device: when you choose to connect an AI, and what you can do about it.</p>
       <div class="meta-row">
-        <span class="pill">Last updated: 2026-12-16</span>
+        <span class="pill">Last updated: 2026-12-19</span>
         <span class="pill">Applies to the Forma app and site</span>
       </div>
     </div>
@@ -586,8 +586,9 @@
           <li>Settings such as units, logger view, coaching tip preference, progression reminder interval, and notification preferences.</li>
           <li>Dismissed coaching tips and the last known plan start date.</li>
           <li>Connected AI names and scopes, account flags, local subscription state, and a sync queue for changes made while offline.</li>
+          <li>Deletion tombstones for synced sessions and plan change history so Undo and offline sync can work.</li>
         </ul>
-        <p>Most of this is stored as JSON in the app's local preferences storage. The device secret used for the optional server account is kept in the platform secure store, which is the iOS Keychain or Android Keystore backed storage. You can export a copy of your data from Settings, and you can erase local data from Settings, Privacy at any time, whether or not an account is connected.</p>
+        <p>On Android and iOS, your plans, session logs, the in-progress session, plan changes, the sync queue, and deletion tombstones are stored in a local SQLite database named workout_planner.db. Small settings and preferences, connected AI names and scopes, account flags, and local subscription state are stored as JSON in the app's local preferences storage. On web, all of this local data stays in local preferences storage. The device secret used for the optional server account is kept in the platform secure store, which is the iOS Keychain or Android Keystore backed storage. You can export a copy of your data from Settings, and you can erase local data from Settings, Privacy at any time, whether or not an account is connected.</p>
       </section>
 
       <section id="connect" aria-labelledby="connect-title">
@@ -703,7 +704,7 @@
 
       <section id="rights" aria-labelledby="rights-title">
         <h2 id="rights-title"><span class="num">10</span>Your rights and choices</h2>
-        <p>You can export your plans, session logs, progress data, and settings as JSON or CSV from the app. You can correct a plan by editing it, revoke AI access, and delete the account and server rows. These controls are available without contacting support.</p>
+        <p>You can export your plans, session logs, progress data, settings, and other stored account metadata as JSON, or your sets as CSV, from the app. You can correct a plan by editing it, revoke AI access, and delete the account and server rows. These controls are available without contacting support.</p>
         <p>Depending on where you live, you may also have the right to request access to your personal data, correction, deletion, restriction, portability, or objection to processing. To make a request, contact <a href="mailto:support@YOUR_DOMAIN">support@YOUR_DOMAIN</a>. You may also complain to your local data protection authority.</p>
         <p>If you are in the EEA or the UK, Forma processes synced data to provide the service you asked for, including the optional AI connection and Pro entitlement. Security and abuse prevention are handled as legitimate interests. You can object to processing based on legitimate interests.</p>
       </section>
@@ -734,7 +735,7 @@
 
 <footer class="site-footer">
   <div class="wrap footer-row">
-    <p class="footer-note">&copy; 2026 Forma. Last updated 2026-12-16.</p>
+    <p class="footer-note">&copy; 2026 Forma. Last updated 2026-12-19.</p>
     <div class="footer-links">
       <a href="index.html">Home</a>
       <a href="terms.html">Terms of use</a>
