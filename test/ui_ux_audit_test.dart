@@ -8,6 +8,7 @@ import 'package:workout_planner/main.dart';
 import 'package:workout_planner/ui/theme/app_theme.dart';
 import 'package:workout_planner/ui/views/calendar_view.dart';
 import 'package:workout_planner/ui/views/exercise_actions_sheet.dart';
+import 'package:workout_planner/ui/views/logger_view.dart';
 
 /// UI/UX audit for the shipping app root.
 ///
@@ -274,6 +275,215 @@ void main() {
     } finally {
       semantics.dispose();
     }
+  });
+
+  group('logger view audit', () {
+    testWidgets('phone dark: focus and list views', (tester) async {
+      _configureTestView(tester, _phoneDark);
+      final semantics = tester.ensureSemantics();
+
+      try {
+        final overflows = <FlutterErrorDetails>[];
+        final failures = <String>[];
+        final restoreErrorHandler = _captureRenderFlexOverflows(overflows);
+
+        Future<void> runCheck(
+          String label,
+          Future<void> Function() check,
+        ) async {
+          try {
+            await check();
+          } catch (error) {
+            failures.add('$label\n$error');
+          }
+        }
+
+        void recordOverflows(String label, int fromIndex) {
+          final current = overflows.sublist(fromIndex);
+          if (current.isEmpty) return;
+          failures.add(
+            '$label:\n'
+            '${current.map((e) => e.exceptionAsString()).join('\n')}',
+          );
+        }
+
+        try {
+          await tester.pumpWidget(_appFor(_phoneDark.theme));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('START WORKOUT A'));
+          await tester.pumpAndSettle();
+
+          expect(find.byType(LoggerView), findsOneWidget);
+
+          // The audit runs without storage, so the logger starts in List.
+          // Switch to Focus to audit its scrollable body and bottom controls.
+          await tester.tap(find.text('FOCUS'));
+          await tester.pumpAndSettle();
+
+          recordOverflows('LoggerView Focus has RenderFlex overflows', 0);
+
+          // Focus scrollable content must clear the overlaid bottom controls.
+          final loggerFinder = find.byType(LoggerView);
+          final focusScroll = find.descendant(
+            of: loggerFinder,
+            matching: find.byType(SingleChildScrollView),
+          );
+          expect(focusScroll, findsOneWidget);
+          final scrollContent = find
+              .descendant(of: focusScroll, matching: find.byType(Column))
+              .first;
+          final bottomControls = find
+              .ancestor(of: find.text('NEXT'), matching: find.byType(Column))
+              .first;
+          expect(
+            tester.getRect(scrollContent).bottom,
+            lessThanOrEqualTo(tester.getRect(bottomControls).top + 0.01),
+            reason:
+                'LoggerView Focus scrollable content overlaps the bottom '
+                'controls.',
+          );
+
+          if (autoUpdateGoldenFiles) {
+            await _captureGolden(tester, 'goldens/app_step4_logger.png');
+          }
+
+          await runCheck(
+            'LoggerView Focus tap targets',
+            () => expectLater(
+              tester,
+              meetsGuideline(androidTapTargetGuideline),
+              reason: 'LoggerView Focus has tap targets below 48x48dp.',
+            ),
+          );
+          await runCheck(
+            'LoggerView Focus text contrast',
+            () => _expectTextContrast(tester, 'logger_focus'),
+          );
+
+          final listOverflowStart = overflows.length;
+          await tester.tap(find.text('LIST'));
+          await tester.pumpAndSettle();
+
+          recordOverflows(
+            'LoggerView List has RenderFlex overflows',
+            listOverflowStart,
+          );
+
+          await runCheck(
+            'LoggerView List tap targets',
+            () => expectLater(
+              tester,
+              meetsGuideline(androidTapTargetGuideline),
+              reason: 'LoggerView List has tap targets below 48x48dp.',
+            ),
+          );
+          await runCheck(
+            'LoggerView List text contrast',
+            () => _expectTextContrast(tester, 'logger_list'),
+          );
+
+          if (autoUpdateGoldenFiles) {
+            await _captureGolden(tester, 'goldens/app_step4_logger_list.png');
+          }
+        } finally {
+          restoreErrorHandler();
+        }
+
+        if (failures.isNotEmpty) {
+          fail(failures.join('\n\n'));
+        }
+      } finally {
+        semantics.dispose();
+      }
+    });
+
+    testWidgets('small phone with 1.6x text: focus view', (tester) async {
+      _configureTestView(tester, _smallLargeFont);
+      final semantics = tester.ensureSemantics();
+
+      try {
+        final overflows = <FlutterErrorDetails>[];
+        final failures = <String>[];
+        final restoreErrorHandler = _captureRenderFlexOverflows(overflows);
+
+        Future<void> runCheck(
+          String label,
+          Future<void> Function() check,
+        ) async {
+          try {
+            await check();
+          } catch (error) {
+            failures.add('$label\n$error');
+          }
+        }
+
+        try {
+          await tester.pumpWidget(_appFor(_smallLargeFont.theme));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('START WORKOUT A'));
+          await tester.pumpAndSettle();
+
+          expect(find.byType(LoggerView), findsOneWidget);
+
+          // Match the production default (Focus) at the smallest audited size.
+          await tester.tap(find.text('FOCUS'));
+          await tester.pumpAndSettle();
+
+          if (autoUpdateGoldenFiles) {
+            await _captureGolden(tester, 'goldens/app_step4_logger_small.png');
+          }
+
+          if (overflows.isNotEmpty) {
+            failures.add(
+              'LoggerView small phone has RenderFlex overflows:\n'
+              '${overflows.map((e) => e.exceptionAsString()).join('\n')}',
+            );
+          }
+
+          await runCheck(
+            'LoggerView small phone tap targets',
+            () => expectLater(
+              tester,
+              meetsGuideline(androidTapTargetGuideline),
+              reason: 'LoggerView small phone has tap targets below 48x48dp.',
+            ),
+          );
+
+          // List mode at the smallest audited size must also fit without
+          // RenderFlex overflows and keep every tap target at least 48x48dp.
+          final listOverflowStart = overflows.length;
+          await tester.tap(find.text('LIST'));
+          await tester.pumpAndSettle();
+
+          final listOverflows = overflows.sublist(listOverflowStart);
+          if (listOverflows.isNotEmpty) {
+            failures.add(
+              'LoggerView small phone List has RenderFlex overflows:\n'
+              '${listOverflows.map((e) => e.exceptionAsString()).join('\n')}',
+            );
+          }
+
+          await runCheck(
+            'LoggerView small phone List tap targets',
+            () => expectLater(
+              tester,
+              meetsGuideline(androidTapTargetGuideline),
+              reason:
+                  'LoggerView small phone List has tap targets below '
+                  '48x48dp.',
+            ),
+          );
+        } finally {
+          restoreErrorHandler();
+        }
+
+        if (failures.isNotEmpty) {
+          fail(failures.join('\n\n'));
+        }
+      } finally {
+        semantics.dispose();
+      }
+    });
   });
 
   group('text contrast allowlist', () {

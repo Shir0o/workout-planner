@@ -261,12 +261,14 @@ class TodayView extends StatelessWidget {
                                   color: AppColors.primaryLime,
                                 ),
                                 const SizedBox(width: 8),
-                                Text(
-                                  'IN PROGRESS · ${(activeWorkout ?? workout).title.toUpperCase()} · ${viewModel.formatDuration(viewModel.sessionDurationSeconds)}',
-                                  style: AppTypography.mono(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.primaryLime,
+                                Expanded(
+                                  child: Text(
+                                    'IN PROGRESS · ${(activeWorkout ?? workout).title.toUpperCase()} · ${viewModel.formatDuration(viewModel.sessionDurationSeconds)}',
+                                    style: AppTypography.mono(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.primaryLime,
+                                    ),
                                   ),
                                 ),
                               ],
