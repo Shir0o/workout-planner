@@ -63,64 +63,66 @@ class LoggerView extends StatelessWidget {
         final scaffold = Scaffold(
           backgroundColor: AppColors.background,
           body: SafeArea(
-            child: Stack(
+            child: Column(
               children: [
-                // Main Content Area
-                Positioned.fill(
+                // Top Bar
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
                   child: Column(
                     children: [
-                      // Top Bar
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                        child: Column(
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Row(
-                                  children: [
-                                    IconButton(
-                                      key: const Key('logger-back-btn'),
-                                      icon: const Icon(
-                                        Icons.arrow_back,
-                                        size: 20,
-                                        color: AppColors.textPrimary,
+                      Row(
+                        children: [
+                          IconButton(
+                            key: const Key('logger-back-btn'),
+                            icon: const Icon(
+                              Icons.arrow_back,
+                              size: 20,
+                              color: AppColors.textPrimary,
+                            ),
+                            onPressed: () => Navigator.of(context).maybePop(),
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              '${workout.title.toUpperCase()} · ${viewModel.formatDuration(viewModel.sessionDurationSeconds)}',
+                              style: AppTypography.mono(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (!viewModel.isShortOnTimeMode) ...[
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 48,
+                                    minHeight: 48,
+                                  ),
+                                  child: Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      key: const Key(
+                                        'logger-short-on-time-btn',
                                       ),
-                                      padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(),
-                                      onPressed: () =>
-                                          Navigator.of(context).maybePop(),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Text(
-                                      '${workout.title.toUpperCase()} · ${viewModel.formatDuration(viewModel.sessionDurationSeconds)}',
-                                      style: AppTypography.mono(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        letterSpacing: 0.6,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                Row(
-                                  children: [
-                                    if (!viewModel.isShortOnTimeMode) ...[
-                                      InkWell(
-                                        key: const Key(
-                                          'logger-short-on-time-btn',
-                                        ),
-                                        onTap: () {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (context) =>
-                                                  ShortOnTimeView(
-                                                    viewModel: viewModel,
-                                                  ),
-                                            ),
-                                          );
-                                        },
-                                        borderRadius: BorderRadius.circular(10),
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) =>
+                                                ShortOnTimeView(
+                                                  viewModel: viewModel,
+                                                ),
+                                          ),
+                                        );
+                                      },
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: Center(
+                                        widthFactor: 1,
+                                        heightFactor: 1,
                                         child: Container(
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 9,
@@ -146,11 +148,24 @@ class LoggerView extends StatelessWidget {
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
-                                    ],
-                                    InkWell(
-                                      onTap: () => viewModel.toggleWeightUnit(),
-                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                              ],
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minWidth: 48,
+                                  minHeight: 48,
+                                ),
+                                child: Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () => viewModel.toggleWeightUnit(),
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Center(
+                                      widthFactor: 1,
+                                      heightFactor: 1,
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 11,
@@ -173,231 +188,226 @@ class LoggerView extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-
-                            // 3-way toggle: LIST | CHIPS | FOCUS
-                            Container(
-                              padding: const EdgeInsets.all(3),
-                              decoration: BoxDecoration(
-                                color: AppColors.surface1,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Row(
-                                children: [
-                                  _buildModeTab(
-                                    label: 'LIST',
-                                    mode: LoggerViewMode.list,
                                   ),
-                                  _buildModeTab(
-                                    label: 'CHIPS',
-                                    mode: LoggerViewMode.chips,
-                                  ),
-                                  _buildModeTab(
-                                    label: 'FOCUS',
-                                    mode: LoggerViewMode.focus,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-
-                            // Progress bar
-                            Row(
-                              children: [
-                                Text(
-                                  progressText,
-                                  style: AppTypography.display(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Container(
-                                    height: 4,
-                                    decoration: BoxDecoration(
-                                      color: AppColors.surface3,
-                                      borderRadius: BorderRadius.circular(2),
-                                    ),
-                                    child: FractionallySizedBox(
-                                      alignment: Alignment.centerLeft,
-                                      widthFactor: progressRatio.clamp(
-                                        0.0,
-                                        1.0,
-                                      ),
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: AppColors.primaryLime,
-                                          borderRadius: BorderRadius.circular(
-                                            2,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            // Turn 10b: Early Strength Set Coaching Tip (Amber tip, dismissible, never blocking)
-                            if (viewModel.showEarlyRestTip &&
-                                viewModel.earlyRestTipMessage != null) ...[
-                              const SizedBox(height: 12),
-                              Container(
-                                key: const Key('early-rest-tip-card'),
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: AppColors.coachingCardBg,
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: AppColors.coachingCardBorder,
-                                  ),
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Text(
-                                      '⚡ ',
-                                      style: TextStyle(fontSize: 14),
-                                    ),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            'COACHING TIP',
-                                            style: AppTypography.mono(
-                                              fontSize: 9.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.coachingAmber,
-                                              letterSpacing: 0.6,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 3),
-                                          Text(
-                                            viewModel.earlyRestTipMessage!,
-                                            style: AppTypography.body(
-                                              fontSize: 12.5,
-                                              color: const Color(0xFFE9DFC6),
-                                              height: 1.35,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    InkWell(
-                                      key: const Key(
-                                        'dismiss-early-rest-tip-btn',
-                                      ),
-                                      onTap: () =>
-                                          viewModel.dismissEarlyRestTip(),
-                                      child: const Padding(
-                                        padding: EdgeInsets.all(2.0),
-                                        child: Icon(
-                                          Icons.close,
-                                          size: 16,
-                                          color: AppColors.coachingAmber,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
                                 ),
                               ),
                             ],
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // 3-way toggle: LIST | CHIPS | FOCUS
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface1,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: [
+                            _buildModeTab(
+                              label: 'LIST',
+                              mode: LoggerViewMode.list,
+                            ),
+                            _buildModeTab(
+                              label: 'CHIPS',
+                              mode: LoggerViewMode.chips,
+                            ),
+                            _buildModeTab(
+                              label: 'FOCUS',
+                              mode: LoggerViewMode.focus,
+                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 14),
 
-                      // Switchable view body
-                      Expanded(
-                        child: _buildSelectedModeContent(context, workout),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // Bottom Rest & Finish bar (for LIST and CHIPS)
-                if (viewModel.loggerViewMode != LoggerViewMode.focus)
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
-                      decoration: const BoxDecoration(
-                        color: AppColors.background,
-                        border: Border(
-                          top: BorderSide(
-                            color: AppColors.borderLight,
-                            width: 1,
-                          ),
-                        ),
-                      ),
-                      child: Row(
+                      // Progress bar
+                      Row(
                         children: [
-                          Expanded(
-                            child: InkWell(
-                              onTap: () => viewModel.toggleRestTimer(),
-                              borderRadius: BorderRadius.circular(29),
-                              child: Container(
-                                height: 58,
-                                decoration: BoxDecoration(
-                                  color: viewModel.isRestRunning
-                                      ? AppColors.primaryLime
-                                      : AppColors.surface2,
-                                  borderRadius: BorderRadius.circular(29),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  viewModel.restTimerDisplay,
-                                  style: AppTypography.mono(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: viewModel.isRestRunning
-                                        ? AppColors.textDark
-                                        : AppColors.textPrimary,
-                                  ),
+                          Flexible(
+                            flex: 3,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                progressText,
+                                style: AppTypography.display(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w800,
                                 ),
                               ),
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          InkWell(
-                            onTap: () {
-                              viewModel.finishWorkout();
-                              Navigator.of(context).pop();
-                            },
-                            borderRadius: BorderRadius.circular(29),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            flex: 2,
                             child: Container(
-                              height: 58,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                              ),
+                              height: 4,
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(29),
-                                border: Border.all(
-                                  color: AppColors.borderMedium,
-                                  width: 1.5,
-                                ),
+                                color: AppColors.surface3,
+                                borderRadius: BorderRadius.circular(2),
                               ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                'FINISH',
-                                style: AppTypography.display(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
+                              child: FractionallySizedBox(
+                                alignment: Alignment.centerLeft,
+                                widthFactor: progressRatio.clamp(0.0, 1.0),
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primaryLime,
+                                    borderRadius: BorderRadius.circular(2),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ],
                       ),
+                      // Turn 10b: Early Strength Set Coaching Tip (Amber tip, dismissible, never blocking)
+                      if (viewModel.showEarlyRestTip &&
+                          viewModel.earlyRestTipMessage != null) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          key: const Key('early-rest-tip-card'),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.coachingCardBg,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: AppColors.coachingCardBorder,
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('⚡ ', style: TextStyle(fontSize: 14)),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'COACHING TIP',
+                                      style: AppTypography.mono(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.coachingAmber,
+                                        letterSpacing: 0.6,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      viewModel.earlyRestTipMessage!,
+                                      style: AppTypography.body(
+                                        fontSize: 12.5,
+                                        color: const Color(0xFFE9DFC6),
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  minWidth: 48,
+                                  minHeight: 48,
+                                ),
+                                child: Center(
+                                  child: InkWell(
+                                    key: const Key(
+                                      'dismiss-early-rest-tip-btn',
+                                    ),
+                                    onTap: () =>
+                                        viewModel.dismissEarlyRestTip(),
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(2.0),
+                                      child: Icon(
+                                        Icons.close,
+                                        size: 16,
+                                        color: AppColors.coachingAmber,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // Switchable view body
+                Expanded(child: _buildSelectedModeContent(context, workout)),
+
+                // Bottom Rest & Finish bar (for LIST and CHIPS)
+                if (viewModel.loggerViewMode != LoggerViewMode.focus)
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 30),
+                    decoration: const BoxDecoration(
+                      color: AppColors.background,
+                      border: Border(
+                        top: BorderSide(color: AppColors.borderLight, width: 1),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => viewModel.toggleRestTimer(),
+                            borderRadius: BorderRadius.circular(29),
+                            child: Container(
+                              height: 58,
+                              decoration: BoxDecoration(
+                                color: viewModel.isRestRunning
+                                    ? AppColors.primaryLime
+                                    : AppColors.surface2,
+                                borderRadius: BorderRadius.circular(29),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                viewModel.restTimerDisplay,
+                                style: AppTypography.mono(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: viewModel.isRestRunning
+                                      ? AppColors.textDark
+                                      : AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        InkWell(
+                          onTap: () {
+                            viewModel.finishWorkout();
+                            Navigator.of(context).pop();
+                          },
+                          borderRadius: BorderRadius.circular(29),
+                          child: Container(
+                            height: 58,
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(29),
+                              border: Border.all(
+                                color: AppColors.borderMedium,
+                                width: 1.5,
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              'FINISH',
+                              style: AppTypography.display(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
               ],
@@ -418,22 +428,32 @@ class LoggerView extends StatelessWidget {
   Widget _buildModeTab({required String label, required LoggerViewMode mode}) {
     final isSelected = viewModel.loggerViewMode == mode;
     return Expanded(
-      child: InkWell(
-        onTap: () => viewModel.setLoggerViewMode(mode),
-        borderRadius: BorderRadius.circular(11),
-        child: Container(
-          height: 36,
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.surface3 : Colors.transparent,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: () => viewModel.setLoggerViewMode(mode),
             borderRadius: BorderRadius.circular(11),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: AppTypography.mono(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: isSelected ? AppColors.textPrimary : AppColors.textMuted,
+            child: Center(
+              child: Container(
+                height: 36,
+                decoration: BoxDecoration(
+                  color: isSelected ? AppColors.surface3 : Colors.transparent,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  label,
+                  style: AppTypography.mono(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: isSelected
+                        ? AppColors.textPrimary
+                        : AppColors.textMuted,
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -457,7 +477,7 @@ class LoggerView extends StatelessWidget {
     final aiChange = viewModel.latestAiChange;
     final changedIds = viewModel.latestAiChangeExerciseIds;
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 120),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
       itemCount: workout.exercises.length,
       itemBuilder: (context, exIndex) {
         final ex = workout.exercises[exIndex];
@@ -467,49 +487,62 @@ class LoggerView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  InkWell(
-                    key: Key('logger-list-exercise-$exIndex'),
-                    onTap: () => _onExerciseTapped(context, ex, exIndex + 1),
-                    child: Row(
-                      children: [
-                        Text(
-                          ex.name,
-                          style: AppTypography.body(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
+                  Expanded(
+                    child: InkWell(
+                      key: Key('logger-list-exercise-$exIndex'),
+                      onTap: () => _onExerciseTapped(context, ex, exIndex + 1),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              Text(
+                                ex.name,
+                                style: AppTypography.body(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              if (ex.canProgress)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primaryLime,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    'TIME TO PROGRESS',
+                                    style: AppTypography.mono(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textDark,
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                        if (ex.canProgress) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryLime,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              'TIME TO PROGRESS',
-                              style: AppTypography.mono(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textDark,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
+                      ),
                     ),
                   ),
-                  Text(
-                    ex.meta,
-                    style: AppTypography.mono(
-                      fontSize: 11,
-                      color: const Color(0xFF8A8B82),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      ex.meta,
+                      textAlign: TextAlign.right,
+                      style: AppTypography.mono(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ),
                 ],
@@ -574,8 +607,11 @@ class LoggerView extends StatelessWidget {
                           _openEditSetSheet(context, exercise: ex, set: set),
                       borderRadius: BorderRadius.circular(14),
                       child: Container(
-                        height: 54,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        constraints: const BoxConstraints(minHeight: 54),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
                         decoration: BoxDecoration(
                           color: isDone
                               ? AppColors.surface1
@@ -589,7 +625,7 @@ class LoggerView extends StatelessWidget {
                               style: AppTypography.mono(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w500,
-                                color: AppColors.textSubtle,
+                                color: AppColors.textMuted,
                               ),
                             ),
                             const SizedBox(width: 14),
@@ -646,7 +682,7 @@ class LoggerView extends StatelessWidget {
   // --- 2. CHIPS VIEW ---
   Widget _buildChipsView(BuildContext context, Workout workout) {
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 120),
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
       itemCount: workout.exercises.length,
       separatorBuilder: (context, index) =>
           const Divider(color: AppColors.borderLight, height: 1),
@@ -658,14 +694,18 @@ class LoggerView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (ex.changedByAi) ...[
-                    Container(
-                      width: 7,
-                      height: 7,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primaryLime,
-                        shape: BoxShape.circle,
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                          color: AppColors.primaryLime,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -674,45 +714,56 @@ class LoggerView extends StatelessWidget {
                     child: InkWell(
                       key: Key('logger-chips-exercise-$exIndex'),
                       onTap: () => _onExerciseTapped(context, ex, exIndex + 1),
-                      child: Row(
-                        children: [
-                          Text(
-                            ex.name,
-                            style: AppTypography.body(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          if (ex.canProgress) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.primaryLime,
-                                borderRadius: BorderRadius.circular(4),
-                              ),
-                              child: Text(
-                                'TIME TO PROGRESS',
-                                style: AppTypography.mono(
-                                  fontSize: 9.5,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              Text(
+                                ex.name,
+                                style: AppTypography.body(
+                                  fontSize: 16,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.textDark,
                                 ),
                               ),
-                            ),
-                          ],
-                        ],
+                              if (ex.canProgress)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primaryLime,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    'TIME TO PROGRESS',
+                                    style: AppTypography.mono(
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textDark,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                  Text(
-                    ex.meta,
-                    style: AppTypography.mono(
-                      fontSize: 11,
-                      color: AppColors.textMuted,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      ex.meta,
+                      textAlign: TextAlign.right,
+                      style: AppTypography.mono(
+                        fontSize: 12,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ),
                 ],
@@ -803,11 +854,11 @@ class LoggerView extends StatelessWidget {
         ? displayWeight.toInt().toString()
         : displayWeight.toStringAsFixed(1);
 
-    return Stack(
+    return Column(
       children: [
-        Positioned.fill(
+        Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 160),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -829,9 +880,18 @@ class LoggerView extends StatelessWidget {
                     key: const Key('logger-focus-exercise-name'),
                     onTap: () =>
                         _onExerciseTapped(context, currentEx, exIdx + 1),
-                    child: Text(
-                      currentEx.name.toUpperCase(),
-                      style: AppTypography.display(fontSize: 40, height: 0.95),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          currentEx.name.toUpperCase(),
+                          style: AppTypography.display(
+                            fontSize: 40,
+                            height: 0.95,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -874,64 +934,70 @@ class LoggerView extends StatelessWidget {
                     color: Colors.transparent,
                     child: Column(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(
-                              weightStr,
-                              style: AppTypography.display(
-                                fontSize: 118,
-                                fontWeight: FontWeight.w800,
-                                height: 0.85,
-                                letterSpacing: -2,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                weightStr,
+                                style: AppTypography.display(
+                                  fontSize: 118,
+                                  fontWeight: FontWeight.w800,
+                                  height: 0.85,
+                                  letterSpacing: -2,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              viewModel.preferredUnit.label,
-                              style: AppTypography.mono(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textMuted,
+                              const SizedBox(width: 8),
+                              Text(
+                                viewModel.preferredUnit.label,
+                                style: AppTypography.mono(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textMuted,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            Text(
-                              '×',
-                              style: AppTypography.mono(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.textSubtle,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              Text(
+                                '×',
+                                style: AppTypography.mono(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textMuted,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '${currentSet.loggedReps}',
-                              style: AppTypography.display(
-                                fontSize: 64,
-                                fontWeight: FontWeight.w800,
-                                height: 1,
+                              const SizedBox(width: 8),
+                              Text(
+                                '${currentSet.loggedReps}',
+                                style: AppTypography.display(
+                                  fontSize: 64,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              'reps',
-                              style: AppTypography.mono(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textMuted,
+                              const SizedBox(width: 8),
+                              Text(
+                                'reps',
+                                style: AppTypography.mono(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.textMuted,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ],
                     ),
@@ -943,10 +1009,8 @@ class LoggerView extends StatelessWidget {
         ),
 
         // Focus Bottom Controls
-        Positioned(
-          left: 20,
-          right: 20,
-          bottom: 30,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
           child: Column(
             children: [
               Container(
@@ -986,39 +1050,45 @@ class LoggerView extends StatelessWidget {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  InkWell(
-                    onTap: () => viewModel.toggleRestTimer(),
-                    borderRadius: BorderRadius.circular(32),
-                    child: Container(
-                      width: 140,
-                      height: 64,
-                      decoration: BoxDecoration(
-                        color: viewModel.isRestRunning
-                            ? AppColors.primaryLime
-                            : AppColors.surface2,
-                        borderRadius: BorderRadius.circular(32),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        viewModel.isRestRunning
-                            ? viewModel.formatDuration(
-                                viewModel.restElapsedSeconds,
-                              )
-                            : viewModel.isRestComplete
-                            ? 'REST DONE'
-                            : 'REST',
-                        style: AppTypography.mono(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                  Expanded(
+                    flex: 2,
+                    child: InkWell(
+                      onTap: () => viewModel.toggleRestTimer(),
+                      borderRadius: BorderRadius.circular(32),
+                      child: Container(
+                        height: 64,
+                        decoration: BoxDecoration(
                           color: viewModel.isRestRunning
-                              ? AppColors.textDark
-                              : AppColors.textPrimary,
+                              ? AppColors.primaryLime
+                              : AppColors.surface2,
+                          borderRadius: BorderRadius.circular(32),
+                        ),
+                        alignment: Alignment.center,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            viewModel.isRestRunning
+                                ? viewModel.formatDuration(
+                                    viewModel.restElapsedSeconds,
+                                  )
+                                : viewModel.isRestComplete
+                                ? 'REST DONE'
+                                : 'REST',
+                            style: AppTypography.mono(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: viewModel.isRestRunning
+                                  ? AppColors.textDark
+                                  : AppColors.textPrimary,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
+                    flex: 3,
                     child: InkWell(
                       onTap: () => viewModel.completeCurrentFocusSet(),
                       borderRadius: BorderRadius.circular(32),
@@ -1029,14 +1099,19 @@ class LoggerView extends StatelessWidget {
                           borderRadius: BorderRadius.circular(32),
                         ),
                         alignment: Alignment.center,
-                        child: Text(
-                          allSetsDone
-                              ? 'FINISH'
-                              : (currentSet.isCompleted ? 'NEXT SET' : 'DONE'),
-                          style: AppTypography.display(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textDark,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            allSetsDone
+                                ? 'FINISH'
+                                : (currentSet.isCompleted
+                                      ? 'NEXT SET'
+                                      : 'DONE'),
+                            style: AppTypography.display(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textDark,
+                            ),
                           ),
                         ),
                       ),
