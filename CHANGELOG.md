@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.3](https://github.com/Shir0o/workout-planner/compare/v1.6.2...v1.6.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ui:** fix logger tap targets, contrast, and 320px layout ([#109](https://github.com/Shir0o/workout-planner/issues/109)) ([32892b1](https://github.com/Shir0o/workout-planner/commit/32892b144d3a163abd312720ee2f325c292950a5))
+
 ## [1.6.2](https://github.com/Shir0o/workout-planner/compare/v1.6.1...v1.6.2) (2026-12-19)
 
 
