@@ -249,6 +249,10 @@ void main() {
         expect(find.text('Claude'), findsOneWidget);
         expect(find.text('ChatGPT'), findsOneWidget);
         expect(find.text('Revoke all AI access'), findsOneWidget);
+        // With an account connected, only Delete account is offered; there is
+        // no local-only erase row.
+        expect(find.text('Delete account'), findsOneWidget);
+        expect(find.text('Erase local data'), findsNothing);
 
         // Tap Revoke all AI access
         await tester.tap(find.byKey(const Key('revoke-all-ai-access-btn')));
@@ -396,6 +400,7 @@ void main() {
         expect(find.text('Workout logs'), findsOneWidget);
         expect(find.text('JSON'), findsOneWidget);
         expect(find.text('CSV'), findsOneWidget);
+        expect(find.textContaining('shared clipboard'), findsOneWidget);
 
         // Tap CSV format
         await tester.tap(find.byKey(const Key('export-format-csv')));
@@ -405,8 +410,9 @@ void main() {
         await tester.tap(find.byKey(const Key('export-action-btn')));
         await tester.pumpAndSettle();
 
-        expect(find.text('COPIED · READY TO SHARE'), findsOneWidget);
+        expect(find.text('COPIED · CLEARS IN 60S'), findsOneWidget);
 
+        await tester.pumpWidget(const SizedBox());
         viewModel.dispose();
       },
     );
@@ -451,6 +457,106 @@ void main() {
         expect(decoded.containsKey('entitlement'), isTrue);
         expect(decoded.containsKey('planChanges'), isTrue);
 
+        await tester.pumpWidget(const SizedBox());
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
+        viewModel.dispose();
+      },
+    );
+
+    testWidgets(
+      'ExportDataSheet clears the clipboard after the delay if unchanged',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final storage = LocalStorageService(prefs);
+        final viewModel = WorkoutViewModel(storageService: storage);
+
+        String? clipboard;
+        var setDataCalls = 0;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              if (call.method == 'Clipboard.setData') {
+                clipboard = (call.arguments as Map)['text'] as String;
+                setDataCalls++;
+              } else if (call.method == 'Clipboard.getData') {
+                return {'text': clipboard};
+              }
+              return null;
+            });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: Scaffold(body: ExportDataSheet(viewModel: viewModel)),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('export-action-btn')));
+        await tester.pump();
+
+        expect(clipboard, isNotNull);
+        expect(clipboard, isNotEmpty);
+        expect(setDataCalls, 1);
+
+        await tester.pump(ExportDataSheet.clipboardAutoClearDelay);
+        await tester.pumpAndSettle();
+
+        expect(setDataCalls, 2);
+        expect(clipboard, isEmpty);
+        expect(find.textContaining('COPIED'), findsNothing);
+
+        await tester.pumpWidget(const SizedBox());
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
+        viewModel.dispose();
+      },
+    );
+
+    testWidgets(
+      'ExportDataSheet leaves the clipboard alone if the user replaced it',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final storage = LocalStorageService(prefs);
+        final viewModel = WorkoutViewModel(storageService: storage);
+
+        String? clipboard;
+        var setDataCalls = 0;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              if (call.method == 'Clipboard.setData') {
+                clipboard = (call.arguments as Map)['text'] as String;
+                setDataCalls++;
+              } else if (call.method == 'Clipboard.getData') {
+                return {'text': clipboard};
+              }
+              return null;
+            });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: Scaffold(body: ExportDataSheet(viewModel: viewModel)),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const Key('export-action-btn')));
+        await tester.pump();
+        expect(clipboard, isNotNull);
+        expect(clipboard, isNotEmpty);
+
+        // The user pastes the export, then copies something else.
+        clipboard = 'something else';
+        await tester.pump(ExportDataSheet.clipboardAutoClearDelay);
+        await tester.pumpAndSettle();
+
+        expect(setDataCalls, 1);
+        expect(clipboard, 'something else');
+
+        await tester.pumpWidget(const SizedBox());
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(SystemChannels.platform, null);
         viewModel.dispose();

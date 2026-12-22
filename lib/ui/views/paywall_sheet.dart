@@ -304,7 +304,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'PRO FEATURE',
+          'READ IS FREE · WRITE IS PRO',
           style: AppTypography.mono(
             fontSize: 10.5,
             fontWeight: FontWeight.w600,

@@ -530,7 +530,7 @@
       <h1 class="display">Privacy policy</h1>
       <p class="lede">Forma is built to keep your training on your phone. This page explains the one case where data leaves the device: when you choose to connect an AI, and what you can do about it.</p>
       <div class="meta-row">
-        <span class="pill">Last updated: 2026-12-19</span>
+        <span class="pill">Last updated: 2026-12-22</span>
         <span class="pill">Applies to the Forma app and site</span>
       </div>
     </div>
@@ -588,7 +588,7 @@
           <li>Connected AI names and scopes, account flags, local subscription state, and a sync queue for changes made while offline.</li>
           <li>Deletion tombstones for synced sessions and plan change history so Undo and offline sync can work.</li>
         </ul>
-        <p>On Android and iOS, your plans, session logs, the in-progress session, plan changes, the sync queue, and deletion tombstones are stored in a local SQLite database named workout_planner.db. Small settings and preferences, connected AI names and scopes, account flags, and local subscription state are stored as JSON in the app's local preferences storage. On web, all of this local data stays in local preferences storage. The device secret used for the optional server account is kept in the platform secure store, which is the iOS Keychain or Android Keystore backed storage. You can export a copy of your data from Settings, and you can erase local data from Settings, Privacy at any time, whether or not an account is connected.</p>
+        <p>On Android and iOS, your plans, session logs, the in-progress session, plan changes, the sync queue, and deletion tombstones are stored in a local SQLite database named workout_planner.db. Small settings and preferences, connected AI names and scopes, account flags, and local subscription state are stored as JSON in the app's local preferences storage. On web, all of this local data stays in local preferences storage. The device secret used for the optional server account is kept in the platform secure store, which is the iOS Keychain or Android Keystore backed storage. You can export a copy of your data from Settings, and you can erase it from Settings, Privacy. With no account connected, Erase local data wipes all plans, logs, and settings on the phone. With an account connected, Settings, Privacy, Delete account offers Keep my data on this phone (deletes the server account and keeps local data) or Erase everything (deletes the server account and wipes local data). This local data sits in the app's private sandbox and is not separately encrypted by Forma; see Security.</p>
       </section>
 
       <section id="connect" aria-labelledby="connect-title">
@@ -693,12 +693,13 @@
         <p>Server deletion removes the user row and every row that references it, including plans, sessions, plan changes, tokens, entitlements, held edits, and recovery codes, and it removes the AI sign-in records linked to the account. The device secret stops working.</p>
         <p>Removing AI sign-in records is best effort. If it fails, a leftover record cannot be used, because every AI request and every sign-in refresh is checked against the connection, which is already revoked or deleted. Leftover records are removed when they expire, on the schedule in How long we keep it.</p>
         <p>If you delete the account while offline, the app queues the request and sends it the next time it can reach the Worker. Until that request succeeds, the server copy remains. The app keeps only the secret needed to finish the queued delete.</p>
-        <p>To remove an AI's access without deleting your account, revoke that AI in Settings. Revoking also removes that AI's sign-in records, on the same best-effort basis. To remove the local copy without touching the server, use the erase option only after you have decided you no longer need the account.</p>
+        <p>To remove an AI's access without deleting your account, revoke that AI in Settings. Revoking also removes that AI's sign-in records, on the same best-effort basis. There is no local-only erase while an account is connected, because synced plans and history would return on the next sync. To wipe both copies, use Delete account, Erase everything. To keep the local copy and remove only the server account, use Keep my data on this phone.</p>
       </section>
 
       <section id="security" aria-labelledby="security-title">
         <h2 id="security-title"><span class="num">09</span>Security</h2>
         <p>Production traffic between the app and the Worker uses HTTPS. Device secrets, AI tokens, recovery codes, and AI sign-in tokens are stored as hashes on the server. AI tokens can be scoped and revoked. The app keeps the device secret in the platform secure store.</p>
+        <p>On Android and iOS, local plans, logs, and preferences are stored in the app's private sandbox, protected by operating system app isolation and by device encryption when a passcode or lock screen is set. Forma does not add a separate layer of encryption to the local SQLite database or preferences. On web, local data is stored in the browser's local storage for this site and is protected by the browser and device; Forma does not encrypt it separately. Use a device passcode or lock screen to protect the device.</p>
         <p>No system is perfectly secure. Use a device passcode, keep your AI tokens private, and revoke any token you think has been exposed. If you find a security problem, contact <a href="mailto:support@YOUR_DOMAIN">support@YOUR_DOMAIN</a>.</p>
       </section>
 
@@ -735,7 +736,7 @@
 
 <footer class="site-footer">
   <div class="wrap footer-row">
-    <p class="footer-note">&copy; 2026 Forma. Last updated 2026-12-19.</p>
+    <p class="footer-note">&copy; 2026 Forma. Last updated 2026-12-22.</p>
     <div class="footer-links">
       <a href="index.html">Home</a>
       <a href="terms.html">Terms of use</a>

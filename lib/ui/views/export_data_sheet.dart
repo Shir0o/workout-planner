@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -9,6 +11,9 @@ import 'import_backup_sheet.dart';
 enum ExportFormat { json, csv }
 
 class ExportDataSheet extends StatefulWidget {
+  /// How long an export stays on the shared clipboard before it is cleared.
+  static const Duration clipboardAutoClearDelay = Duration(seconds: 60);
+
   final WorkoutViewModel viewModel;
 
   const ExportDataSheet({super.key, required this.viewModel});
@@ -32,6 +37,13 @@ class ExportDataSheet extends StatefulWidget {
 class _ExportDataSheetState extends State<ExportDataSheet> {
   ExportFormat _selectedFormat = ExportFormat.json;
   bool _copied = false;
+  Timer? _clipboardClearTimer;
+
+  @override
+  void dispose() {
+    _clipboardClearTimer?.cancel();
+    super.dispose();
+  }
 
   int get _planCount {
     int count = widget.viewModel.otherPlans.length;
@@ -103,6 +115,11 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
   void _handleExport() {
     final exportString = _generateExportContent();
     Clipboard.setData(ClipboardData(text: exportString));
+    _clipboardClearTimer?.cancel();
+    _clipboardClearTimer = Timer(
+      ExportDataSheet.clipboardAutoClearDelay,
+      () => _clearClipboardIfUnchanged(exportString),
+    );
 
     setState(() {
       _copied = true;
@@ -113,17 +130,31 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
     final dateStr =
         '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     final filename = 'workout-planner-$dateStr.$ext';
+    final clearSeconds = ExportDataSheet.clipboardAutoClearDelay.inSeconds;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Exported $filename (copied to clipboard / ready to share)',
+          'Exported $filename (copied to clipboard, clears in ${clearSeconds}s)',
           style: AppTypography.mono(fontSize: 12, color: AppColors.background),
         ),
         backgroundColor: AppColors.primaryLime,
         duration: const Duration(seconds: 2),
       ),
     );
+  }
+
+  Future<void> _clearClipboardIfUnchanged(String exported) async {
+    try {
+      final current = await Clipboard.getData(Clipboard.kTextPlain);
+      if (current?.text == exported) {
+        await Clipboard.setData(const ClipboardData(text: ''));
+      }
+    } catch (_) {
+      // Best-effort: some platforms block reading the clipboard.
+    }
+    if (!mounted) return;
+    setState(() => _copied = false);
   }
 
   Future<void> _openImport() async {
@@ -157,6 +188,7 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
   @override
   Widget build(BuildContext context) {
     final sizeEstimate = _getFileSizeEstimate();
+    final clearSeconds = ExportDataSheet.clipboardAutoClearDelay.inSeconds;
 
     return Container(
       decoration: const BoxDecoration(
@@ -344,7 +376,7 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
                   alignment: Alignment.center,
                   child: Text(
                     _copied
-                        ? 'COPIED · READY TO SHARE'
+                        ? 'COPIED · CLEARS IN ${clearSeconds}S'
                         : 'EXPORT · $sizeEstimate',
                     style: AppTypography.display(
                       fontSize: _copied ? 16 : 20,
@@ -357,12 +389,17 @@ class _ExportDataSheetState extends State<ExportDataSheet> {
               const SizedBox(height: 12),
 
               // Note below export
-              Center(
+              SizedBox(
+                width: double.infinity,
                 child: Text(
-                  'Copies JSON or CSV to the clipboard, ready to paste anywhere',
+                  'Copies all export data to the shared clipboard, where other '
+                  'apps can read it. Forma clears it after $clearSeconds '
+                  'seconds if it is unchanged.',
+                  textAlign: TextAlign.center,
                   style: AppTypography.mono(
                     fontSize: 11.5,
                     color: AppColors.textMuted,
+                    height: 1.4,
                   ),
                 ),
               ),
