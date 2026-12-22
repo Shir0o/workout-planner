@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.5](https://github.com/Shir0o/workout-planner/compare/v1.6.4...v1.6.5) (2026-12-22)
+
+
+### Bug Fixes
+
+* **privacy:** align MCP and erase disclosures, clear export clipboard (closes [#112](https://github.com/Shir0o/workout-planner/issues/112)) ([#115](https://github.com/Shir0o/workout-planner/issues/115)) ([12905de](https://github.com/Shir0o/workout-planner/commit/12905deed78cfc523d4b4f5b1ea02027e751c68c))
+
 ## [1.6.4](https://github.com/Shir0o/workout-planner/compare/v1.6.3...v1.6.4) (2026-12-22)
 
 
