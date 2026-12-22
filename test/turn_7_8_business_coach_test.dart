@@ -105,7 +105,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('CONNECT YOUR AI'), findsOneWidget);
-        expect(find.text('PRO FEATURE'), findsOneWidget);
+        expect(find.text('READ IS FREE · WRITE IS PRO'), findsOneWidget);
         expect(find.text('START 7-DAY FREE TRIAL'), findsOneWidget);
 
         // Switch to table tab
