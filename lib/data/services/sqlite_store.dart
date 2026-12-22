@@ -121,6 +121,7 @@ class SqliteStore {
         onUpgrade: migrate,
       ),
     );
+    await db.execute('PRAGMA secure_delete = ON');
     final store = SqliteStore._(db, now ?? DateTime.now);
     await store._load();
     return store;
@@ -196,10 +197,11 @@ class SqliteStore {
   /// error) if the transaction fails, like shared_preferences does.
   Future<bool> _write(
     void Function() memory,
-    Future<void> Function(Transaction txn) disk,
-  ) {
+    Future<void> Function(Transaction txn) disk, {
+    Future<void> Function(Database db)? afterCommit,
+  }) {
     memory();
-    final op = _Op(memory, disk);
+    final op = _Op(memory, disk, afterCommit);
     final batch = _batch;
     if (batch != null) {
       batch.add(op);
@@ -223,6 +225,9 @@ class SqliteStore {
           await op.disk(txn);
         }
       });
+      for (final op in ops) {
+        await op.afterCommit?.call(_db);
+      }
     } catch (e, s) {
       error = e;
       stack = s;
@@ -475,6 +480,11 @@ class SqliteStore {
         await txn.delete('kv');
         await txn.delete('legacy_skipped');
       },
+      afterCommit: (db) async {
+        // Cannot run inside the delete transaction; reclaims and rewrites the
+        // file so deleted rows are not left in free pages.
+        await db.execute('VACUUM');
+      },
     );
   }
 
@@ -616,7 +626,8 @@ class _LogRow {
 class _Op {
   final void Function() memory;
   final Future<void> Function(Transaction txn) disk;
+  final Future<void> Function(Database db)? afterCommit;
   final Completer<bool> done = Completer<bool>();
 
-  _Op(this.memory, this.disk);
+  _Op(this.memory, this.disk, this.afterCommit);
 }
