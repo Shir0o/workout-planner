@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.4](https://github.com/Shir0o/workout-planner/compare/v1.6.3...v1.6.4) (2026-12-22)
+
+
+### Bug Fixes
+
+* **privacy:** enable SQLite secure_delete and vacuum on clear ([#113](https://github.com/Shir0o/workout-planner/issues/113)) ([ca01187](https://github.com/Shir0o/workout-planner/commit/ca0118766bed20dd51f3ceeedabac2528f91eb58))
+
 ## [1.6.3](https://github.com/Shir0o/workout-planner/compare/v1.6.2...v1.6.3) (2026-12-21)
 
 
