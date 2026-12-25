@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.6](https://github.com/Shir0o/workout-planner/compare/v1.6.5...v1.6.6) (2026-12-25)
+
+
+### Bug Fixes
+
+* **ui:** keep Focus mode weight and reps visible on compact screens ([#119](https://github.com/Shir0o/workout-planner/issues/119)) ([7229daf](https://github.com/Shir0o/workout-planner/commit/7229dafff1888eb4e2ba3e0f2fa2e1eaaf36d4a0))
+
 ## [1.6.5](https://github.com/Shir0o/workout-planner/compare/v1.6.4...v1.6.5) (2026-12-22)
 
 
