@@ -857,154 +857,188 @@ class LoggerView extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'EXERCISE ${exIdx + 1} OF ${workout.exercises.length} · SET ${setIdx + 1} OF ${currentEx.sets.length}',
-                    style: AppTypography.mono(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxHeight < 360;
+              final compactNameScaler = MediaQuery.textScalerOf(context)
+                  .clamp(maxScaleFactor: 1.15);
+              final eyebrow = Text(
+                'EXERCISE ${exIdx + 1} OF ${workout.exercises.length} · SET ${setIdx + 1} OF ${currentEx.sets.length}',
+                style: AppTypography.mono(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.6,
                 ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: InkWell(
-                    key: const Key('logger-focus-exercise-name'),
-                    onTap: () =>
-                        _onExerciseTapped(context, currentEx, exIdx + 1),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          currentEx.name.toUpperCase(),
-                          style: AppTypography.display(
-                            fontSize: 40,
-                            height: 0.95,
+              );
+              final exerciseName = Text(
+                currentEx.name.toUpperCase(),
+                maxLines: compact ? 1 : null,
+                softWrap: compact ? false : null,
+                textScaler: compact ? compactNameScaler : null,
+                style: AppTypography.display(
+                  fontSize: compact ? 32 : 40,
+                  height: 0.95,
+                ),
+              );
+              final heroNumberScaler = compact ? TextScaler.noScaling : null;
+
+              return SingleChildScrollView(
+                padding: compact
+                    ? const EdgeInsets.fromLTRB(20, 6, 20, 8)
+                    : const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: compact
+                          ? FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: eyebrow,
+                            )
+                          : eyebrow,
+                    ),
+                    SizedBox(height: compact ? 4 : 8),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: InkWell(
+                        key: const Key('logger-focus-exercise-name'),
+                        onTap: () =>
+                            _onExerciseTapped(context, currentEx, exIdx + 1),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: compact
+                                ? FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: exerciseName,
+                                  )
+                                : exerciseName,
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 14),
+                    SizedBox(height: compact ? 8 : 14),
 
-                // Set Pips
-                Row(
-                  children: currentEx.sets.map((s) {
-                    return Expanded(
+                    // Set Pips
+                    Row(
+                      children: currentEx.sets.map((s) {
+                        return Expanded(
+                          child: Container(
+                            height: 6,
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            decoration: BoxDecoration(
+                              color: s.isCompleted
+                                  ? AppColors.primaryLime
+                                  : (s.id == currentSet.id
+                                        ? AppColors.textPrimary
+                                        : AppColors.surface3),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    SizedBox(height: compact ? 10 : 28),
+
+                    // Giant Weight & Reps Clickable / Long-pressable
+                    GestureDetector(
+                      onTap: () => _openEditSetSheet(
+                        context,
+                        exercise: currentEx,
+                        set: currentSet,
+                      ),
+                      onLongPress: () => _openEditSetSheet(
+                        context,
+                        exercise: currentEx,
+                        set: currentSet,
+                      ),
                       child: Container(
-                        height: 6,
-                        margin: const EdgeInsets.symmetric(horizontal: 3),
-                        decoration: BoxDecoration(
-                          color: s.isCompleted
-                              ? AppColors.primaryLime
-                              : (s.id == currentSet.id
-                                    ? AppColors.textPrimary
-                                    : AppColors.surface3),
-                          borderRadius: BorderRadius.circular(3),
+                        color: Colors.transparent,
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Column(
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Text(
+                                    weightStr,
+                                    textScaler: heroNumberScaler,
+                                    style: AppTypography.display(
+                                      fontSize: compact ? 68 : 118,
+                                      fontWeight: FontWeight.w800,
+                                      height: 0.85,
+                                      letterSpacing: compact ? -1 : -2,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    viewModel.preferredUnit.label,
+                                    textScaler: heroNumberScaler,
+                                    style: AppTypography.mono(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(height: compact ? 4 : 8),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Text(
+                                    '×',
+                                    textScaler: heroNumberScaler,
+                                    style: AppTypography.mono(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.textMuted,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    '${currentSet.loggedReps}',
+                                    textScaler: heroNumberScaler,
+                                    style: AppTypography.display(
+                                      fontSize: compact ? 40 : 64,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'reps',
+                                    textScaler: heroNumberScaler,
+                                    style: AppTypography.mono(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.textMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 28),
-
-                // Giant Weight & Reps Clickable / Long-pressable
-                GestureDetector(
-                  onTap: () => _openEditSetSheet(
-                    context,
-                    exercise: currentEx,
-                    set: currentSet,
-                  ),
-                  onLongPress: () => _openEditSetSheet(
-                    context,
-                    exercise: currentEx,
-                    set: currentSet,
-                  ),
-                  child: Container(
-                    color: Colors.transparent,
-                    child: Column(
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Text(
-                                weightStr,
-                                style: AppTypography.display(
-                                  fontSize: 118,
-                                  fontWeight: FontWeight.w800,
-                                  height: 0.85,
-                                  letterSpacing: -2,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                viewModel.preferredUnit.label,
-                                style: AppTypography.mono(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Text(
-                                '×',
-                                style: AppTypography.mono(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '${currentSet.loggedReps}',
-                                style: AppTypography.display(
-                                  fontSize: 64,
-                                  fontWeight: FontWeight.w800,
-                                  height: 1,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'reps',
-                                style: AppTypography.mono(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ),
 

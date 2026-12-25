@@ -429,6 +429,39 @@ void main() {
           await tester.tap(find.text('FOCUS'));
           await tester.pumpAndSettle();
 
+          // The hero weight and reps must stay above the fold, clear of the
+          // NEXT / REST / DONE bottom controls, even at 320x568 with 1.6x text.
+          final focusScrollFinder = find.descendant(
+            of: find.byType(LoggerView),
+            matching: find.byType(SingleChildScrollView),
+          );
+          expect(focusScrollFinder, findsOneWidget);
+          final focusScrollRect = tester.getRect(focusScrollFinder);
+          final bottomControls = find
+              .ancestor(of: find.text('NEXT'), matching: find.byType(Column))
+              .first;
+          final bottomControlsRect = tester.getRect(bottomControls);
+          for (final label in ['100', '4']) {
+            final heroText = find.descendant(
+              of: focusScrollFinder,
+              matching: find.text(label),
+            );
+            expect(heroText, findsOneWidget);
+            final rect = tester.getRect(heroText);
+            expect(
+              rect.bottom,
+              lessThanOrEqualTo(bottomControlsRect.top + 0.01),
+              reason:
+                  'Focus hero "$label" is hidden behind/below the bottom '
+                  'controls.',
+            );
+            expect(
+              rect.top,
+              greaterThanOrEqualTo(focusScrollRect.top - 0.01),
+              reason: 'Focus hero "$label" is scrolled above the viewport.',
+            );
+          }
+
           if (autoUpdateGoldenFiles) {
             await _captureGolden(tester, 'goldens/app_step4_logger_small.png');
           }
