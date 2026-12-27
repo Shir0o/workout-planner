@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.7](https://github.com/Shir0o/workout-planner/compare/v1.6.6...v1.6.7) (2026-12-27)
+
+
+### Bug Fixes
+
+* **privacy:** rate-limit recovery endpoint and polish policy fallback ([#121](https://github.com/Shir0o/workout-planner/issues/121)) ([792ab96](https://github.com/Shir0o/workout-planner/commit/792ab9637d29c70e1524c10ea360454d9cbf6e5c))
+
 ## [1.6.6](https://github.com/Shir0o/workout-planner/compare/v1.6.5...v1.6.6) (2026-12-25)
 
 
