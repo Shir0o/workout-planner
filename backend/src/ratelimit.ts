@@ -38,6 +38,12 @@ export function limitRegister(request: Request, env: Env): Promise<void> {
   return enforce(env.REGISTER_LIMITER, ip && `register:${ip}`, 'registration rate limit exceeded');
 }
 
+/** Unauthenticated account recovery: brute-forcing recovery codes is held to the registration budget. */
+export function limitRecover(request: Request, env: Env): Promise<void> {
+  const ip = clientIp(request);
+  return enforce(env.REGISTER_LIMITER, ip && `recover:${ip}`, 'too many account recovery attempts from this IP address');
+}
+
 /** Per-IP MCP limit; runs before authentication so bad tokens cannot hammer D1. */
 export function limitMcpIp(request: Request, env: Env): Promise<void> {
   const ip = clientIp(request);
