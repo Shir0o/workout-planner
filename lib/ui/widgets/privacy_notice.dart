@@ -146,7 +146,7 @@ Future<void> showPrivacyPolicyDialog(BuildContext context, {String? url}) {
             const SizedBox(height: 12),
             SelectableText(
               policyUrl.isEmpty
-                  ? 'The policy URL is not configured in this build. Set PRIVACY_POLICY_URL when building.'
+                  ? 'The full privacy policy link is unavailable in this build. Please contact support before syncing or connecting an AI client.'
                   : policyUrl,
               key: const Key('privacy-policy-url'),
               style: AppTypography.mono(

@@ -40,7 +40,14 @@ void main() {
 
       expect(find.text('Privacy policy'), findsOneWidget);
       expect(find.byKey(const Key('privacy-policy-url')), findsOneWidget);
-      expect(find.textContaining('not configured'), findsOneWidget);
+      expect(
+        find.textContaining(
+          'The full privacy policy link is unavailable in this build. '
+          'Please contact support before syncing or connecting an AI client.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('PRIVACY_POLICY_URL'), findsNothing);
     },
   );
 
