@@ -1,0 +1,44 @@
+# Start a workout, keep a logged set through a restart, and see it in history.
+appId: com.shir0o.forma
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "START SUGGESTED PLAN.*"
+    timeout: 60000
+- tapOn: "START SUGGESTED PLAN.*"
+
+- tapOn: "START WORKOUT A.*"
+- tapOn: "LIST"
+- tapOn: "1.*100 kg × 4.*"
+- extendedWaitUntil:
+    visible: ".*1 OF 17 SETS.*"
+    timeout: 20000
+
+# The set is still logged after a restart.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "RESUME WORKOUT A.*"
+    timeout: 60000
+- tapOn: "RESUME WORKOUT A.*"
+- extendedWaitUntil:
+    visible: ".*1 OF 17 SETS.*"
+    timeout: 20000
+
+# Finish it and find it in the calendar.
+- scrollUntilVisible:
+    element: "FINISH"
+    direction: DOWN
+- tapOn: "FINISH"
+- extendedWaitUntil:
+    visible: "Settings.*"
+    timeout: 20000
+- tapOn: "Settings.*"
+- scrollUntilVisible:
+    element: "Calendar.*"
+    direction: DOWN
+- tapOn: "Calendar.*"
+- extendedWaitUntil:
+    visible: ".*1 sessions.*"
+    timeout: 20000
