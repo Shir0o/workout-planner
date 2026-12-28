@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -25,7 +27,10 @@ class ConnectAiView extends StatefulWidget {
 }
 
 class _ConnectAiViewState extends State<ConnectAiView> {
+  static const Duration _clipboardAutoClearDelay = Duration(seconds: 60);
+
   bool _busy = false;
+  Timer? _clipboardClearTimer;
 
   WorkoutViewModel get viewModel => widget.viewModel;
 
@@ -37,9 +42,33 @@ class _ConnectAiViewState extends State<ConnectAiView> {
 
   @override
   void dispose() {
+    _clipboardClearTimer?.cancel();
     // The full URL is shown once; leaving the screen hides it.
     viewModel.clearNewMcpUrl(notify: false);
     super.dispose();
+  }
+
+  void _copyWithAutoClear(String text) {
+    Clipboard.setData(ClipboardData(text: text));
+    _clipboardClearTimer?.cancel();
+    _clipboardClearTimer = Timer(
+      _clipboardAutoClearDelay,
+      () => _clearClipboardIfUnchanged(text),
+    );
+    _snack(
+      'Server URL copied (clears in ${_clipboardAutoClearDelay.inSeconds}s)',
+    );
+  }
+
+  Future<void> _clearClipboardIfUnchanged(String copied) async {
+    try {
+      final current = await Clipboard.getData(Clipboard.kTextPlain);
+      if (current?.text == copied) {
+        await Clipboard.setData(const ClipboardData(text: ''));
+      }
+    } catch (_) {
+      // Best-effort: some platforms block reading the clipboard.
+    }
   }
 
   void _snack(String text) {
@@ -359,10 +388,7 @@ class _ConnectAiViewState extends State<ConnectAiView> {
         ),
         trailing: InkWell(
           key: const Key('copy-server-url-btn'),
-          onTap: () {
-            Clipboard.setData(ClipboardData(text: copied));
-            _snack('Server URL copied');
-          },
+          onTap: () => _copyWithAutoClear(copied),
           borderRadius: BorderRadius.circular(10),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
