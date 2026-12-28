@@ -18,6 +18,8 @@ class RecordingSync implements SyncDelegate {
   @override
   bool get isConfigured => true;
   @override
+  String get serverOrigin => 'https://api.test';
+  @override
   bool get isRegistered => true;
   @override
   void planEdited() {}

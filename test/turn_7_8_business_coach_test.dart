@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:workout_planner/data/services/api_client.dart';
+import 'package:workout_planner/data/services/local_storage_service.dart';
+import 'package:workout_planner/data/services/secret_store.dart';
+import 'package:workout_planner/data/services/sync_service.dart';
 import 'package:workout_planner/domain/data/seed_data.dart';
 import 'package:workout_planner/domain/models/models.dart';
 import 'package:workout_planner/ui/theme/app_theme.dart';
@@ -16,6 +22,8 @@ import 'package:workout_planner/ui/views/remove_client_sheet.dart';
 import 'package:workout_planner/ui/views/subscription_view.dart';
 import 'package:workout_planner/ui/views/today_view.dart';
 import 'package:workout_planner/ui/views/trial_ending_flow_sheet.dart';
+
+import 'support/fake_worker.dart';
 
 void main() {
   group('Turn 7: Business Tiers & Paywall Sheet Tests', () {
@@ -353,7 +361,7 @@ void main() {
     );
 
     testWidgets(
-      'InviteClientSheet adds pending client and increments seat count',
+      'InviteClientSheet shows no static link and waits for server invites',
       (tester) async {
         tester.view.physicalSize = const Size(1080, 2400);
         tester.view.devicePixelRatio = 1.0;
@@ -385,18 +393,19 @@ void main() {
 
         expect(find.text('INVITE\nA CLIENT'), findsOneWidget);
         expect(find.text('SHARE INVITE'), findsOneWidget);
-
-        await tester.enterText(
-          find.byKey(const Key('invite-client-name-input')),
-          'Sam Wilson',
+        expect(find.textContaining('alex-7Q4K'), findsNothing);
+        expect(find.textContaining('wkp.app/j/'), findsNothing);
+        expect(find.byKey(const Key('invite-client-copy-btn')), findsNothing);
+        expect(
+          find.byKey(const Key('invite-client-link-unavailable')),
+          findsOneWidget,
         );
-        await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const Key('invite-client-share-btn')));
-        await tester.pumpAndSettle();
-
-        expect(vm.coachClients.length, initialCount + 1);
-        expect(vm.coachClients.any((c) => c.name == 'Sam Wilson'), isTrue);
+        final shareButton = tester.widget<ElevatedButton>(
+          find.byKey(const Key('invite-client-share-btn')),
+        );
+        expect(shareButton.onPressed, isNull);
+        expect(vm.coachClients.length, initialCount);
       },
     );
 
@@ -509,26 +518,90 @@ void main() {
       expect(vm.subscriptionTier, SubscriptionTier.trial);
     });
 
-    testWidgets('ConnectAiView shows COACH MCP scope for Coach tier', (
-      tester,
-    ) async {
-      final vm = WorkoutViewModel();
-      vm.setStateForTest(
-        hasAccount: true,
-        coachClients: SeedData.createSeedCoachClients(),
-      );
-      vm.activateCoachSubscription();
+    testWidgets(
+      'ConnectAiView coach MCP hides URL until a server is configured',
+      (tester) async {
+        final vm = WorkoutViewModel();
+        vm.setStateForTest(
+          hasAccount: true,
+          coachClients: SeedData.createSeedCoachClients(),
+        );
+        vm.activateCoachSubscription();
 
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.darkTheme,
-          home: ConnectAiView(viewModel: vm, businessFeatures: true),
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: ConnectAiView(viewModel: vm, businessFeatures: true),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('COACH MCP'), findsOneWidget);
-      expect(find.text('mcp.wkp.app/c/alex'), findsOneWidget);
-    });
+        expect(find.text('COACH MCP'), findsOneWidget);
+        expect(find.textContaining('mcp.wkp.app'), findsNothing);
+        expect(
+          find.byKey(const Key('connect-ai-server-not-configured')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'ConnectAiView coach MCP derives its endpoint from the configured server',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final storage = LocalStorageService(
+          await SharedPreferences.getInstance(),
+        );
+        final worker = FakeWorker();
+        final vm = WorkoutViewModel(storageService: storage);
+        final sync = SyncService(
+          api: ApiClient(baseUrl: FakeWorker.baseUrl, client: worker.client),
+          storage: storage,
+          secrets: MemorySecretStore(),
+        );
+        sync.attach(vm);
+        vm.setStateForTest(
+          hasAccount: true,
+          coachClients: SeedData.createSeedCoachClients(),
+        );
+        vm.activateCoachSubscription();
+
+        String? clipboard;
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+              if (call.method == 'Clipboard.setData') {
+                clipboard = (call.arguments as Map)['text'] as String;
+              }
+              return null;
+            });
+        addTearDown(() async {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(SystemChannels.platform, null);
+          sync.stop();
+          await tester.pumpWidget(const SizedBox());
+          vm.dispose();
+        });
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.darkTheme,
+            home: ConnectAiView(viewModel: vm, businessFeatures: true),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final expected = '${FakeWorker.baseUrl}/mcp';
+        expect(find.text('COACH MCP'), findsOneWidget);
+        expect(find.text(expected), findsOneWidget);
+        expect(find.textContaining('mcp.wkp.app'), findsNothing);
+
+        await tester.tap(find.byKey(const Key('copy-server-url-btn')));
+        await tester.pump();
+        expect(clipboard, expected);
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 61));
+      },
+    );
   });
 }

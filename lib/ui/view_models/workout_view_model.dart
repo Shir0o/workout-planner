@@ -347,6 +347,15 @@ class WorkoutViewModel extends ChangeNotifier {
 
   bool get isServerConfigured => syncDelegate?.isConfigured ?? false;
 
+  /// Configured server origin, or empty when this build has no server.
+  String get serverOrigin => syncDelegate?.serverOrigin ?? '';
+
+  /// The server's MCP endpoint (no secret), derived from [serverOrigin].
+  String get mcpEndpoint {
+    final origin = serverOrigin;
+    return origin.isEmpty ? '' : '$origin/mcp';
+  }
+
   void showMessage(String message) {
     _pendingMessage = message;
     notifyListeners();
@@ -1431,35 +1440,6 @@ class WorkoutViewModel extends ChangeNotifier {
     _coachClients[clientIndex] = client.copyWith(
       changesToReview: updatedChanges,
     );
-    storageService?.setCoachClients(_coachClients);
-    notifyListeners();
-  }
-
-  void inviteClient({
-    required String clientName,
-    required String initialPlanName,
-  }) {
-    final initials = clientName
-        .split(' ')
-        .map((part) => part.isNotEmpty ? part[0].toUpperCase() : '')
-        .take(2)
-        .join();
-
-    final newClient = CoachClient(
-      id: 'client-${DateTime.now().millisecondsSinceEpoch}',
-      name: clientName,
-      initials: initials.isEmpty ? 'CL' : initials,
-      activePlanName: initialPlanName,
-      lastTrainedDate: 'Invite sent · not joined yet',
-      status: ClientStatus.pendingInvite,
-      blockCurrentWeek: 1,
-      blockTotalWeeks: 12,
-      blockSessionsDone: 0,
-      blockSessionsTotal: 0,
-      prsThisWeek: 0,
-    );
-
-    _coachClients = List.from(_coachClients)..add(newClient);
     storageService?.setCoachClients(_coachClients);
     notifyListeners();
   }

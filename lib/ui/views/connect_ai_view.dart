@@ -231,11 +231,13 @@ class _ConnectAiViewState extends State<ConnectAiView> {
                         const SizedBox(height: 18),
 
                         if (isCoach)
-                          ..._buildUrlBox(
-                            label: 'SERVER URL',
-                            shown: 'mcp.wkp.app/c/alex',
-                            copied: 'https://mcp.wkp.app/c/alex',
-                          )
+                          ...(viewModel.mcpEndpoint.isNotEmpty
+                              ? _buildUrlBox(
+                                  label: 'SERVER URL',
+                                  shown: viewModel.mcpEndpoint,
+                                  copied: viewModel.mcpEndpoint,
+                                )
+                              : [_buildServerNotConfigured()])
                         else if (!viewModel.hasAccount &&
                             !viewModel.isServerConfigured)
                           _buildServerNotConfigured()

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
@@ -28,7 +27,6 @@ class InviteClientSheet extends StatefulWidget {
 class _InviteClientSheetState extends State<InviteClientSheet> {
   final _nameController = TextEditingController(text: 'New Client');
   String _selectedPlan = 'Full Body 3×';
-  final String _inviteLink = 'wkp.app/j/alex-7Q4K';
 
   @override
   void dispose() {
@@ -96,7 +94,7 @@ class _InviteClientSheetState extends State<InviteClientSheet> {
             const SizedBox(height: 8),
 
             Text(
-              'Send the link any way you like. They get Pro free while you coach them.',
+              'Invite links are issued by your server and are single use for 7 days. They get Pro free while you coach them.',
               style: AppTypography.body(
                 fontSize: 14,
                 color: AppColors.textMuted,
@@ -161,7 +159,8 @@ class _InviteClientSheetState extends State<InviteClientSheet> {
             ),
             const SizedBox(height: 16),
 
-            // Invite link card
+            // Invite link card. Server-side invite issuance ships with the
+            // coach backend (#36); until then no link or token is shown.
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -179,54 +178,14 @@ class _InviteClientSheetState extends State<InviteClientSheet> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _inviteLink,
-                          style: AppTypography.mono(
-                            fontSize: 14,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      InkWell(
-                        key: const Key('invite-client-copy-btn'),
-                        onTap: () {
-                          Clipboard.setData(ClipboardData(text: _inviteLink));
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              backgroundColor: AppColors.surface2,
-                              content: Text(
-                                'Invite link copied',
-                                style: AppTypography.mono(
-                                  fontSize: 12,
-                                  color: AppColors.primaryLime,
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                        borderRadius: BorderRadius.circular(10),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface3,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            'Copy',
-                            style: AppTypography.mono(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    'Invite links are issued by the server. Coach invites are not enabled yet.',
+                    key: const Key('invite-client-link-unavailable'),
+                    style: AppTypography.mono(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),
@@ -242,46 +201,26 @@ class _InviteClientSheetState extends State<InviteClientSheet> {
             ),
             const SizedBox(height: 16),
 
-            // Share invite button
+            // Sharing stays disabled until the server issues an invite link.
             ElevatedButton(
               key: const Key('invite-client-share-btn'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primaryLime,
                 foregroundColor: AppColors.textDark,
+                disabledBackgroundColor: AppColors.surface3,
+                disabledForegroundColor: AppColors.textMuted,
                 minimumSize: const Size.fromHeight(58),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(29),
                 ),
                 elevation: 0,
               ),
-              onPressed: () {
-                final name = _nameController.text.trim();
-                if (name.isNotEmpty) {
-                  widget.viewModel.inviteClient(
-                    clientName: name,
-                    initialPlanName: _selectedPlan,
-                  );
-                }
-                Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: AppColors.surface2,
-                    content: Text(
-                      'Invite sent to $name',
-                      style: AppTypography.mono(
-                        fontSize: 12,
-                        color: AppColors.primaryLime,
-                      ),
-                    ),
-                  ),
-                );
-              },
+              onPressed: null,
               child: Text(
                 'SHARE INVITE',
                 style: AppTypography.display(
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.textDark,
                 ),
               ),
             ),

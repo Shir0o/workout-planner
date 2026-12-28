@@ -14,6 +14,10 @@ abstract class SyncDelegate {
   /// False when the app was built without `API_BASE_URL`.
   bool get isConfigured;
 
+  /// Configured server origin (for example `https://api.example.com`), or
+  /// empty when the app was built without a server.
+  String get serverOrigin;
+
   /// True once this device has an account on the server.
   bool get isRegistered;
 
