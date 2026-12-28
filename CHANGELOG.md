@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.8](https://github.com/Shir0o/workout-planner/compare/v1.6.7...v1.6.8) (2026-12-28)
+
+
+### Bug Fixes
+
+* **privacy:** auto-clear MCP URL clipboard, harden headers, pin Maestro ([#124](https://github.com/Shir0o/workout-planner/issues/124)) ([10056a7](https://github.com/Shir0o/workout-planner/commit/10056a7eca5394f28cc3a79033ac10576aae77ae))
+
 ## [1.6.7](https://github.com/Shir0o/workout-planner/compare/v1.6.6...v1.6.7) (2026-12-27)
 
 
