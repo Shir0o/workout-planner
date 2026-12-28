@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.10](https://github.com/Shir0o/workout-planner/compare/v1.6.9...v1.6.10) (2026-12-28)
+
+
+### Bug Fixes
+
+* **ui:** dock ShortOnTimeView CTA bar and fix overflow and contrast ([#129](https://github.com/Shir0o/workout-planner/issues/129)) ([293e75d](https://github.com/Shir0o/workout-planner/commit/293e75d26a13f47add1e39d1647fc6b4dd9fb389))
+
 ## [1.6.9](https://github.com/Shir0o/workout-planner/compare/v1.6.8...v1.6.9) (2026-12-28)
 
 
