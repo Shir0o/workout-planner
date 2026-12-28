@@ -52,6 +52,17 @@ class SyncService with WidgetsBindingObserver implements SyncDelegate {
   bool get isConfigured => api != null;
 
   @override
+  String get serverOrigin {
+    final baseUrl = api?.baseUrl;
+    if (baseUrl == null || baseUrl.isEmpty) return '';
+    final uri = Uri.tryParse(baseUrl);
+    if (uri != null && uri.hasScheme && uri.host.isNotEmpty) {
+      return uri.origin;
+    }
+    return baseUrl;
+  }
+
+  @override
   bool get isRegistered => _secret != null;
 
   void attach(WorkoutViewModel viewModel) {
