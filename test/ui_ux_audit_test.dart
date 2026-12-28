@@ -9,6 +9,7 @@ import 'package:workout_planner/ui/theme/app_theme.dart';
 import 'package:workout_planner/ui/views/calendar_view.dart';
 import 'package:workout_planner/ui/views/exercise_actions_sheet.dart';
 import 'package:workout_planner/ui/views/logger_view.dart';
+import 'package:workout_planner/ui/views/short_on_time_view.dart';
 
 /// UI/UX audit for the shipping app root.
 ///
@@ -150,6 +151,108 @@ void main() {
         greaterThan(pillC.right),
         reason: 'SHORT ON TIME stays on the right of the pills at 390px.',
       );
+    });
+  });
+
+  group('short on time view audit', () {
+    testWidgets('phone dark', (tester) async {
+      _configureTestView(tester, _phoneDark);
+      final semantics = tester.ensureSemantics();
+      final overflows = <FlutterErrorDetails>[];
+      final restoreErrorHandler = _captureRenderFlexOverflows(overflows);
+
+      try {
+        await tester.pumpWidget(_appFor(_phoneDark.theme));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('SHORT ON TIME'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ShortOnTimeView), findsOneWidget);
+        expect(
+          overflows,
+          isEmpty,
+          reason:
+              'ShortOnTimeView phone dark has RenderFlex overflows:\n'
+              '${overflows.map((e) => e.exceptionAsString()).join('\n')}',
+        );
+
+        final scroll = find.byKey(const Key('short-on-time-scroll'));
+        final bottomBar = find.byKey(const Key('short-on-time-bottom-bar'));
+        expect(scroll, findsOneWidget);
+        expect(bottomBar, findsOneWidget);
+        expect(
+          tester.getRect(scroll).bottom,
+          lessThanOrEqualTo(tester.getRect(bottomBar).top + 0.01),
+          reason:
+              'ShortOnTimeView scroll content overlaps the docked bottom bar.',
+        );
+
+        await expectLater(
+          tester,
+          meetsGuideline(androidTapTargetGuideline),
+          reason: 'ShortOnTimeView has tap targets below 48x48dp.',
+        );
+        await _expectTextContrast(tester, 'short_on_time');
+
+        if (autoUpdateGoldenFiles) {
+          await _captureGolden(tester, 'goldens/app_step5_short_on_time.png');
+        }
+      } finally {
+        restoreErrorHandler();
+        semantics.dispose();
+      }
+    });
+
+    testWidgets('small phone with 1.6x text', (tester) async {
+      _configureTestView(tester, _smallLargeFont);
+      final semantics = tester.ensureSemantics();
+      final overflows = <FlutterErrorDetails>[];
+      final restoreErrorHandler = _captureRenderFlexOverflows(overflows);
+
+      try {
+        await tester.pumpWidget(_appFor(_smallLargeFont.theme));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('SHORT ON TIME'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ShortOnTimeView), findsOneWidget);
+        expect(
+          overflows,
+          isEmpty,
+          reason:
+              'ShortOnTimeView small phone has RenderFlex overflows:\n'
+              '${overflows.map((e) => e.exceptionAsString()).join('\n')}',
+        );
+
+        final scroll = find.byKey(const Key('short-on-time-scroll'));
+        final bottomBar = find.byKey(const Key('short-on-time-bottom-bar'));
+        expect(scroll, findsOneWidget);
+        expect(bottomBar, findsOneWidget);
+        expect(
+          tester.getRect(scroll).bottom,
+          lessThanOrEqualTo(tester.getRect(bottomBar).top + 0.01),
+          reason:
+              'ShortOnTimeView small phone scroll content overlaps the '
+              'docked bottom bar.',
+        );
+
+        await expectLater(
+          tester,
+          meetsGuideline(androidTapTargetGuideline),
+          reason: 'ShortOnTimeView small phone has tap targets below 48x48dp.',
+        );
+        await _expectTextContrast(tester, 'short_on_time_small');
+
+        if (autoUpdateGoldenFiles) {
+          await _captureGolden(
+            tester,
+            'goldens/app_step5_short_on_time_small.png',
+          );
+        }
+      } finally {
+        restoreErrorHandler();
+        semantics.dispose();
+      }
     });
   });
 

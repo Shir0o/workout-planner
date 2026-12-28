@@ -37,11 +37,12 @@ class ShortOnTimeView extends StatelessWidget {
         return Scaffold(
           backgroundColor: AppColors.background,
           body: SafeArea(
-            child: Stack(
+            child: Column(
               children: [
-                Positioned.fill(
+                Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
+                    key: const Key('short-on-time-scroll'),
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -49,15 +50,18 @@ class ShortOnTimeView extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              '${workout.title.toUpperCase()} · SHORT VERSION',
-                              style: AppTypography.mono(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.6,
-                                color: AppColors.textMuted,
+                            Expanded(
+                              child: Text(
+                                '${workout.title.toUpperCase()} · SHORT VERSION',
+                                style: AppTypography.mono(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.6,
+                                  color: AppColors.textMuted,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 11,
@@ -84,11 +88,15 @@ class ShortOnTimeView extends StatelessWidget {
                         const SizedBox(height: 8),
 
                         // Title
-                        Text(
-                          'SHORT ON\nTIME',
-                          style: AppTypography.display(
-                            fontSize: 44,
-                            height: 0.95,
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'SHORT ON\nTIME',
+                            style: AppTypography.display(
+                              fontSize: 44,
+                              height: 0.95,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -134,51 +142,29 @@ class ShortOnTimeView extends StatelessWidget {
                                     viewModel.preferredUnit,
                                   );
 
-                            return Container(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              decoration: const BoxDecoration(
-                                border: Border(
-                                  bottom: BorderSide(
-                                    color: AppColors.borderLight,
-                                    width: 1,
+                            return _buildExerciseRow(
+                              name: ex.name,
+                              detail: RichText(
+                                text: TextSpan(
+                                  style: AppTypography.mono(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.textPrimary,
                                   ),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    ex.name,
-                                    style: AppTypography.body(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  RichText(
-                                    text: TextSpan(
-                                      style: AppTypography.mono(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.textPrimary,
+                                  children: [
+                                    TextSpan(
+                                      text: '$origSets×$reps ',
+                                      style: const TextStyle(
+                                        color: AppColors.textMuted,
+                                        decoration: TextDecoration.lineThrough,
                                       ),
-                                      children: [
-                                        TextSpan(
-                                          text: '$origSets×$reps ',
-                                          style: const TextStyle(
-                                            color: AppColors.textSubtle,
-                                            decoration:
-                                                TextDecoration.lineThrough,
-                                          ),
-                                        ),
-                                        TextSpan(
-                                          text:
-                                              '$shortSets×$reps · ${formatWeight(weight)} ${viewModel.preferredUnit.label}',
-                                        ),
-                                      ],
                                     ),
-                                  ),
-                                ],
+                                    TextSpan(
+                                      text:
+                                          '$shortSets×$reps · ${formatWeight(weight)} ${viewModel.preferredUnit.label}',
+                                    ),
+                                  ],
+                                ),
                               ),
                             );
                           }).toList(),
@@ -203,88 +189,42 @@ class ShortOnTimeView extends StatelessWidget {
                               final reps = ex.sets.isNotEmpty
                                   ? ex.sets.first.targetReps
                                   : 12;
-                              return Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
-                                ),
-                                decoration: const BoxDecoration(
-                                  border: Border(
-                                    bottom: BorderSide(
-                                      color: AppColors.borderLight,
-                                      width: 1,
+                              return _buildExerciseRow(
+                                name: ex.name,
+                                detail: RichText(
+                                  text: TextSpan(
+                                    style: AppTypography.mono(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.textPrimary,
                                     ),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      ex.name,
-                                      style: AppTypography.body(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    RichText(
-                                      text: TextSpan(
-                                        style: AppTypography.mono(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
-                                          color: AppColors.textPrimary,
+                                    children: [
+                                      TextSpan(text: '$setsCount×$reps · '),
+                                      const TextSpan(
+                                        text: '2:00 ',
+                                        style: TextStyle(
+                                          color: AppColors.textMuted,
+                                          decoration:
+                                              TextDecoration.lineThrough,
                                         ),
-                                        children: [
-                                          TextSpan(text: '$setsCount×$reps · '),
-                                          const TextSpan(
-                                            text: '2:00 ',
-                                            style: TextStyle(
-                                              color: AppColors.textSubtle,
-                                              decoration:
-                                                  TextDecoration.lineThrough,
-                                            ),
-                                          ),
-                                          const TextSpan(text: '1:00'),
-                                        ],
                                       ),
-                                    ),
-                                  ],
+                                      const TextSpan(text: '1:00'),
+                                    ],
+                                  ),
                                 ),
                               );
                             }),
                             ...skippedExercises.map((ex) {
-                              return Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 12,
-                                ),
-                                decoration: const BoxDecoration(
-                                  border: Border(
-                                    bottom: BorderSide(
-                                      color: AppColors.borderLight,
-                                      width: 1,
-                                    ),
+                              return _buildExerciseRow(
+                                name: ex.name,
+                                nameColor: AppColors.textMuted,
+                                detail: Text(
+                                  'skipped today',
+                                  style: AppTypography.mono(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.textMuted,
                                   ),
-                                ),
-                                child: Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      ex.name,
-                                      style: AppTypography.body(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.textSubtle,
-                                      ),
-                                    ),
-                                    Text(
-                                      'skipped today',
-                                      style: AppTypography.mono(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w500,
-                                        color: AppColors.textSubtle,
-                                      ),
-                                    ),
-                                  ],
                                 ),
                               );
                             }),
@@ -295,73 +235,107 @@ class ShortOnTimeView extends StatelessWidget {
                   ),
                 ),
 
-                // Bottom Buttons: Full version & Start short
-                Positioned(
-                  left: 20,
-                  right: 20,
-                  bottom: 30,
+                // Docked bottom bar: Full version & Start short
+                Container(
+                  key: const Key('short-on-time-bottom-bar'),
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                  decoration: const BoxDecoration(
+                    color: AppColors.background,
+                    border: Border(
+                      top: BorderSide(color: AppColors.borderLight, width: 1),
+                    ),
+                  ),
                   child: Row(
                     children: [
-                      InkWell(
-                        key: const Key('full-version-btn'),
-                        onTap: () {
-                          viewModel.exitShortOnTimeMode();
-                          Navigator.of(context).pop();
-                        },
-                        borderRadius: BorderRadius.circular(30),
-                        child: Container(
-                          height: 60,
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface3,
+                      Flexible(
+                        flex: 2,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            key: const Key('full-version-btn'),
+                            onTap: () {
+                              viewModel.exitShortOnTimeMode();
+                              Navigator.of(context).pop();
+                            },
                             borderRadius: BorderRadius.circular(30),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            'Full version',
-                            style: AppTypography.body(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFFC9CAC1),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 56),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surface3,
+                                  borderRadius: BorderRadius.circular(30),
+                                ),
+                                alignment: Alignment.center,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'Full version',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: AppTypography.body(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: const Color(0xFFC9CAC1),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: InkWell(
-                          key: const Key('start-short-btn'),
-                          onTap: () {
-                            // Opened from the logger: go back to it rather
-                            // than stacking a second logger.
-                            final fromLogger = viewModel.isWorkoutActive;
-                            viewModel.startShortOnTimeWorkout();
-                            if (fromLogger) {
-                              Navigator.pop(context);
-                              return;
-                            }
-                            Navigator.pushReplacement(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    LoggerView(viewModel: viewModel),
-                              ),
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(30),
-                          child: Container(
-                            height: 60,
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryLime,
-                              borderRadius: BorderRadius.circular(30),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              'START SHORT',
-                              style: AppTypography.display(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textDark,
+                        flex: 3,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            key: const Key('start-short-btn'),
+                            onTap: () {
+                              // Opened from the logger: go back to it rather
+                              // than stacking a second logger.
+                              final fromLogger = viewModel.isWorkoutActive;
+                              viewModel.startShortOnTimeWorkout();
+                              if (fromLogger) {
+                                Navigator.pop(context);
+                                return;
+                              }
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      LoggerView(viewModel: viewModel),
+                                ),
+                              );
+                            },
+                            borderRadius: BorderRadius.circular(30),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(minHeight: 56),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.primaryLime,
+                                  borderRadius: BorderRadius.circular(30),
+                                ),
+                                alignment: Alignment.center,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    'START SHORT',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: AppTypography.display(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.textDark,
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -375,6 +349,41 @@ class ShortOnTimeView extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildExerciseRow({
+    required String name,
+    required Widget detail,
+    Color? nameColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: const BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: AppColors.borderLight, width: 1),
+        ),
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            Text(
+              name,
+              style: AppTypography.body(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: nameColor ?? AppColors.textPrimary,
+              ),
+            ),
+            detail,
+          ],
+        ),
+      ),
     );
   }
 }
