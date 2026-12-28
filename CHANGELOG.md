@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.9](https://github.com/Shir0o/workout-planner/compare/v1.6.8...v1.6.9) (2026-12-28)
+
+
+### Bug Fixes
+
+* **privacy:** remove hardcoded coach MCP URL and invite token (closes [#125](https://github.com/Shir0o/workout-planner/issues/125)) ([#127](https://github.com/Shir0o/workout-planner/issues/127)) ([59e414c](https://github.com/Shir0o/workout-planner/commit/59e414c29250cf6369d365841b0ae388cf59b441))
+
 ## [1.6.8](https://github.com/Shir0o/workout-planner/compare/v1.6.7...v1.6.8) (2026-12-28)
 
 
