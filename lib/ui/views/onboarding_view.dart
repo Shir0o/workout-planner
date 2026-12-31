@@ -53,7 +53,7 @@ class OnboardingView extends StatelessWidget {
 
                         // Subtitle
                         Text(
-                          'No account needed. Everything stays on this phone until you connect an AI.',
+                          'No account needed to log. Everything stays on this phone until you connect an AI, start a trial, buy Pro, or create a recovery code.',
                           style: AppTypography.body(
                             fontSize: 15,
                             fontWeight: FontWeight.w400,

@@ -4,6 +4,7 @@ import '../../config/pricing.dart';
 import '../../domain/models/models.dart';
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
+import '../widgets/privacy_notice.dart';
 
 enum PaywallStyle { sheet, table, stacked }
 
@@ -130,6 +131,12 @@ class _PaywallSheetState extends State<PaywallSheet> {
               _buildStackedContent(),
             ],
 
+            const SizedBox(height: 12),
+            const NoticeAtCollection(
+              key: Key('paywall-notice-at-collection'),
+              linkKey: Key('paywall-privacy-policy-link'),
+              compact: true,
+            ),
             const SizedBox(height: 16),
 
             // Primary CTA: Start 7-day free trial

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../view_models/workout_view_model.dart';
+import '../widgets/privacy_notice.dart';
 
 /// Attaches a new phone to an existing account. Store restore needs an account
 /// identity; until real sign-in lands this code is that identity.
@@ -31,7 +32,7 @@ class _AccountRecoveryViewState extends State<AccountRecoveryView> {
       final code = await widget.viewModel.createRecoveryCode();
       if (!mounted) return;
       setState(() => _code = code);
-      if (code == null) _snack('Connect AI once to create an account first');
+      if (code == null) _snack("Couldn't create a code — try again");
     } catch (e) {
       if (mounted) _snack("Couldn't create a code: $e");
     } finally {
@@ -102,12 +103,18 @@ class _AccountRecoveryViewState extends State<AccountRecoveryView> {
               ),
               const SizedBox(height: 10),
               Text(
-                'Your logs and plans live on this phone. A recovery code attaches a new phone to the same account, so Pro and your AI connections come with you.',
+                'Your logs and plans live on this phone. A recovery code attaches a new phone to the same account, so Pro and your AI connections come with you. Creating a code also creates an anonymous account if this phone does not have one yet, and syncs your plan and workout history to the Worker.',
                 style: AppTypography.body(
                   fontSize: 14,
                   color: AppColors.textMuted,
                   height: 1.45,
                 ),
+              ),
+              const SizedBox(height: 18),
+              const NoticeAtCollection(
+                key: Key('recovery-notice-at-collection'),
+                linkKey: Key('recovery-privacy-policy-link'),
+                compact: true,
               ),
               const SizedBox(height: 24),
               Text(

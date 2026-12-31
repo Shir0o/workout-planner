@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,8 +8,10 @@ import 'package:workout_planner/data/services/local_storage_service.dart';
 import 'package:workout_planner/data/services/secret_store.dart';
 import 'package:workout_planner/data/services/sync_service.dart';
 import 'package:workout_planner/ui/view_models/workout_view_model.dart';
+import 'package:workout_planner/ui/views/account_recovery_view.dart';
 import 'package:workout_planner/ui/views/connect_ai_view.dart';
 import 'package:workout_planner/ui/views/onboarding_view.dart';
+import 'package:workout_planner/ui/views/paywall_sheet.dart';
 import 'package:workout_planner/ui/widgets/privacy_notice.dart';
 
 import 'support/fake_worker.dart';
@@ -121,6 +125,113 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Privacy policy'), findsOneWidget);
       expect(find.byKey(const Key('privacy-policy-url')), findsOneWidget);
+    },
+  );
+
+  test('Notice at Collection summary names every account-creation trigger', () {
+    final summary = kNoticeAtCollectionSummary.toLowerCase();
+    expect(summary, contains('connect'));
+    expect(summary, contains('trial'));
+    expect(summary, contains('purchase'));
+    expect(summary, contains('recovery code'));
+    expect(summary, contains('anonymous account'));
+  });
+
+  group('Public disclosures name every account-creation trigger', () {
+    for (final path in [
+      'site/privacy.html',
+      'site/terms.html',
+      'site/index.html',
+    ]) {
+      test(path, () {
+        final html = File(path).readAsStringSync().toLowerCase();
+        expect(html, contains('connect an ai'));
+        expect(html, contains('trial'));
+        expect(html, contains('purchase'));
+        expect(html, contains('recovery code'));
+        expect(html, contains('anonymous account'));
+        expect(html, isNot(contains('account is created only when')));
+        expect(
+          html,
+          isNot(contains('tapping connect ai creates an anonymous account')),
+        );
+        expect(
+          html,
+          isNot(
+            contains('account is created when you connect an ai. the current'),
+          ),
+        );
+      });
+    }
+  });
+
+  testWidgets(
+    'Pro paywall shows Notice at Collection before starting a trial',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      final vm = WorkoutViewModel();
+      addTearDown(vm.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                key: const Key('open-paywall'),
+                onPressed: () => PaywallSheet.show(context, viewModel: vm),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('open-paywall')));
+      await tester.pumpAndSettle();
+
+      final notice = find.byKey(const Key('paywall-notice-at-collection'));
+      expect(notice, findsOneWidget);
+      expect(
+        find.byKey(const Key('paywall-privacy-policy-link')),
+        findsOneWidget,
+      );
+      expect(find.text('NOTICE AT COLLECTION'), findsOneWidget);
+
+      final noticeTop = tester.getTopLeft(notice).dy;
+      final ctaTop = tester
+          .getTopLeft(find.byKey(const Key('paywall-start-trial-btn')))
+          .dy;
+      expect(noticeTop, lessThan(ctaTop));
+    },
+  );
+
+  testWidgets(
+    'Account recovery shows Notice at Collection before creating a code',
+    (tester) async {
+      final vm = WorkoutViewModel();
+      addTearDown(vm.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(home: AccountRecoveryView(viewModel: vm)),
+      );
+      await tester.pumpAndSettle();
+
+      final notice = find.byKey(const Key('recovery-notice-at-collection'));
+      expect(notice, findsOneWidget);
+      expect(
+        find.byKey(const Key('recovery-privacy-policy-link')),
+        findsOneWidget,
+      );
+      expect(find.text('NOTICE AT COLLECTION'), findsOneWidget);
+
+      final noticeTop = tester.getTopLeft(notice).dy;
+      final createTop = tester
+          .getTopLeft(find.byKey(const Key('recovery-create-btn')))
+          .dy;
+      expect(noticeTop, lessThan(createTop));
     },
   );
 
