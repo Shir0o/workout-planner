@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.12](https://github.com/Shir0o/workout-planner/compare/v1.6.11...v1.6.12) (2026-12-31)
+
+
+### Bug Fixes
+
+* **privacy:** disclose account creation on trial, purchase, and recovery ([#135](https://github.com/Shir0o/workout-planner/issues/135)) ([eac72f9](https://github.com/Shir0o/workout-planner/commit/eac72f985e6dbb843a2f1503372828e9ea990ab3))
+
 ## [1.6.11](https://github.com/Shir0o/workout-planner/compare/v1.6.10...v1.6.11) (2026-12-31)
 
 
