@@ -9,6 +9,7 @@ import 'package:workout_planner/ui/theme/app_theme.dart';
 import 'package:workout_planner/ui/views/calendar_view.dart';
 import 'package:workout_planner/ui/views/exercise_actions_sheet.dart';
 import 'package:workout_planner/ui/views/logger_view.dart';
+import 'package:workout_planner/ui/views/settings_view.dart';
 import 'package:workout_planner/ui/views/short_on_time_view.dart';
 
 /// UI/UX audit for the shipping app root.
@@ -249,6 +250,94 @@ void main() {
             'goldens/app_step5_short_on_time_small.png',
           );
         }
+      } finally {
+        restoreErrorHandler();
+        semantics.dispose();
+      }
+    });
+  });
+
+  group('settings view audit', () {
+    testWidgets('phone dark', (tester) async {
+      _configureTestView(tester, _phoneDark);
+      final semantics = tester.ensureSemantics();
+      final overflows = <FlutterErrorDetails>[];
+      final restoreErrorHandler = _captureRenderFlexOverflows(overflows);
+
+      try {
+        await tester.pumpWidget(_appFor(_phoneDark.theme));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('today-settings-button')));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SettingsView), findsOneWidget);
+        expect(
+          overflows,
+          isEmpty,
+          reason:
+              'SettingsView phone dark has RenderFlex overflows:\n'
+              '${overflows.map((e) => e.exceptionAsString()).join('\n')}',
+        );
+
+        if (autoUpdateGoldenFiles) {
+          await _captureGolden(tester, 'goldens/app_step6_settings.png');
+        }
+
+        await expectLater(
+          tester,
+          meetsGuideline(androidTapTargetGuideline),
+          reason: 'SettingsView has tap targets below 48x48dp.',
+        );
+        await _expectTextContrast(tester, 'settings');
+      } finally {
+        restoreErrorHandler();
+        semantics.dispose();
+      }
+    });
+
+    testWidgets('small phone with 1.6x text', (tester) async {
+      _configureTestView(tester, _smallLargeFont);
+      final semantics = tester.ensureSemantics();
+      final overflows = <FlutterErrorDetails>[];
+      final restoreErrorHandler = _captureRenderFlexOverflows(overflows);
+
+      try {
+        await tester.pumpWidget(_appFor(_smallLargeFont.theme));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('today-settings-button')));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SettingsView), findsOneWidget);
+
+        if (autoUpdateGoldenFiles) {
+          await _captureGolden(tester, 'goldens/app_step6_settings_small.png');
+        }
+
+        expect(
+          overflows,
+          isEmpty,
+          reason:
+              'SettingsView small phone has RenderFlex overflows:\n'
+              '${overflows.map((e) => e.exceptionAsString()).join('\n')}',
+        );
+
+        // The display heading must scale down onto one line instead of breaking
+        // mid-word across two lines at 320px with 1.6x text.
+        final settingsHeading = find.text('SETTINGS');
+        expect(settingsHeading, findsOneWidget);
+        expect(
+          tester.getSize(settingsHeading).height,
+          lessThan(80),
+          reason:
+              'SETTINGS must stay on a single line at 320px with 1.6x text.',
+        );
+
+        await expectLater(
+          tester,
+          meetsGuideline(androidTapTargetGuideline),
+          reason: 'SettingsView small phone has tap targets below 48x48dp.',
+        );
+        await _expectTextContrast(tester, 'settings_small');
       } finally {
         restoreErrorHandler();
         semantics.dispose();
