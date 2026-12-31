@@ -50,17 +50,30 @@ class SettingsView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Back button ← Today
-                  InkWell(
-                    key: const Key('settings-back-today'),
+                  Semantics(
+                    button: true,
+                    label: 'Back to Today',
                     onTap: () => Navigator.of(context).pop(),
-                    borderRadius: BorderRadius.circular(4),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text(
-                        '← Today',
-                        style: AppTypography.mono(
-                          fontSize: 12,
-                          color: AppColors.textMuted,
+                    excludeSemantics: true,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      child: InkWell(
+                        key: const Key('settings-back-today'),
+                        onTap: () => Navigator.of(context).pop(),
+                        borderRadius: BorderRadius.circular(4),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          widthFactor: 1.0,
+                          child: Text(
+                            '← Today',
+                            style: AppTypography.mono(
+                              fontSize: 12,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -68,9 +81,15 @@ class SettingsView extends StatelessWidget {
                   const SizedBox(height: 12),
 
                   // Large Title
-                  Text(
-                    'SETTINGS',
-                    style: AppTypography.display(fontSize: 52, height: 0.95),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'SETTINGS',
+                      maxLines: 1,
+                      softWrap: false,
+                      style: AppTypography.display(fontSize: 52, height: 0.95),
+                    ),
                   ),
                   const SizedBox(height: 20),
 
@@ -309,163 +328,120 @@ class SettingsView extends StatelessWidget {
                     child: Column(
                       children: [
                         // Units row
-                        InkWell(
-                          key: const Key('pref-units-row'),
+                        _buildPreferenceRow(
+                          rowKey: const Key('pref-units-row'),
+                          title: 'Units',
                           onTap: () => viewModel.toggleWeightUnit(),
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(16),
                           ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 15,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Units',
-                                  style: AppTypography.body(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  viewModel.preferredUnit.label,
-                                  style: AppTypography.mono(
-                                    fontSize: 13,
-                                    color: const Color(0xFFC9CAC1),
-                                  ),
-                                ),
-                              ],
+                          trailing: Text(
+                            viewModel.preferredUnit.label,
+                            textAlign: TextAlign.end,
+                            style: AppTypography.mono(
+                              fontSize: 13,
+                              color: const Color(0xFFC9CAC1),
                             ),
                           ),
                         ),
                         const Divider(color: AppColors.borderLight, height: 1),
 
                         // Logger view row
-                        InkWell(
-                          key: const Key('pref-logger-view-row'),
+                        _buildPreferenceRow(
+                          rowKey: const Key('pref-logger-view-row'),
+                          title: 'Logger view',
                           onTap: () => viewModel.cycleLoggerViewMode(),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 15,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Logger view',
-                                  style: AppTypography.body(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  _loggerViewName(viewModel.loggerViewMode),
-                                  style: AppTypography.mono(
-                                    fontSize: 13,
-                                    color: const Color(0xFFC9CAC1),
-                                  ),
-                                ),
-                              ],
+                          trailing: Text(
+                            _loggerViewName(viewModel.loggerViewMode),
+                            textAlign: TextAlign.end,
+                            style: AppTypography.mono(
+                              fontSize: 13,
+                              color: const Color(0xFFC9CAC1),
                             ),
                           ),
                         ),
                         const Divider(color: AppColors.borderLight, height: 1),
 
                         // Progression reminder row
-                        InkWell(
-                          key: const Key('pref-progression-row'),
+                        _buildPreferenceRow(
+                          rowKey: const Key('pref-progression-row'),
+                          title: 'Progression reminder',
                           onTap: () => viewModel.cycleProgressionReminder(),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 15,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Progression reminder',
-                                  style: AppTypography.body(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  viewModel.progressionReminder,
-                                  style: AppTypography.mono(
-                                    fontSize: 13,
-                                    color: const Color(0xFFC9CAC1),
-                                  ),
-                                ),
-                              ],
+                          trailing: Text(
+                            viewModel.progressionReminder,
+                            textAlign: TextAlign.end,
+                            style: AppTypography.mono(
+                              fontSize: 13,
+                              color: const Color(0xFFC9CAC1),
                             ),
                           ),
                         ),
                         const Divider(color: AppColors.borderLight, height: 1),
 
                         // Coaching tips switch row
-                        Padding(
+                        _buildPreferenceRow(
+                          title: 'Coaching tips',
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
-                            vertical: 15,
+                            vertical: 4,
                           ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                'Coaching tips',
-                                style: AppTypography.body(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              GestureDetector(
-                                key: const Key('coaching-tips-switch'),
-                                onTap: () => viewModel.toggleCoachingTips(),
-                                child: Container(
-                                  width: 44,
-                                  height: 26,
-                                  decoration: BoxDecoration(
-                                    color: viewModel.coachingTipsEnabled
-                                        ? AppColors.primaryLime
-                                        : AppColors.surface3,
-                                    borderRadius: BorderRadius.circular(13),
-                                  ),
-                                  child: AnimatedAlign(
-                                    duration: const Duration(milliseconds: 150),
-                                    alignment: viewModel.coachingTipsEnabled
-                                        ? Alignment.centerRight
-                                        : Alignment.centerLeft,
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 3,
+                          trailing: Semantics(
+                            toggled: viewModel.coachingTipsEnabled,
+                            label: 'Coaching tips',
+                            excludeSemantics: true,
+                            onTap: () => viewModel.toggleCoachingTips(),
+                            child: InkWell(
+                              key: const Key('coaching-tips-switch'),
+                              onTap: () => viewModel.toggleCoachingTips(),
+                              borderRadius: BorderRadius.circular(24),
+                              child: SizedBox(
+                                width: 48,
+                                height: 48,
+                                child: Center(
+                                  child: Container(
+                                    width: 44,
+                                    height: 26,
+                                    decoration: BoxDecoration(
+                                      color: viewModel.coachingTipsEnabled
+                                          ? AppColors.primaryLime
+                                          : AppColors.surface3,
+                                      borderRadius: BorderRadius.circular(13),
+                                    ),
+                                    child: AnimatedAlign(
+                                      duration: const Duration(
+                                        milliseconds: 150,
                                       ),
-                                      child: Container(
-                                        width: 20,
-                                        height: 20,
-                                        decoration: BoxDecoration(
-                                          color: viewModel.coachingTipsEnabled
-                                              ? AppColors.textDark
-                                              : AppColors.textMuted,
-                                          shape: BoxShape.circle,
+                                      alignment: viewModel.coachingTipsEnabled
+                                          ? Alignment.centerRight
+                                          : Alignment.centerLeft,
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 3,
+                                        ),
+                                        child: Container(
+                                          width: 20,
+                                          height: 20,
+                                          decoration: BoxDecoration(
+                                            color: viewModel.coachingTipsEnabled
+                                                ? AppColors.textDark
+                                                : AppColors.textMuted,
+                                            shape: BoxShape.circle,
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ],
+                            ),
                           ),
                         ),
                         const Divider(color: AppColors.borderLight, height: 1),
 
                         // Re-run Onboarding row
-                        InkWell(
-                          key: const Key('pref-rerun-onboarding-row'),
+                        _buildPreferenceRow(
+                          rowKey: const Key('pref-rerun-onboarding-row'),
+                          title: 'Re-run Onboarding',
                           onTap: () {
                             viewModel.resetOnboarding();
                             Navigator.push(
@@ -479,29 +455,12 @@ class SettingsView extends StatelessWidget {
                           borderRadius: const BorderRadius.vertical(
                             bottom: Radius.circular(16),
                           ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 15,
-                            ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Re-run Onboarding',
-                                  style: AppTypography.body(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  'Test flow ›',
-                                  style: AppTypography.mono(
-                                    fontSize: 12,
-                                    color: AppColors.primaryLime,
-                                  ),
-                                ),
-                              ],
+                          trailing: Text(
+                            'Test flow ›',
+                            textAlign: TextAlign.end,
+                            style: AppTypography.mono(
+                              fontSize: 12,
+                              color: AppColors.primaryLime,
                             ),
                           ),
                         ),
@@ -514,6 +473,49 @@ class SettingsView extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildPreferenceRow({
+    Key? rowKey,
+    required String title,
+    required Widget trailing,
+    VoidCallback? onTap,
+    BorderRadius? borderRadius,
+    EdgeInsetsGeometry padding = const EdgeInsets.symmetric(
+      horizontal: 16,
+      vertical: 15,
+    ),
+  }) {
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: Padding(
+        padding: padding,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: AppTypography.body(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Align(alignment: Alignment.centerRight, child: trailing),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (onTap == null) return row;
+    return InkWell(
+      key: rowKey,
+      onTap: onTap,
+      borderRadius: borderRadius,
+      child: row,
     );
   }
 
@@ -567,12 +569,14 @@ class SettingsView extends StatelessWidget {
                 ],
               ),
             ),
-            const Text(
-              '›',
-              style: TextStyle(
-                color: AppColors.textSubtle,
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
+            ExcludeSemantics(
+              child: Text(
+                '›',
+                style: AppTypography.body(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textMuted,
+                ),
               ),
             ),
           ],
