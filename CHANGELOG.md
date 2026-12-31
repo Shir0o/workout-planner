@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.11](https://github.com/Shir0o/workout-planner/compare/v1.6.10...v1.6.11) (2026-12-31)
+
+
+### Bug Fixes
+
+* **ui:** fix SettingsView overflow, tap targets, and heading wrap ([#133](https://github.com/Shir0o/workout-planner/issues/133)) ([91a1477](https://github.com/Shir0o/workout-planner/commit/91a147759c6b74a447ea4e10d7d8236954647032))
+
 ## [1.6.10](https://github.com/Shir0o/workout-planner/compare/v1.6.9...v1.6.10) (2026-12-28)
 
 
