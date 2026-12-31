@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy policy | Forma</title>
-<meta name="description" content="How Forma stores your training data, what the Worker holds when you connect an AI, and how to revoke access or delete your account.">
+<meta name="description" content="How Forma stores your training data, when an anonymous account is created, what the Worker holds, and how to revoke access or delete your account.">
 <meta name="theme-color" content="#0D0E0B">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
@@ -530,9 +530,9 @@
     <div class="wrap">
       <p class="mono">Legal / Privacy</p>
       <h1 class="display">Privacy policy</h1>
-      <p class="lede">Forma is built to keep your training on your phone. This page explains the one case where data leaves the device: when you choose to connect an AI, and what you can do about it.</p>
+      <p class="lede">Forma is built to keep your training on your phone. This page explains when data leaves the device: when you create an account by connecting an AI, starting a Pro trial, verifying or restoring a purchase, or creating a recovery code, and what you can do about it.</p>
       <div class="meta-row">
-        <span class="pill">Last updated: 2026-12-22</span>
+        <span class="pill">Last updated: 2026-12-31</span>
         <span class="pill">Applies to the Forma app and site</span>
       </div>
     </div>
@@ -544,7 +544,7 @@
       <ol>
         <li><a href="#controller">Who is responsible</a></li>
         <li><a href="#device">What stays on your device</a></li>
-        <li><a href="#connect">When you connect an AI</a></li>
+        <li><a href="#connect">When an account is created</a></li>
         <li><a href="#access">What your AI can see</a></li>
         <li><a href="#not-collected">What we do not collect</a></li>
         <li><a href="#purchases">Purchases</a></li>
@@ -564,8 +564,8 @@
         <p class="mono">The short version</p>
         <ul>
           <li>Your plans, logs, and settings live on your device first.</li>
-          <li>An anonymous account is created only when you connect an AI. No email or password is required.</li>
-          <li>The Worker stores your plan and workout sessions so your AI can read them. AI tokens are per client and scoped read or write.</li>
+          <li>An anonymous account is created when you connect an AI, start a Pro trial, verify or restore a purchase, or create a recovery code. No email or password is required.</li>
+          <li>The Worker stores your plan and workout sessions to sync them across your devices and so your AI can read them. AI tokens are per client and scoped read or write.</li>
           <li>You can revoke an AI, export your data, or delete the account and server rows at any time.</li>
           <li>The current build has no third-party analytics and no advertising SDKs.</li>
         </ul>
@@ -580,7 +580,7 @@
 
       <section id="device" aria-labelledby="device-title">
         <h2 id="device-title"><span class="num">02</span>What stays on your device</h2>
-        <p>Forma is local-first. Before you connect an AI, the app does not need a network connection or an account. The app stores the following on your device:</p>
+        <p>Forma is local-first. Until you create an account by connecting an AI, starting a Pro trial, verifying or restoring a purchase, or creating a recovery code, the app does not need a network connection or an account. The app stores the following on your device:</p>
         <ul>
           <li>Your plans, workouts, exercises, sets, rep targets, and loads.</li>
           <li>Your workout session logs, including completed sets, weights, reps, units, and timestamps.</li>
@@ -594,9 +594,9 @@
       </section>
 
       <section id="connect" aria-labelledby="connect-title">
-        <h2 id="connect-title"><span class="num">03</span>When you connect an AI</h2>
-        <p>Tapping Connect AI creates an anonymous account. Forma generates a random user ID and a device secret. There is no email, password, name, or phone number in the current build. The Worker stores a SHA-256 hash of the device secret, not the secret itself.</p>
-        <p>The Worker runs on Cloudflare and uses a Cloudflare D1 database. When your account exists, the Worker stores the data your AI needs to do its job:</p>
+        <h2 id="connect-title"><span class="num">03</span>When an account is created</h2>
+        <p>Connecting an AI, starting a Pro trial, verifying or restoring a purchase, and creating a recovery code each create an anonymous account if you do not have one yet. Forma generates a random user ID and a device secret. There is no email, password, name, or phone number in the current build. The Worker stores a SHA-256 hash of the device secret, not the secret itself. When the account is created, the app uploads your current plan and workout history so they can sync to your other devices and be available to your AI.</p>
+        <p>The Worker runs on Cloudflare and uses a Cloudflare D1 database. When your account exists, the Worker stores:</p>
         <table class="data-table">
           <thead>
             <tr>
@@ -673,12 +673,12 @@
       <section id="purchases" aria-labelledby="purchases-title">
         <h2 id="purchases-title"><span class="num">06</span>Purchases</h2>
         <p>Pro is sold through the App Store or Google Play. The store processes your payment. Forma does not receive or store your payment card details.</p>
-        <p>To confirm a purchase, the app sends the store receipt or purchase token to the Worker, and the Worker verifies it with Apple or Google. The Worker then stores the expiry date and the fact that the entitlement came from a store. It does not store the full receipt after verification.</p>
+        <p>To confirm a purchase, the app sends the store receipt or purchase token to the Worker, and the Worker verifies it with Apple or Google. The Worker then stores the expiry date and the fact that the entitlement came from a store. It does not store the full receipt after verification. Starting a trial, verifying a purchase, or restoring a purchase on a device without an account creates an anonymous account first, as described in When an account is created, and syncs your plan and workout history to the Worker.</p>
       </section>
 
       <section id="retention" aria-labelledby="retention-title">
         <h2 id="retention-title"><span class="num">07</span>How long we keep it</h2>
-        <p>Local data stays on your device until you erase it in the app or uninstall the app. Uninstalling removes the app's local storage, but it does not delete the server copy if you have connected an AI.</p>
+        <p>Local data stays on your device until you erase it in the app or uninstall the app. Uninstalling removes the app's local storage, but it does not delete the server copy if you have an account.</p>
         <p>Server data stays until you delete your account. A revoked AI token stops working immediately, but its token record may remain so the app can show that it was revoked. Plan change history is kept so Undo can work, and older entries may be pruned as new changes are added.</p>
         <p>AI sign-in records (OAuth) expire on their own: a sign-in code after 10 minutes if it is not used, an access token after 1 hour, a sign-in and its refresh token after 14 days without use, and an AI app's registration after 90 days without use. Revoking the AI connection or deleting your account removes its sign-ins and tokens sooner. An AI app's registration holds only the name and callback address the app gave, not your account.</p>
         <p>Forma does not keep a separate archive of deleted accounts. Cloudflare, as the hosting provider, may maintain short-lived platform backups under its own terms. Those backups are not used by Forma to restore a deleted account.</p>
@@ -714,7 +714,7 @@
 
       <section id="international" aria-labelledby="international-title">
         <h2 id="international-title"><span class="num">11</span>International processing</h2>
-        <p>Cloudflare operates a global network, so the Worker and database may process your data outside your country. Cloudflare's own safeguards apply to that processing. If you do not want data processed outside your country, do not connect an AI; local logging stays on your device.</p>
+        <p>Cloudflare operates a global network, so the Worker and database may process your data outside your country. Cloudflare's own safeguards apply to that processing. If you do not want data processed outside your country, do not create an account or connect an AI; local logging stays on your device.</p>
       </section>
 
       <section id="children" aria-labelledby="children-title">
@@ -738,7 +738,7 @@
 
 <footer class="site-footer">
   <div class="wrap footer-row">
-    <p class="footer-note">&copy; 2026 Forma. Last updated 2026-12-22.</p>
+    <p class="footer-note">&copy; 2026 Forma. Last updated 2026-12-31.</p>
     <div class="footer-links">
       <a href="index.html">Home</a>
       <a href="terms.html">Terms of use</a>

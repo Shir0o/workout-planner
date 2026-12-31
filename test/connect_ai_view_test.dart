@@ -124,6 +124,8 @@ void main() {
       'Le Chat',
     );
     await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('connect-ai-create-btn')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('connect-ai-create-btn')));
     await tester.pumpAndSettle();
 
@@ -138,6 +140,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('connect-ai-access-readwrite')));
     await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('connect-ai-create-btn')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('connect-ai-create-btn')));
     await tester.pumpAndSettle();
 

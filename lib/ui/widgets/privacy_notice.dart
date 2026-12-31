@@ -40,12 +40,12 @@ Future<void> openPrivacyPolicy(
 }
 
 const String kNoticeAtCollectionSummary =
-    'Forma keeps your plans and workout logs on this device. If you connect '
-    'an AI, an anonymous account is created and the Worker stores your plan '
-    'and workout history so your AI can use them. No email, name, location, '
-    'or third-party analytics. We do not sell or share personal information. '
-    'You can revoke AI access, export your data, or delete your account at '
-    'any time.';
+    'Forma keeps your plans and workout logs on this device. Connecting an AI, '
+    'starting a trial, verifying or restoring a purchase, or creating a '
+    'recovery code creates an anonymous account and syncs your plan and '
+    'workout history to the Worker. No email, name, location, or third-party '
+    'analytics. We do not sell or share personal information. You can revoke '
+    'AI access, export your data, or delete your account at any time.';
 
 Widget _noticeHeader() {
   return Text(
