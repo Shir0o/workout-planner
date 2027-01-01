@@ -165,6 +165,71 @@ void main() {
     }
   });
 
+  group('Privacy policy CCPA/CPRA disclosures', () {
+    late String html;
+
+    setUpAll(() {
+      html = File('site/privacy.html').readAsStringSync().toLowerCase();
+    });
+
+    test(
+      'enumerates categories, sources, purposes, third parties, and rights',
+      () {
+        expect(html, contains('california consumer privacy act'));
+        expect(html, contains('california privacy rights act'));
+        expect(html, contains('categories of personal information'));
+        expect(html, contains('sources'));
+        expect(html, contains('business or commercial purposes'));
+        expect(html, contains('categories of third parties'));
+        expect(html, contains('right to know'));
+        expect(html, contains('right to delete'));
+        expect(html, contains('authorized agent'));
+      },
+    );
+
+    test('states no sale or sharing and non-discrimination', () {
+      expect(html, contains('we do not sell or share personal information'));
+      expect(html, contains('we have not sold or shared personal information'));
+      expect(html, contains('will not deny you service'));
+      expect(html, contains('global privacy control'));
+    });
+
+    test('discloses web localStorage storage for the device secret', () {
+      expect(
+        html,
+        isNot(
+          contains(
+            'on web, all of this local data stays in local preferences storage. '
+            'the device secret used for the optional server account is kept in '
+            'the platform secure store',
+          ),
+        ),
+      );
+      expect(
+        html,
+        contains(
+          "on web, the device secret is stored in this site's browser local "
+          'storage',
+        ),
+      );
+      expect(
+        html,
+        contains(
+          "on web, the device secret is stored in the browser's local storage",
+        ),
+      );
+      expect(
+        html,
+        isNot(
+          contains(
+            'ai tokens can be scoped and revoked. the app keeps the device '
+            'secret in the platform secure store.</p>',
+          ),
+        ),
+      );
+    });
+  });
+
   testWidgets(
     'Pro paywall shows Notice at Collection before starting a trial',
     (tester) async {

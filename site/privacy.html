@@ -532,7 +532,7 @@
       <h1 class="display">Privacy policy</h1>
       <p class="lede">Forma is built to keep your training on your phone. This page explains when data leaves the device: when you create an account by connecting an AI, starting a Pro trial, verifying or restoring a purchase, or creating a recovery code, and what you can do about it.</p>
       <div class="meta-row">
-        <span class="pill">Last updated: 2026-12-31</span>
+        <span class="pill">Last updated: 2027-01-01</span>
         <span class="pill">Applies to the Forma app and site</span>
       </div>
     </div>
@@ -552,6 +552,7 @@
         <li><a href="#delete">Deleting your data</a></li>
         <li><a href="#security">Security</a></li>
         <li><a href="#rights">Your rights and choices</a></li>
+        <li><a href="#california">California privacy rights</a></li>
         <li><a href="#international">International processing</a></li>
         <li><a href="#children">Children</a></li>
         <li><a href="#changes">Changes</a></li>
@@ -590,7 +591,7 @@
           <li>Connected AI names and scopes, account flags, local subscription state, and a sync queue for changes made while offline.</li>
           <li>Deletion tombstones for synced sessions and plan change history so Undo and offline sync can work.</li>
         </ul>
-        <p>On Android and iOS, your plans, session logs, the in-progress session, plan changes, the sync queue, and deletion tombstones are stored in a local SQLite database named workout_planner.db. Small settings and preferences, connected AI names and scopes, account flags, and local subscription state are stored as JSON in the app's local preferences storage. On web, all of this local data stays in local preferences storage. The device secret used for the optional server account is kept in the platform secure store, which is the iOS Keychain or Android Keystore backed storage. You can export a copy of your data from Settings, and you can erase it from Settings, Privacy. With no account connected, Erase local data wipes all plans, logs, and settings on the phone. With an account connected, Settings, Privacy, Delete account offers Keep my data on this phone (deletes the server account and keeps local data) or Erase everything (deletes the server account and wipes local data). This local data sits in the app's private sandbox and is not separately encrypted by Forma; see Security.</p>
+        <p>On Android and iOS, your plans, session logs, the in-progress session, plan changes, the sync queue, and deletion tombstones are stored in a local SQLite database named workout_planner.db. Small settings and preferences, connected AI names and scopes, account flags, and local subscription state are stored as JSON in the app's local preferences storage. On web, all of this local data stays in local preferences storage. On Android and iOS, the device secret used for the optional server account is kept in the platform secure store, which is the iOS Keychain or Android Keystore backed storage. On web, the device secret is stored in this site's browser local storage, not in an OS-backed secure store; the web storage layer keeps its encryption key in the same browser local storage. You can export a copy of your data from Settings, and you can erase it from Settings, Privacy. With no account connected, Erase local data wipes all plans, logs, and settings on the phone. With an account connected, Settings, Privacy, Delete account offers Keep my data on this phone (deletes the server account and keeps local data) or Erase everything (deletes the server account and wipes local data). This local data sits in the app's private sandbox and is not separately encrypted by Forma; see Security.</p>
       </section>
 
       <section id="connect" aria-labelledby="connect-title">
@@ -700,7 +701,7 @@
 
       <section id="security" aria-labelledby="security-title">
         <h2 id="security-title"><span class="num">09</span>Security</h2>
-        <p>Production traffic between the app and the Worker uses HTTPS. Device secrets, AI tokens, recovery codes, and AI sign-in tokens are stored as hashes on the server. AI tokens can be scoped and revoked. The app keeps the device secret in the platform secure store.</p>
+        <p>Production traffic between the app and the Worker uses HTTPS. Device secrets, AI tokens, recovery codes, and AI sign-in tokens are stored as hashes on the server. AI tokens can be scoped and revoked. On Android and iOS, the app keeps the device secret in the platform secure store. On web, the device secret is stored in the browser's local storage, not an OS-backed secure store, and the web storage layer keeps its key alongside it.</p>
         <p>On Android and iOS, local plans, logs, and preferences are stored in the app's private sandbox, protected by operating system app isolation and by device encryption when a passcode or lock screen is set. Forma does not add a separate layer of encryption to the local SQLite database or preferences. On web, local data is stored in the browser's local storage for this site and is protected by the browser and device; Forma does not encrypt it separately. Use a device passcode or lock screen to protect the device.</p>
         <p>No system is perfectly secure. Use a device passcode, keep your AI tokens private, and revoke any token you think has been exposed. If you find a security problem, contact <a href="mailto:support@YOUR_DOMAIN">support@YOUR_DOMAIN</a>.</p>
       </section>
@@ -712,23 +713,69 @@
         <p>If you are in the EEA or the UK, Forma processes synced data to provide the service you asked for, including the optional AI connection and Pro entitlement. Security and abuse prevention are handled as legitimate interests. You can object to processing based on legitimate interests.</p>
       </section>
 
+      <section id="california" aria-labelledby="california-title">
+        <h2 id="california-title"><span class="num">11</span>California privacy rights (CCPA/CPRA)</h2>
+        <p>This section applies to California residents under the California Consumer Privacy Act, as amended by the California Privacy Rights Act (CCPA/CPRA). It supplements the rest of this policy and describes the categories of personal information we collect in the current build, using the storage described in When an account is created.</p>
+        <p>In the past 12 months, Forma has collected the categories of personal information listed below. We collect them only when you create an account by connecting an AI, starting a Pro trial, verifying or restoring a purchase, or creating a recovery code, and when you use the app with that account.</p>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th scope="col">Category of personal information</th>
+              <th scope="col">What we collect</th>
+              <th scope="col">Sources</th>
+              <th scope="col">Business or commercial purposes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Identifiers</td>
+              <td>Random user ID, hashed device secret, AI client names and token or sign-in record identifiers, and a recovery code hash.</td>
+              <td>Generated by the app on your device, and the AI app you connect.</td>
+              <td>To authenticate your device and AI clients, keep your rows together, and provide account recovery.</td>
+            </tr>
+            <tr>
+              <td>Personal information categories listed in the California Customer Records statute</td>
+              <td>Your plans, workouts, exercises, sets, loads, and workout session logs. We do not collect your name, email, address, or phone number.</td>
+              <td>Data you enter in the app, uploaded from your device when an account exists.</td>
+              <td>To sync your training across devices and let your connected AI read or edit your plan.</td>
+            </tr>
+            <tr>
+              <td>Commercial information</td>
+              <td>Trial and Pro entitlement dates, whether an entitlement came from a store purchase, and the store receipt or purchase token sent for verification.</td>
+              <td>Your device, and the App Store or Google Play.</td>
+              <td>To confirm and maintain your subscription entitlement and provide support.</td>
+            </tr>
+            <tr>
+              <td>Internet or other network activity</td>
+              <td>Requests your AI client makes to the Worker, scopes and last-used times of AI tokens, and plan change history. We do not collect browsing history, analytics, or cross-app tracking.</td>
+              <td>Your connected AI client and your use of the app and Worker.</td>
+              <td>To provide the MCP connector, show change history and Undo, and prevent abuse or unauthorized access.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>We do not collect sensitive personal information, so the right to limit the use of sensitive personal information does not currently apply. We do not sell or share your personal information, and we have not sold or shared personal information in the past 12 months. We do not share personal information for cross-context behavioral advertising, and we do not use it for purposes other than those described in this policy.</p>
+        <p>The categories of third parties that may receive personal information are: Cloudflare, as our hosting and database provider; Apple or Google, to verify a purchase; the AI client and provider you choose to connect, when it requests your data; and professional advisers, courts, or authorities where required by law. We do not disclose personal information to data brokers or advertising networks.</p>
+        <p>California residents have the right to know and access the categories and specific pieces of personal information we have collected, the right to delete personal information, the right to correct inaccurate personal information, the right to opt out of the sale or sharing of personal information, the right to limit the use of sensitive personal information, and the right not to be discriminated against for exercising these rights. You can exercise access, correction, and deletion yourself in the app (export your data or delete your account in Settings, Privacy), or contact <a href="mailto:support@YOUR_DOMAIN">support@YOUR_DOMAIN</a> to make or authorize a request. The current build does not collect an email address, so we verify email requests using the account details available to us. You may use an authorized agent as permitted by California law.</p>
+        <p>Forma will not deny you service, charge you a different price, or provide a different level of service because you exercise these rights. Because we do not sell or share personal information, we do not have a do-not-sell-or-share opt-out list, and a qualifying browser opt-out preference signal (Global Privacy Control) is consistent with our practice of not selling or sharing personal information. This section does not limit the rights described in Your rights and choices.</p>
+      </section>
+
       <section id="international" aria-labelledby="international-title">
-        <h2 id="international-title"><span class="num">11</span>International processing</h2>
+        <h2 id="international-title"><span class="num">12</span>International processing</h2>
         <p>Cloudflare operates a global network, so the Worker and database may process your data outside your country. Cloudflare's own safeguards apply to that processing. If you do not want data processed outside your country, do not create an account or connect an AI; local logging stays on your device.</p>
       </section>
 
       <section id="children" aria-labelledby="children-title">
-        <h2 id="children-title"><span class="num">12</span>Children</h2>
+        <h2 id="children-title"><span class="num">13</span>Children</h2>
         <p>Forma is not directed at children under 13. We do not knowingly collect personal data from children under 13. If you believe a child has created an account, contact us and we will delete it.</p>
       </section>
 
       <section id="changes" aria-labelledby="changes-title">
-        <h2 id="changes-title"><span class="num">13</span>Changes</h2>
+        <h2 id="changes-title"><span class="num">14</span>Changes</h2>
         <p>If this policy changes, the new version will appear on this page with a new last-updated date. If the change is material, the app or the store listing will point it out before the change takes effect.</p>
       </section>
 
       <section id="contact" aria-labelledby="contact-title">
-        <h2 id="contact-title"><span class="num">14</span>Contact</h2>
+        <h2 id="contact-title"><span class="num">15</span>Contact</h2>
         <p>Questions about this policy or your data: <a href="mailto:support@YOUR_DOMAIN">support@YOUR_DOMAIN</a>.</p>
         <p>Data controller: <span class="placeholder">[LEGAL ENTITY NAME]</span>, <span class="placeholder">[REGISTERED ADDRESS]</span>.</p>
       </section>
@@ -738,7 +785,7 @@
 
 <footer class="site-footer">
   <div class="wrap footer-row">
-    <p class="footer-note">&copy; 2026 Forma. Last updated 2026-12-31.</p>
+    <p class="footer-note">&copy; 2026 Forma. Last updated 2027-01-01.</p>
     <div class="footer-links">
       <a href="index.html">Home</a>
       <a href="terms.html">Terms of use</a>
