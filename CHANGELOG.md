@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.13](https://github.com/Shir0o/workout-planner/compare/v1.6.12...v1.6.13) (2027-01-01)
+
+
+### Bug Fixes
+
+* **privacy:** align in-app sync and deletion backup disclosures ([#138](https://github.com/Shir0o/workout-planner/issues/138)) ([f1b394f](https://github.com/Shir0o/workout-planner/commit/f1b394f645d989e842fea633ebef60916bda6d8f))
+
 ## [1.6.12](https://github.com/Shir0o/workout-planner/compare/v1.6.11...v1.6.12) (2026-12-31)
 
 
