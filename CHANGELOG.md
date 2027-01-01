@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.14](https://github.com/Shir0o/workout-planner/compare/v1.6.13...v1.6.14) (2027-01-01)
+
+
+### Bug Fixes
+
+* **privacy:** add CCPA/CPRA disclosures and disclose web secret storage (closes [#137](https://github.com/Shir0o/workout-planner/issues/137)) ([#140](https://github.com/Shir0o/workout-planner/issues/140)) ([15f544b](https://github.com/Shir0o/workout-planner/commit/15f544b40daca65de2273782a07e49a40f8f5251))
+
 ## [1.6.13](https://github.com/Shir0o/workout-planner/compare/v1.6.12...v1.6.13) (2027-01-01)
 
 
