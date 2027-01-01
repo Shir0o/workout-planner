@@ -115,7 +115,7 @@ class HoldToConfirmDeleteView extends StatelessWidget {
               // Informational footnote
               Text(
                 hasAccount
-                    ? 'Erased from our server right away when online. If you\'re offline, the delete is queued and sent the next time you connect. Backups clear within 30 days.'
+                    ? 'Erased from our server right away when online. If you\'re offline, the delete is queued and sent the next time you connect. Forma does not keep a separate archive of deleted accounts. Cloudflare, as the hosting provider, may keep short-lived backups under its own terms.'
                     : 'Erased from this phone right away.',
                 style: AppTypography.mono(
                   fontSize: 12,

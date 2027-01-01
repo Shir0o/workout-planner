@@ -120,7 +120,7 @@ class PrivacyView extends StatelessWidget {
 
                   // Subtitle
                   Text(
-                    'Logs live on this phone. A copy syncs to our server only so your AI can read it. No ads, no tracking.',
+                    'Logs live on this phone. A copy syncs to our server to keep your devices in step and let a connected AI read it. No ads, no tracking.',
                     style: AppTypography.mono(
                       fontSize: 12.5,
                       color: AppColors.textMuted,
